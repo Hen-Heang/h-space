@@ -76,9 +76,9 @@ export function PhraseCardListItem({
             <Link
               href={editHref}
               aria-label="Edit this Q&A card"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:size-11"
             >
-              <Pencil size={14} />
+              <Pencil size={14} aria-hidden="true" />
             </Link>
           )}
           {(onArchive || onDelete) && (
@@ -87,9 +87,9 @@ export function PhraseCardListItem({
                 <button
                   type="button"
                   aria-label="More actions"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:size-11"
                 >
-                  <MoreVertical size={14} />
+                  <MoreVertical size={14} aria-hidden="true" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">

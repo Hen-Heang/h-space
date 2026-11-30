@@ -676,7 +676,7 @@ export function VaultDashboard() {
                   aria-pressed={accountLayout === "cards"}
                   onClick={() => setAccountLayout("cards")}
                   className={cn(
-                    "flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:size-11",
                     accountLayout === "cards" && "bg-background text-foreground shadow-sm",
                   )}
                 >
@@ -688,7 +688,7 @@ export function VaultDashboard() {
                   aria-pressed={accountLayout === "list"}
                   onClick={() => setAccountLayout("list")}
                   className={cn(
-                    "flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:size-11",
                     accountLayout === "list" && "bg-background text-foreground shadow-sm",
                   )}
                 >

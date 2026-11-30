@@ -75,7 +75,7 @@ export function PhraseFilters({
       <SlidersHorizontal aria-hidden="true" className="size-4" />
       Filters
       {panelCount > 0 && (
-        <Badge className="h-5 min-w-5 justify-center rounded-full px-1.5 text-[11px]">
+        <Badge className="h-5 min-w-5 justify-center rounded-full px-1.5 text-xs">
           {panelCount}
         </Badge>
       )}
@@ -135,7 +135,7 @@ export function PhraseFilters({
                 type="button"
                 onClick={() => onChange(removeFilter(value, chip.dimension))}
                 aria-label={`Remove filter: ${chip.label}`}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:min-h-11"
               >
                 {chip.label}
                 <X aria-hidden="true" className="size-3.5" />
@@ -145,7 +145,7 @@ export function PhraseFilters({
             <button
               type="button"
               onClick={() => onChange(clearAllFilters())}
-              className="min-h-9 rounded-full px-3 py-1.5 text-xs font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-9 rounded-full px-3 py-1.5 text-xs font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:min-h-11"
             >
               Clear all
             </button>
