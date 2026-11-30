@@ -1,12 +1,11 @@
 import { expect, test, type Page } from "@playwright/test"
+import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 // Mock interview session (sticky actions, blocked mic → typing, English on
 // demand), its scorecard caveat, and the ChatGPT Voice hand-off. The chat
 // stream, evaluation, TTS, and Supabase REST are all mocked.
 
 const USER_ID = "11111111-1111-4111-8111-111111111111"
-const JWT =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCJleHAiOjIwMDAwMDAwMDB9.signature"
 
 const QUESTIONS = [
   { ko: "왜 이 주제를 선택했어요?", en: "Why did you choose this topic?" },
@@ -22,18 +21,8 @@ function sse(events: [string, unknown][]) {
 
 async function installMocks(page: Page) {
   await page.addInitScript(
-    ({ userId, token }) => {
-      window.localStorage.setItem(
-        "hspace-auth",
-        JSON.stringify({
-          accessToken: token,
-          refreshToken: "refresh",
-          expiresAt: 2_000_000_000_000,
-          user: { id: userId, email: "browser-test@example.com", name: null, imageUrl: null },
-          supabaseToken: token,
-          supabaseTokenExpiresAt: 2_000_000_000_000,
-        }),
-      )
+    ({ userId, sessionKey, session }) => {
+      window.localStorage.setItem(sessionKey, session)
       window.localStorage.setItem(`hengo:onboarding:${userId}`, "done")
       class PermissionDeniedSpeechRecognition {
         continuous = false
@@ -54,7 +43,11 @@ async function installMocks(page: Page) {
         value: PermissionDeniedSpeechRecognition,
       })
     },
-    { userId: USER_ID, token: JWT },
+    {
+      userId: USER_ID,
+      sessionKey: SUPABASE_SESSION_KEY,
+      session: syntheticSessionJson(USER_ID),
+    },
   )
 
   await page.route("**/rest/v1/**", async (route) => {

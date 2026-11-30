@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 import { dateKeyInTimeZone } from "@/lib/date-key"
 import {
@@ -14,8 +15,6 @@ import { EXAM_DATE } from "@/lib/study-plan"
 // Supabase REST and AI calls are mocked; nothing reaches a real backend.
 
 const USER_ID = "11111111-1111-4111-8111-111111111111"
-const JWT =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCJleHAiOjIwMDAwMDAwMDB9.signature"
 
 const questions = Array.from({ length: 12 }, (_, index) => ({
   id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
@@ -42,22 +41,18 @@ async function installMocks(
     recommendedDifficulty(daysRemainingInSeoul(EXAM_DATE, now)),
   )
   await page.addInitScript(
-    ({ userId, token, key, pinned }) => {
-      window.localStorage.setItem(
-        "hspace-auth",
-        JSON.stringify({
-          accessToken: token,
-          refreshToken: "refresh",
-          expiresAt: 2_000_000_000_000,
-          user: { id: userId, email: "browser-test@example.com", name: null, imageUrl: null },
-          supabaseToken: token,
-          supabaseTokenExpiresAt: 2_000_000_000_000,
-        }),
-      )
+    ({ userId, sessionKey, session, key, pinned }) => {
+      window.localStorage.setItem(sessionKey, session)
       window.localStorage.setItem(`hengo:onboarding:${userId}`, "done")
       if (pinned.length > 0) window.localStorage.setItem(key, JSON.stringify(pinned))
     },
-    { userId: USER_ID, token: JWT, key: queueKey, pinned: pinnedIds },
+    {
+      userId: USER_ID,
+      sessionKey: SUPABASE_SESSION_KEY,
+      session: syntheticSessionJson(USER_ID),
+      key: queueKey,
+      pinned: pinnedIds,
+    },
   )
 
   const progressRows = practicedToday.map((id) => ({

@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test"
+import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 import { dateKeyInTimeZone } from "@/lib/date-key"
 import { SEED_PACKS } from "@/lib/korean-phrasebook/seed"
@@ -14,9 +15,6 @@ import { SEED_PACKS } from "@/lib/korean-phrasebook/seed"
 //   pnpm exec playwright test tests/e2e/work-korean.e2e.ts
 
 const USER_ID = "11111111-1111-4111-8111-111111111111"
-// Unsigned, synthetic token assembled at runtime (never a real credential).
-const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url")
-const TOKEN = `${b64({ alg: "none", typ: "JWT" })}.${b64({ sub: USER_ID, exp: 2_000_000_000 })}.synthetic`
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`
 const NOW = new Date().toISOString()
@@ -165,21 +163,15 @@ type Captured = { table: string; method: string; body: unknown }
 async function installMocks(page: Page, opts: { analyzer?: "ok" | "error" } = {}) {
   const writes: Captured[] = []
   await page.addInitScript(
-    ({ userId, token }) => {
-      window.localStorage.setItem(
-        "hspace-auth",
-        JSON.stringify({
-          accessToken: token,
-          refreshToken: "refresh",
-          expiresAt: 2_000_000_000_000,
-          user: { id: userId, email: "browser-test@example.com", name: null, imageUrl: null },
-          supabaseToken: token,
-          supabaseTokenExpiresAt: 2_000_000_000_000,
-        }),
-      )
+    ({ userId, sessionKey, session }) => {
+      window.localStorage.setItem(sessionKey, session)
       window.localStorage.setItem(`hengo:onboarding:${userId}`, "done")
     },
-    { userId: USER_ID, token: TOKEN },
+    {
+      userId: USER_ID,
+      sessionKey: SUPABASE_SESSION_KEY,
+      session: syntheticSessionJson(USER_ID),
+    },
   )
 
   await page.route("**/rest/v1/**", async (route: Route) => {

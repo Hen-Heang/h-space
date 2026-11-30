@@ -1,30 +1,19 @@
 import { expect, test, type Page } from "@playwright/test"
+import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 // Listen & Repeat inside My exam script, the /interview/repeat route, and the
 // script editor's actions menu. Supabase REST and TTS are mocked; the speech
 // recognizer reports "not-allowed" so the typed path is exercised.
 
 const USER_ID = "11111111-1111-4111-8111-111111111111"
-const JWT =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCJleHAiOjIwMDAwMDAwMDB9.signature"
 // The learner's own (saved) first section, the self-introduction, which must
 // win over the drafted script.
 const SAVED_OPENING = "안녕하세요. 저는 헨리입니다."
 
 async function installMocks(page: Page) {
   await page.addInitScript(
-    ({ userId, token }) => {
-      window.localStorage.setItem(
-        "hspace-auth",
-        JSON.stringify({
-          accessToken: token,
-          refreshToken: "refresh",
-          expiresAt: 2_000_000_000_000,
-          user: { id: userId, email: "browser-test@example.com", name: null, imageUrl: null },
-          supabaseToken: token,
-          supabaseTokenExpiresAt: 2_000_000_000_000,
-        }),
-      )
+    ({ userId, sessionKey, session }) => {
+      window.localStorage.setItem(sessionKey, session)
       window.localStorage.setItem(`hengo:onboarding:${userId}`, "done")
       class PermissionDeniedSpeechRecognition {
         continuous = false
@@ -45,7 +34,11 @@ async function installMocks(page: Page) {
         value: PermissionDeniedSpeechRecognition,
       })
     },
-    { userId: USER_ID, token: JWT },
+    {
+      userId: USER_ID,
+      sessionKey: SUPABASE_SESSION_KEY,
+      session: syntheticSessionJson(USER_ID),
+    },
   )
 
   const scriptRow = {
