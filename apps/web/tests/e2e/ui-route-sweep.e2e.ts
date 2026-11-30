@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 import { financeFixture } from "./finance-fixtures"
+import { answerSupabaseAuth, seedSyntheticSession, SYNTHETIC_USER_ID } from "./synthetic-session"
 
 // `UI_SWEEP_TOUCH=1` emulates a phone (touch, mobile viewport meta, 3x pixels)
 // so `pointer: coarse` styles — the app's larger touch targets — apply, as on
@@ -36,9 +37,7 @@ const onlyWidths = process.env.UI_SWEEP_WIDTHS?.split(",").map(Number)
 const onlyRoutes = process.env.UI_SWEEP_ROUTES?.split(",").map((r) => r.replace(/^\/+/, ""))
 const dark = process.env.UI_SWEEP_DARK === "1"
 
-const USER_ID = "11111111-1111-4111-8111-111111111111"
-const JWT =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCJleHAiOjIwMDAwMDAwMDB9.signature"
+const USER_ID = SYNTHETIC_USER_ID
 
 const today = new Date()
 const iso = (offsetDays: number, hour = 9) => {
@@ -192,26 +191,10 @@ const fixtures: Record<string, unknown[]> = {
 }
 
 async function installMocks(page: Page, signedIn = true) {
-  await page.addInitScript(
-    ({ userId, token, dark, signedIn }) => {
-      if (signedIn) {
-        window.localStorage.setItem(
-          "hspace-auth",
-          JSON.stringify({
-            accessToken: token,
-            refreshToken: "refresh",
-            expiresAt: 2_000_000_000_000,
-            user: { id: userId, email: "browser-test@example.com", name: "Test", imageUrl: null },
-            supabaseToken: token,
-            supabaseTokenExpiresAt: 2_000_000_000_000,
-          }),
-        )
-        window.localStorage.setItem(`hengo:onboarding:${userId}`, "done")
-      }
-      window.localStorage.setItem("theme", dark ? "dark" : "light")
-    },
-    { userId: USER_ID, token: JWT, dark, signedIn },
-  )
+  if (signedIn) await seedSyntheticSession(page, { name: "Test" })
+  await page.addInitScript((dark) => {
+    window.localStorage.setItem("theme", dark ? "dark" : "light")
+  }, dark)
 
   // Registered first, so it's the fallback: abort anything off this machine.
   await page.route("**/*", (route) => {
@@ -219,6 +202,13 @@ async function installMocks(page: Page, signedIn = true) {
     if (host === "127.0.0.1" || host === "localhost") return route.continue()
     return route.abort()
   })
+  await answerSupabaseAuth(page, { name: "Test" })
+  // Answer every local API route here so the dev server's handlers (which
+  // reach Neon, AI providers and integrations) never run during a sweep. The
+  // routes registered below take precedence for the ones with fixtures.
+  await page.route("**/api/**", (route) =>
+    route.fulfill({ status: 503, contentType: "application/json", body: "{}" }),
+  )
   await page.route("**/rest/v1/**", async (route) => {
     const request = route.request()
     const url = new URL(request.url())

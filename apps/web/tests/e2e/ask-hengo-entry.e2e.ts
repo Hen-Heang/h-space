@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 import { financeFixture } from "./finance-fixtures"
 
@@ -13,8 +14,6 @@ test.use({ screenshot: "off", trace: "off" })
 test.describe.configure({ timeout: 180_000 })
 
 const USER_ID = "11111111-1111-4111-8111-111111111111"
-const JWT =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCJleHAiOjIwMDAwMDAwMDB9.signature"
 
 const conversationRow = {
   id: "55555555-5555-4555-8555-555555555555",
@@ -30,22 +29,16 @@ const conversationRow = {
 
 async function installSession(page: Page) {
   await page.addInitScript(
-    ({ userId, token }) => {
-      window.localStorage.setItem(
-        "hspace-auth",
-        JSON.stringify({
-          accessToken: token,
-          refreshToken: "refresh",
-          expiresAt: 2_000_000_000_000,
-          user: { id: userId, email: "browser-test@example.com", name: "Test", imageUrl: null },
-          supabaseToken: token,
-          supabaseTokenExpiresAt: 2_000_000_000_000,
-        }),
-      )
+    ({ userId, sessionKey, session }) => {
+      window.localStorage.setItem(sessionKey, session)
       window.localStorage.setItem(`hengo:onboarding:${userId}`, "done")
       window.localStorage.setItem("theme", "light")
     },
-    { userId: USER_ID, token: JWT },
+    {
+      userId: USER_ID,
+      sessionKey: SUPABASE_SESSION_KEY,
+      session: syntheticSessionJson(USER_ID, "Test"),
+    },
   )
   // Fallback first: nothing leaves this machine.
   await page.route("**/*", (route) => {
