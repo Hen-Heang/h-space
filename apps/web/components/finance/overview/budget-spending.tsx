@@ -127,7 +127,12 @@ function BudgetHeadline({ health }: { health: BudgetHealth }) {
         {health.attentionCount > 0 ? (
           <a
             href="#finance-attention"
-            className={cn(statusClass, "underline-offset-4 hover:underline")}
+            // 24px tall to sit on the headline's baseline; the after: layer
+            // grows the tap target to 44px without moving the layout.
+            className={cn(
+              statusClass,
+              "relative underline-offset-4 hover:underline after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-['']",
+            )}
           >
             <StatusIcon className="size-4 shrink-0" aria-hidden="true" />
             {statusText}

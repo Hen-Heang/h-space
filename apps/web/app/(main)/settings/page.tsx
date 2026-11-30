@@ -77,10 +77,34 @@ function RowIcon({ icon: Icon }: { icon: React.ElementType }) {
   )
 }
 
-function FieldLabel({ children, status }: { children: React.ReactNode; status?: React.ReactNode }) {
+/**
+ * A field caption. With `htmlFor` it's the field's `<label>` (its accessible
+ * name); without it — a read-only value like the email — it's plain text, not
+ * a label that names nothing.
+ */
+function FieldLabel({
+  children,
+  status,
+  htmlFor,
+  id,
+}: {
+  children: React.ReactNode
+  status?: React.ReactNode
+  htmlFor?: string
+  id?: string
+}) {
+  const className = "text-sm font-medium text-muted-foreground"
   return (
     <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
-      <label className="text-sm font-medium text-muted-foreground">{children}</label>
+      {htmlFor ? (
+        <label htmlFor={htmlFor} id={id} className={className}>
+          {children}
+        </label>
+      ) : (
+        <span id={id} className={className}>
+          {children}
+        </span>
+      )}
       {status}
     </div>
   )
@@ -378,10 +402,14 @@ export default function SettingsPage() {
           <SectionRow last>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <FieldLabel status={<FieldSaveStatus state={stateOf("displayName")} />}>
+                <FieldLabel
+                  htmlFor="settings-display-name"
+                  status={<FieldSaveStatus state={stateOf("displayName")} />}
+                >
                   Display name
                 </FieldLabel>
                 <Input
+                  id="settings-display-name"
                   value={displayName}
                   onChange={(e) => {
                     setDisplayName(e.target.value)
@@ -396,8 +424,12 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
-                <FieldLabel>Email address</FieldLabel>
-                <div className="flex h-11 items-center gap-2.5 rounded-lg border border-border bg-accent/5 px-4 opacity-60">
+                <FieldLabel id="settings-email-label">Email address</FieldLabel>
+                <div
+                  role="group"
+                  aria-labelledby="settings-email-label"
+                  className="flex h-11 items-center gap-2.5 rounded-lg border border-border bg-accent/5 px-4 opacity-60"
+                >
                   <Mail size={14} className="shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
                     {email}

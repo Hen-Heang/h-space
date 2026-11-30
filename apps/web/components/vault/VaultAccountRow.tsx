@@ -107,7 +107,7 @@ export function VaultAccountRow({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Open website for ${title} (opens in a new tab)`}
-              className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:size-11"
             >
               <ExternalLink className="size-4" aria-hidden="true" />
             </a>
