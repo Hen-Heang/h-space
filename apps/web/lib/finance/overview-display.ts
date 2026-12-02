@@ -101,6 +101,28 @@ export function shortTransactionDate(date: string): string {
   return parsed.toLocaleDateString("en-US", { month: "short", day: "numeric" })
 }
 
+/**
+ * The daily guide's figures. The Overview shows two "left" amounts that are
+ * computed differently on the server: the budget headline is category budgets
+ * minus spending *in budgeted categories*; the guide's remainder is the total
+ * budget minus *all* expenses. Each gets a label that says which it is, and the
+ * guide's one is dropped when it matches the headline, so the same number
+ * never appears twice. Display only — no amount is recalculated here.
+ */
+export function dailyGuideFigures(
+  guide: Pick<DailyBudgetGuide, "availablePerDayKrw" | "spentTodayKrw" | "monthlyRemainingKrw">,
+  budgetRemainingKrw: number | null,
+): { label: string; value: string }[] {
+  const figures = [
+    { label: "Per day", value: krw.format(guide.availablePerDayKrw) },
+    { label: "Spent today", value: krw.format(guide.spentTodayKrw) },
+  ]
+  if (budgetRemainingKrw === null || guide.monthlyRemainingKrw !== budgetRemainingKrw) {
+    figures.push({ label: "Left after all spending", value: krw.format(guide.monthlyRemainingKrw) })
+  }
+  return figures
+}
+
 /** Share of the month's expenses, as a whole percent; 0 when there are none. */
 export function shareOfExpenses(amountKrw: number, totalExpenseKrw: number): number {
   if (!(totalExpenseKrw > 0) || !Number.isFinite(amountKrw)) return 0
