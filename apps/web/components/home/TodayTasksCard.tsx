@@ -9,9 +9,11 @@ import { RowList } from "@/components/ui/row-list"
 import { useTodaysTasks } from "@/hooks/useTodaysTasks"
 
 import { DashboardNote } from "./dashboard-card"
-import { HOME_ROW } from "./home-primitives"
+import { HOME_LINK, HOME_ROW } from "./home-primitives"
 
-const VISIBLE_LIMIT = 3
+// Today's tasks are Home's main content, so they get more room than the
+// compact sections below them; the rest are one link away.
+const VISIBLE_LIMIT = 5
 
 /** Where a task row leads: its goal (focused on the task), or the calendar. */
 function taskHref(task: { id: string; goal_id?: string | null }) {
@@ -113,9 +115,9 @@ export function TodayTasksCard() {
             </AnimatePresence>
           </RowList>
           {remaining > 0 && (
-            <p className="pt-2 text-sm text-muted-foreground">
+            <Link href="/goals/tasks" className={`${HOME_LINK} mt-1`}>
               +{remaining} more task{remaining === 1 ? "" : "s"} today
-            </p>
+            </Link>
           )}
         </>
       )}

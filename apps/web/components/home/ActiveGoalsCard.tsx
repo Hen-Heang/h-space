@@ -17,9 +17,14 @@ import { DashboardNote } from "./dashboard-card"
 import { CompactSummary, HOME_ROW } from "./home-primitives"
 
 /**
- * Compact "Active goals" widget for Today. Reads the same `goalsQueryKey`
- * cache as /goals, so it never adds a fetch when Goals was already visited.
- * Progress shown is task completion — the only measure every goal has.
+ * Compact "Goals" section for Home. Reads the same `goalsQueryKey` cache as
+ * /goals, so it never adds a fetch when Goals was already visited.
+ *
+ * Two different measures, shown differently on purpose: the goal's **health**
+ * (on track, needs attention, …) is its status, beside the title (the reason
+ * is the badge's tooltip and on the goal page); **task completion** is a separate, neutral
+ * "n of m tasks done" line. Finishing every task is not the same as reaching
+ * the outcome, so the task bar never uses the accent colour of progress.
  */
 export function ActiveGoalsCard() {
   const userId = getUserId()
@@ -35,7 +40,7 @@ export function ActiveGoalsCard() {
   const goals = selectActiveGoals(data)
 
   return (
-    <CompactSummary title="Active goals" action={{ href: "/goals", label: "All goals" }}>
+    <CompactSummary title="Goals" action={{ href: "/goals", label: "All goals" }}>
       {loading ? (
         <div className="space-y-2 py-1">
           <Skeleton className="h-12 w-full rounded-md" />
@@ -61,41 +66,42 @@ export function ActiveGoalsCard() {
               <li key={goal.id}>
                 <Link
                   href={`/goals/${goal.id}`}
-                  className={`${HOME_ROW} flex-col items-stretch gap-1.5 py-2.5 hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring`}
+                  className={`${HOME_ROW} flex-col items-stretch gap-1 rounded-md py-2.5 hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring`}
                 >
-                  <span className="flex min-w-0 items-start gap-2">
-                    {goal.isStarred && (
-                      <Star
-                        size={14}
-                        className="mt-1 shrink-0 fill-amber-400 text-amber-400"
-                        aria-label="Starred"
-                      />
-                    )}
-                    <span className="line-clamp-2 min-w-0 flex-1 break-words text-base font-medium text-foreground">
-                      {goal.title}
-                    </span>
-                  </span>
-                  <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                    <HealthBadge status={health.status} reason={health.reason} />
-                    {progress && (
-                      <span className="text-sm tabular-nums text-muted-foreground">
-                        {progress.completed}/{progress.total} tasks
+                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="flex min-w-0 flex-1 basis-40 items-start gap-2">
+                      {goal.isStarred && (
+                        <Star
+                          size={14}
+                          className="mt-1 shrink-0 fill-amber-400 text-amber-400"
+                          aria-label="Starred"
+                        />
+                      )}
+                      <span className="line-clamp-2 min-w-0 flex-1 break-words text-base font-medium text-foreground">
+                        {goal.title}
                       </span>
-                    )}
+                    </span>
+                    <HealthBadge status={health.status} reason={health.reason} />
                   </span>
                   {progress && (
-                    <span
-                      className="block h-1.5 overflow-hidden rounded-full bg-muted"
-                      role="progressbar"
-                      aria-label={`${goal.title} task progress`}
-                      aria-valuenow={progress.pct}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                    >
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
+                        {progress.completed} of {progress.total} tasks done
+                      </span>
+                      {/* Neutral on purpose: task completion, not goal outcome. */}
                       <span
-                        className="block h-full rounded-full bg-primary"
-                        style={{ width: `${progress.pct}%` }}
-                      />
+                        className="block h-1 max-w-40 flex-1 overflow-hidden rounded-full bg-muted"
+                        role="progressbar"
+                        aria-label={`${goal.title}: tasks done`}
+                        aria-valuenow={progress.pct}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                      >
+                        <span
+                          className="block h-full rounded-full bg-muted-foreground/50"
+                          style={{ width: `${progress.pct}%` }}
+                        />
+                      </span>
                     </span>
                   )}
                 </Link>

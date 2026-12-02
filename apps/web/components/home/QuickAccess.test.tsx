@@ -1,41 +1,44 @@
 /** @vitest-environment jsdom */
 
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { APP_FAVORITES_STORAGE_KEY } from "@/lib/apps-catalog"
-import { hSpaceProjects } from "@/lib/projects"
 
 import { QuickAccess } from "./QuickAccess"
 
-const favoriteProject = hSpaceProjects.find((project) =>
-  project.links.some((link) => link.kind === "app"),
-)!
+const RECENTS_KEY = "hengo-recent-routes"
 
 beforeEach(() => {
-  localStorage.setItem(APP_FAVORITES_STORAGE_KEY, JSON.stringify([favoriteProject.id]))
+  localStorage.setItem(APP_FAVORITES_STORAGE_KEY, JSON.stringify(["h-vault"]))
 })
 
 afterEach(() => {
   cleanup()
   localStorage.removeItem(APP_FAVORITES_STORAGE_KEY)
+  localStorage.removeItem(RECENTS_KEY)
 })
 
-describe("QuickAccess", () => {
-  it("shows at most four app shortcuts and puts favorites first", () => {
+function shortcutHrefs() {
+  return within(screen.getByRole("list"))
+    .getAllByRole("link")
+    .map((link) => link.getAttribute("href"))
+}
+
+describe("QuickAccess (Home shortcuts)", () => {
+  it("leaves out pages Home already links to, such as Learning", () => {
     render(<QuickAccess />)
+    expect(shortcutHrefs()).toEqual(["/vault"])
+    expect(screen.getByRole("link", { name: /Browse apps/ }).getAttribute("href")).toBe("/apps")
+  })
 
-    const links = screen.getAllByRole("link")
-    const firstAppLink = favoriteProject.links.find((link) => link.kind === "app")!
-
-    expect(links).toHaveLength(
-      Math.min(
-        4,
-        hSpaceProjects.filter((project) => project.links.some((link) => link.kind === "app"))
-          .length,
-      ),
+  it("lists recent destinations first and shows each destination once", () => {
+    localStorage.setItem(
+      RECENTS_KEY,
+      JSON.stringify(["today", "apps-luyra", "apps-vault", "learn"]),
     )
-    expect(links[0].textContent).toContain(favoriteProject.name)
-    expect(links[0].getAttribute("href")).toBe(firstAppLink.href)
+    render(<QuickAccess />)
+    // Finance (recent), H-Vault (recent, not repeated as an app), no Learning.
+    expect(shortcutHrefs()).toEqual(["/finance", "/vault"])
   })
 })
