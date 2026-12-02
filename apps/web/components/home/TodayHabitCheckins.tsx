@@ -101,7 +101,7 @@ export function TodayHabitCheckins() {
   const remaining = Math.max(0, activeHabits.length - VISIBLE_LIMIT)
 
   return (
-    <CompactSummary title="Today's habits" action={{ href: "/growth/habits", label: "All habits" }}>
+    <CompactSummary title="Habits today" action={{ href: "/growth/habits", label: "All habits" }}>
       {loading ? (
         <div className="space-y-2 py-1">
           <Skeleton className="h-11 w-full rounded-md" />

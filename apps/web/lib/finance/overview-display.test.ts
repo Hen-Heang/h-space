@@ -4,6 +4,7 @@ import {
   attentionCountLabel,
   budgetsNeedingAttention,
   cashFlowPosition,
+  dailyGuideFigures,
   entryCountLabel,
   flowBarWidths,
   savingsRateVerdict,
@@ -136,5 +137,24 @@ describe("shareOfExpenses", () => {
   it("is 0 when there are no expenses or the amount is invalid", () => {
     expect(shareOfExpenses(50, 0)).toBe(0)
     expect(shareOfExpenses(Number.NaN, 100)).toBe(0)
+  })
+})
+
+describe("dailyGuideFigures", () => {
+  const guide = { availablePerDayKrw: 8_325, spentTodayKrw: 28_000, monthlyRemainingKrw: 166_500 }
+  const labels = (figures: { label: string }[]) => figures.map((f) => f.label)
+
+  it("drops the remainder when it equals the budget headline's amount", () => {
+    expect(labels(dailyGuideFigures(guide, 166_500))).toEqual(["Per day", "Spent today"])
+  })
+
+  it("labels a different remainder as left after all spending", () => {
+    const figures = dailyGuideFigures({ ...guide, monthlyRemainingKrw: -737_500 }, 166_500)
+    expect(labels(figures)).toEqual(["Per day", "Spent today", "Left after all spending"])
+    expect(figures[2]!.value).toContain("737,500")
+  })
+
+  it("keeps the remainder when there is no budget headline", () => {
+    expect(labels(dailyGuideFigures(guide, null))).toHaveLength(3)
   })
 })

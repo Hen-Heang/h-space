@@ -118,7 +118,7 @@ Phone (375)                               Desktop (≥1280, beside the sidebar)
 └──────────────────────────────┘
 ```
 
-Order: month → net cash flow → income/expenses → budget and spending → recent
+Order (superseded by §8 on 2026-12-02): month → net cash flow → income/expenses → budget and spending → recent
 activity → needs attention → financial health → daily trend → review. Every
 metric the old Overview showed is still on it: the five KPI values live in
 the cash-flow surface and the budget headline; the daily guide's three
@@ -254,3 +254,39 @@ and `lib/finance/settings-form.ts`, each with tests.
   sheet-to-sheet focus return (Savings goal sheet → contribution/edit/delete,
   budget editor → remove dialog), and at 320px a single long word in a
   ranked or activity row can break mid-word.
+
+## 8. Calmer Overview (2026-12-02, `ui/home-finance-calm`)
+
+Supersedes the order in §2. Goal: answer "how did my money change, am I
+within budget, what needs attention, how do I add or inspect a transaction"
+and leave trends and full breakdowns to Analytics and Review. UI only — no
+change to `FinanceOverviewSummary`, the server calculations, currency or
+exchange-rate logic, API routes or the floating Add transaction button.
+
+Order now: month → net cash flow (income/expenses, savings rate) → budget and
+spending (headline, daily guide, **top 4** categories) → **needs attention**
+(only when something does) → recent activity → **Details** (one surface,
+three rows: Financial health, Analytics, Review).
+
+| Change                                                                                                                                                                                                | Why                                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Needs attention moved up, right after the budget it explains                                                                                                                                          | The actionable warning was below recent activity                                                                                           |
+| Category rows' "% of budget" is neutral text; colour lives only in Needs attention                                                                                                                    | An over-budget category was shown three ways (headline count, red category text, attention row)                                            |
+| Top categories 6 → 4; "N more · all M categories in Analytics"                                                                                                                                        | Concise summary, full detail one link away                                                                                                 |
+| Budget headline caption "Left in category budgets · … used (84%)"; the guide's remainder is labelled **Left after all spending** and hidden when it equals the headline (`dailyGuideFigures`, tested) | The two "left" figures are computed differently on the server (budgeted categories vs. all expenses) but were both just "left"/"Remaining" |
+| Financial health collapses into a native `<details>` row (status visible, buckets on open)                                                                                                            | Progressive disclosure; still keyboard/screen-reader operable without script                                                               |
+| Daily spending chart removed from Overview                                                                                                                                                            | Analytics' Cash flow trend already shows daily expenses (and income), interactively; the Analytics row says so                             |
+| Review link is a row in Details instead of its own card                                                                                                                                               | Fewer framed blocks                                                                                                                        |
+
+At 375px the typical fixture went from 3,490px to 2,748px tall. Synthetic
+data only (`tests/e2e/finance-fixtures.ts`); no overflow at 320–1440, typical
+and extreme data, light and dark.
+
+**Responsive follow-up (same branch).** At 320px five list rows (Transactions,
+Recent activity, Budgets, Subscriptions, Analytics' ranked rows) squeezed the
+title to a word ("Entertainm…") and split amounts mid-number, because the
+amount had a 55% cap beside the title. They now share `ROW_LINE` /
+`ROW_TITLE` / `ROW_AMOUNT` (`finance-primitives.tsx`): the title keeps at least
+8rem and the amount moves to its own line when both don't fit. Analytics'
+summary is one column below 360px. Closes the "long word breaks mid-word"
+item owed by Phase F.

@@ -12,6 +12,7 @@ import { krw } from "@/lib/finance-format"
 import {
   attentionCountLabel,
   DAILY_GUIDE_LABEL,
+  dailyGuideFigures,
   shareOfExpenses,
 } from "@/lib/finance/overview-display"
 import { cn } from "@/lib/utils"
@@ -22,7 +23,8 @@ import type {
   DailyBudgetGuide,
 } from "@/types/finance"
 
-const TOP_CATEGORIES = 6
+// A short summary; every category (and its chart) is one link away in Analytics.
+const TOP_CATEGORIES = 4
 
 const GUIDE_TONE_CLASS: Record<DailyBudgetGuide["status"], string> = {
   healthy: "text-success",
@@ -86,7 +88,7 @@ export function BudgetSpending({
         )}
 
         {dailyBudget ? (
-          <DailyGuide guide={dailyBudget} />
+          <DailyGuide guide={dailyBudget} budgetRemainingKrw={budgetHealth?.remainingKrw ?? null} />
         ) : budgetHealth && !isCurrentMonth ? (
           <p className="border-t border-border px-4 py-3 text-sm text-muted-foreground sm:px-6">
             The daily spending guide covers the current month only.
@@ -152,14 +154,20 @@ function BudgetHeadline({ health }: { health: BudgetHealth }) {
         />
       </div>
       <p className="mt-2 text-sm text-muted-foreground tabular-nums">
-        {krw.format(health.totalSpentKrw)} of {krw.format(health.totalBudgetKrw)} used ·{" "}
-        {health.usagePct}%
+        Left in category budgets · {krw.format(health.totalSpentKrw)} of{" "}
+        {krw.format(health.totalBudgetKrw)} used ({health.usagePct}%)
       </p>
     </div>
   )
 }
 
-function DailyGuide({ guide }: { guide: DailyBudgetGuide }) {
+function DailyGuide({
+  guide,
+  budgetRemainingKrw,
+}: {
+  guide: DailyBudgetGuide
+  budgetRemainingKrw: number | null
+}) {
   return (
     <div className="border-t border-border px-4 py-4 sm:px-6">
       <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
@@ -170,9 +178,9 @@ function DailyGuide({ guide }: { guide: DailyBudgetGuide }) {
         <span className="text-muted-foreground">· {guide.daysRemaining} days including today</span>
       </p>
       <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 xs:grid-cols-3">
-        <GuideFigure label="Per day" value={krw.format(guide.availablePerDayKrw)} />
-        <GuideFigure label="Spent today" value={krw.format(guide.spentTodayKrw)} />
-        <GuideFigure label="Remaining" value={krw.format(guide.monthlyRemainingKrw)} />
+        {dailyGuideFigures(guide, budgetRemainingKrw).map((figure) => (
+          <GuideFigure key={figure.label} label={figure.label} value={figure.value} />
+        ))}
       </dl>
     </div>
   )
@@ -240,20 +248,9 @@ function CategoryRows({
                   </div>
                   <p className="mt-0.5 text-sm text-muted-foreground">
                     {share.toFixed(0)}% of expenses
-                    {budget ? (
-                      <>
-                        {" · "}
-                        <span
-                          className={cn(
-                            budget.status !== "ok" && BUDGET_STATUS_TEXT_CLASS[budget.status],
-                          )}
-                        >
-                          {budget.usagePct}% of budget
-                        </span>
-                      </>
-                    ) : (
-                      " · No budget"
-                    )}
+                    {/* Neutral here: a budget that needs action is flagged
+                        once, in Needs attention, not again in this list. */}
+                    {budget ? ` · ${budget.usagePct}% of budget` : " · No budget"}
                   </p>
                   <div className="mt-2">
                     <FinanceProgress
@@ -271,9 +268,10 @@ function CategoryRows({
       {categories.length > TOP_CATEGORIES && (
         <Link
           href="/finance/analytics"
-          className="flex min-h-11 items-center justify-between gap-2 border-t border-border px-4 text-sm font-medium text-primary hover:bg-accent/60 sm:px-6"
+          className="flex min-h-11 items-center justify-between gap-2 border-t border-border px-4 text-sm font-medium text-primary hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-6"
         >
-          All {categories.length} categories in Analytics
+          {categories.length - TOP_CATEGORIES} more · all {categories.length} categories in
+          Analytics
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       )}

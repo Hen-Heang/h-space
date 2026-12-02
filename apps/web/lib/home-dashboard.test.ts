@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest"
 import type { Goal } from "@/lib/goals"
 import {
   goalTaskProgress,
+  HOME_SECTION_HREFS,
+  mergeHomeShortcuts,
   resolveRecentDestinations,
   selectActiveGoals,
 } from "@/lib/home-dashboard"
@@ -85,5 +87,37 @@ describe("resolveRecentDestinations", () => {
 
   it("respects the limit", () => {
     expect(resolveRecentDestinations(["a", "b", "c", "d"], items, { limit: 2 })).toHaveLength(2)
+  })
+})
+
+describe("mergeHomeShortcuts", () => {
+  const s = (href: string) => ({ href })
+
+  it("keeps recents first, then apps, each destination once", () => {
+    const result = mergeHomeShortcuts([
+      [s("/finance"), s("/vault")],
+      [s("/vault"), s("/apps")],
+    ])
+    expect(result.map((i) => i.href)).toEqual(["/finance", "/vault", "/apps"])
+  })
+
+  it("drops links Home already shows, ignoring query strings and trailing slashes", () => {
+    const result = mergeHomeShortcuts([[s("/goals/"), s("/learn?tab=library"), s("/vault")]], {
+      excludeHrefs: HOME_SECTION_HREFS,
+    })
+    expect(result.map((i) => i.href)).toEqual(["/vault"])
+  })
+
+  it("stops at the limit", () => {
+    const result = mergeHomeShortcuts(
+      [
+        [s("/a"), s("/b"), s("/c")],
+        [s("/d"), s("/e")],
+      ],
+      {
+        limit: 4,
+      },
+    )
+    expect(result.map((i) => i.href)).toEqual(["/a", "/b", "/c", "/d"])
   })
 })

@@ -7,7 +7,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/finance/base/dropdown-menu"
-import { AmountText, CategoryIcon } from "@/components/finance/ui/finance-primitives"
+import {
+  AmountText,
+  CategoryIcon,
+  ROW_AMOUNT,
+  ROW_LINE,
+  ROW_TITLE,
+} from "@/components/finance/ui/finance-primitives"
 import { SUBSCRIPTION_STATUS_META } from "@/components/finance/subscriptions/subscription-status"
 import { krw } from "@/lib/finance-format"
 import { formatLastCharge, SUBSCRIPTION_FREQUENCY_LABEL } from "@/lib/finance/subscriptions-display"
@@ -43,23 +49,17 @@ export function SubscriptionRow({
         className={cn("mt-0.5 size-9 rounded-lg border-0 text-base", cancelled && "opacity-60")}
       />
       <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-start justify-between gap-3">
+        <div className={ROW_LINE}>
           <p
             className={cn(
-              "line-clamp-2 min-w-0 flex-1 break-words text-base font-medium leading-snug",
+              ROW_TITLE,
+              "line-clamp-2 text-base font-medium leading-snug",
               cancelled && "text-muted-foreground line-through",
             )}
           >
             {subscription.name}
           </p>
-          <p
-            className={cn(
-              // Capped so a huge amount wraps between digit groups instead of
-              // squeezing the name.
-              "max-w-[55%] shrink-0 text-right text-base font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] tabular-nums",
-              cancelled && "text-muted-foreground",
-            )}
-          >
+          <p className={cn(ROW_AMOUNT, cancelled && "text-muted-foreground")}>
             <span className="sr-only">Latest charge </span>
             <AmountText value={krw.format(subscription.latestAmountKrw)} />
           </p>

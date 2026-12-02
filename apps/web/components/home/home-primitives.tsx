@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowUpRight, Star, type LucideIcon } from "lucide-react"
+import { ArrowUpRight, Star } from "lucide-react"
 
 import { PageSection } from "@/components/ui/page-section"
 
@@ -16,9 +16,9 @@ const HOME_ACTION_LINK =
   "inline-flex min-h-11 items-center gap-1 rounded-md text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 
 /**
- * A quiet sub-section used for Home's goals, habits, and learning summaries.
- * Its heading is smaller and muted, a step below the page's section headings
- * and visibly different from the 16px row text beneath it.
+ * One of Home's summary sections (Goals, Habits, Korean practice): a plain
+ * `PageSection` — section heading, at most one link, no surface — so the page
+ * reads as one flat stack of peer sections instead of headings inside headings.
  */
 export function CompactSummary({
   title,
@@ -33,8 +33,6 @@ export function CompactSummary({
   return (
     <PageSection
       title={title}
-      headingLevel="h3"
-      headingClassName="text-sm font-medium tracking-normal text-muted-foreground"
       action={
         action ? (
           <Link href={action.href} className={action.emphasis ? HOME_ACTION_LINK : HOME_LINK}>
@@ -60,7 +58,7 @@ export function AppShortcut({
 }: {
   href: string
   title: string
-  icon: LucideIcon
+  icon: React.ElementType
   favorite?: boolean
   external?: boolean
 }) {

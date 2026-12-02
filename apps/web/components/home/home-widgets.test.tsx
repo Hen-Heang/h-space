@@ -79,16 +79,15 @@ describe("CompactSummary", () => {
     expect(screen.getByRole("link", { name: "Start practice" }).className).toContain("text-primary")
   })
 
-  it("renders a quieter h3 than the page's section headings", () => {
+  it("is a peer section with a real h2, not a heading nested under another", () => {
     render(
-      <CompactSummary title="Active goals">
+      <CompactSummary title="Goals">
         <p>rows</p>
       </CompactSummary>,
     )
-    const heading = screen.getByRole("heading", { level: 3, name: "Active goals" })
-    expect(heading.className).toContain("text-sm")
-    expect(heading.className).toContain("text-muted-foreground")
-    expect(heading.className).not.toContain("text-base")
+    const heading = screen.getByRole("heading", { level: 2, name: "Goals" })
+    expect(heading.className).not.toContain("text-muted-foreground")
+    expect(screen.queryByRole("heading", { level: 3 })).toBeNull()
   })
 })
 

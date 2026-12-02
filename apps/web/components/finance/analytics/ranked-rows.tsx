@@ -1,5 +1,11 @@
 import type { ReactNode } from "react"
-import { AmountText, FinanceProgress } from "@/components/finance/ui/finance-primitives"
+import {
+  AmountText,
+  FinanceProgress,
+  ROW_AMOUNT,
+  ROW_LINE,
+  ROW_TITLE,
+} from "@/components/finance/ui/finance-primitives"
 import { krw } from "@/lib/finance-format"
 import { shareLabel } from "@/lib/finance/analytics-display"
 import { cn } from "@/lib/utils"
@@ -41,19 +47,19 @@ export function RankedRow({
       )}
       {leading}
       <div className="min-w-0 flex-1">
-        {/* Name and amount always share the first line (as in Recent
-            activity): a long name wraps, a huge amount wraps between digit
-            groups within its 55% cap, so the right edge stays aligned. */}
-        <div className="flex items-start justify-between gap-3">
+        {/* Name, then amount (as in Recent activity); on a narrow row the
+            amount moves to its own line instead of breaking the name mid-word. */}
+        <div className={ROW_LINE}>
           <p
             className={cn(
-              "min-w-0 flex-1 break-words text-base font-medium leading-snug",
+              ROW_TITLE,
+              "text-base font-medium leading-snug",
               muted && "text-muted-foreground",
             )}
           >
             {name}
           </p>
-          <p className="max-w-[55%] shrink-0 text-right text-base font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] tabular-nums">
+          <p className={ROW_AMOUNT}>
             <AmountText value={krw.format(amountKrw)} />
           </p>
         </div>

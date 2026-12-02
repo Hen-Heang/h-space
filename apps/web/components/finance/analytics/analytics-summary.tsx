@@ -31,7 +31,8 @@ export function AnalyticsSummary({
   return (
     <dl
       id="analytics-comparison"
-      className="app-surface grid min-w-0 grid-cols-2 gap-px overflow-hidden bg-border lg:grid-cols-4"
+      // One column below 360px: two columns there split amounts mid-number.
+      className="app-surface grid min-w-0 grid-cols-1 gap-px overflow-hidden bg-border min-[360px]:grid-cols-2 lg:grid-cols-4"
     >
       <Figure
         label="Income"

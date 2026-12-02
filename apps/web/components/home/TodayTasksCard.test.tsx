@@ -77,11 +77,12 @@ describe("TodayTasksCard", () => {
     expect(screen.getByText("Overdue")).toBeTruthy()
   })
 
-  it("caps the list at three and says how many more there are", () => {
-    state.tasks = ["a", "b", "c", "d", "e"].map((id) => task(id, `Task ${id}`))
+  it("caps the list at five and links to the rest", () => {
+    state.tasks = ["a", "b", "c", "d", "e", "f", "g"].map((id) => task(id, `Task ${id}`))
     render(<TodayTasksCard />)
-    expect(screen.getAllByRole("link", { name: /^Task / })).toHaveLength(3)
-    expect(screen.getByText("+2 more tasks today")).toBeTruthy()
+    expect(screen.getAllByRole("link", { name: /^Task / })).toHaveLength(5)
+    const more = screen.getByRole("link", { name: "+2 more tasks today" })
+    expect(more.getAttribute("href")).toBe("/goals/tasks")
   })
 
   it("shows an alert on error and a next step when empty", () => {

@@ -57,3 +57,42 @@ export function resolveRecentDestinations<T extends { id: string }>(
   }
   return out
 }
+
+/** Paths Home already links to from its own sections (Today, Goals, Habits, Korean practice). */
+export const HOME_SECTION_HREFS = [
+  "/home",
+  "/goals/tasks",
+  "/goals",
+  "/growth/habits",
+  "/learn",
+  "/practice",
+]
+
+function shortcutPath(href: string): string {
+  const path = href.split(/[?#]/)[0] ?? href
+  return path.length > 1 ? path.replace(/\/+$/, "") : path
+}
+
+/**
+ * Home's one Shortcuts list: recent destinations first, then app shortcuts,
+ * each destination once. Links Home already shows in another section are
+ * dropped (`excludeHrefs`), so the same page never appears twice on Home.
+ * Matching ignores query strings and trailing slashes.
+ */
+export function mergeHomeShortcuts<T extends { href: string }>(
+  groups: T[][],
+  { excludeHrefs = [], limit = 4 }: { excludeHrefs?: string[]; limit?: number } = {},
+): T[] {
+  const seen = new Set(excludeHrefs.map(shortcutPath))
+  const out: T[] = []
+  for (const group of groups) {
+    for (const item of group) {
+      if (out.length >= limit) return out
+      const path = shortcutPath(item.href)
+      if (seen.has(path)) continue
+      seen.add(path)
+      out.push(item)
+    }
+  }
+  return out
+}

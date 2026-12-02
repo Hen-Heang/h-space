@@ -1,10 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowUpRight, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 
 import { ActiveGoalsCard } from "@/components/home/ActiveGoalsCard"
-import { ContinueCard } from "@/components/home/ContinueCard"
 import { HOME_LINK } from "@/components/home/home-primitives"
 import { LearningWidget } from "@/components/home/LearningWidget"
 import { QuickAccess } from "@/components/home/QuickAccess"
@@ -34,8 +33,9 @@ function getTodayLabel() {
 
 // ─── Page ──────────────────────────────────────────────────────────────────────
 //
-// Home leads with the day's work, then compact progress, a few app shortcuts,
-// and recent destinations. Widgets read existing query caches; there is no
+// Home answers "what needs my attention today?": the day's tasks first, then
+// goal health and today's habits, Korean practice, and one short list of
+// shortcuts (recent destinations, then apps — each destination once). Widgets read existing query caches; there is no
 // dashboard-specific endpoint or table.
 
 export default function HomePage() {
@@ -75,36 +75,24 @@ export default function HomePage() {
         <TodayTasksCard />
       </PageSection>
 
-      <PageSection title="Progress">
-        <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2">
-          <ActiveGoalsCard />
-          <TodayHabitCheckins />
-          <div className="min-w-0 border-t border-border pt-4 md:col-span-2">
-            <LearningWidget
-              mission={mission}
-              loading={missionLoading}
-              error={missionError}
-              streakDays={streakDays}
-            />
-          </div>
-        </div>
-      </PageSection>
+      {/* Goal health and habits side by side on wider screens; whitespace,
+          not boxes, separates them. */}
+      <div className="grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-2">
+        <ActiveGoalsCard />
+        <TodayHabitCheckins />
+      </div>
 
-      <PageSection
-        title="My Apps"
-        action={
-          <Link href="/apps" className={HOME_LINK}>
-            Browse apps
-            <ArrowUpRight size={15} aria-hidden="true" />
-          </Link>
-        }
-      >
-        <QuickAccess />
-      </PageSection>
+      <LearningWidget
+        mission={mission}
+        loading={missionLoading}
+        error={missionError}
+        streakDays={streakDays}
+      />
 
-      {/* Last on purpose: it reads localStorage, so it can only appear after
-          hydration. At the bottom it never pushes other content down. */}
-      <ContinueCard />
+      {/* One list of places to go (recents, then apps), last on purpose: the
+          recents come from localStorage and join after hydration, so at the
+          bottom they never push other content down. */}
+      <QuickAccess />
     </div>
   )
 }
