@@ -281,3 +281,12 @@ three rows: Financial health, Analytics, Review).
 At 375px the typical fixture went from 3,490px to 2,748px tall. Synthetic
 data only (`tests/e2e/finance-fixtures.ts`); no overflow at 320–1440, typical
 and extreme data, light and dark.
+
+**Responsive follow-up (same branch).** At 320px five list rows (Transactions,
+Recent activity, Budgets, Subscriptions, Analytics' ranked rows) squeezed the
+title to a word ("Entertainm…") and split amounts mid-number, because the
+amount had a 55% cap beside the title. They now share `ROW_LINE` /
+`ROW_TITLE` / `ROW_AMOUNT` (`finance-primitives.tsx`): the title keeps at least
+8rem and the amount moves to its own line when both don't fit. Analytics'
+summary is one column below 360px. Closes the "long word breaks mid-word"
+item owed by Phase F.

@@ -4,6 +4,9 @@ import {
   AmountText,
   CategoryIcon,
   FinanceProgress,
+  ROW_AMOUNT,
+  ROW_LINE,
+  ROW_TITLE,
 } from "@/components/finance/ui/finance-primitives"
 import { BUDGET_STATUS_META, BUDGET_STATUS_TEXT_CLASS } from "@/components/finance/ui/budget-status"
 import { budgetRowRemainingLabel, spentOfLimitLabel } from "@/lib/finance/budgets-display"
@@ -40,17 +43,12 @@ export function BudgetRow({
           className="mt-0.5 size-9 rounded-lg border-0 text-base"
         />
         <span className="min-w-0 flex-1">
-          <span className="flex min-w-0 items-start justify-between gap-3">
-            <span className="line-clamp-2 min-w-0 flex-1 break-words text-base font-medium leading-snug">
+          <span className={ROW_LINE}>
+            <span className={cn(ROW_TITLE, "line-clamp-2 text-base font-medium leading-snug")}>
               {budget.categoryName}
             </span>
             <span
-              className={cn(
-                // Capped so a huge figure wraps between digit groups instead
-                // of squeezing the name to nothing.
-                "max-w-[55%] shrink-0 text-right text-base font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] tabular-nums",
-                budget.overBudget ? "text-destructive" : "text-foreground",
-              )}
+              className={cn(ROW_AMOUNT, budget.overBudget ? "text-destructive" : "text-foreground")}
             >
               <AmountText value={remaining} />
             </span>

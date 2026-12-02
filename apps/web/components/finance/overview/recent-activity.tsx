@@ -5,6 +5,9 @@ import {
   AmountText,
   CategoryIcon,
   FinanceSection,
+  ROW_AMOUNT,
+  ROW_LINE,
+  ROW_TITLE,
 } from "@/components/finance/ui/finance-primitives"
 import { RowList } from "@/components/ui/row-list"
 import { shortTransactionDate, transactionAmountLabel } from "@/lib/finance/overview-display"
@@ -49,18 +52,13 @@ export function RecentActivity({ transactions }: { transactions: Transaction[] }
                   className="mt-0.5 size-9 rounded-lg border-0 text-base"
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="flex min-w-0 items-start justify-between gap-3">
-                    <span className="line-clamp-2 min-w-0 flex-1 break-words text-base font-medium leading-snug">
+                  <span className={ROW_LINE}>
+                    <span
+                      className={cn(ROW_TITLE, "line-clamp-2 text-base font-medium leading-snug")}
+                    >
                       {transaction.description || "Untitled transaction"}
                     </span>
-                    <span
-                      className={cn(
-                        // Capped so a huge amount wraps (between digit groups)
-                        // instead of squeezing the title to nothing.
-                        "max-w-[55%] shrink-0 text-right text-base font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] tabular-nums",
-                        income ? "text-success" : "text-foreground",
-                      )}
-                    >
+                    <span className={cn(ROW_AMOUNT, income ? "text-success" : "text-foreground")}>
                       <AmountText value={transactionAmountLabel(transaction)} />
                     </span>
                   </span>

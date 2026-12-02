@@ -86,7 +86,8 @@ export function ActiveGoalsCard() {
                   {progress && (
                     <span className="flex min-w-0 items-center gap-3">
                       <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
-                        {progress.completed} of {progress.total} tasks done
+                        {progress.completed} of {progress.total}{" "}
+                        {progress.total === 1 ? "task" : "tasks"} done
                       </span>
                       {/* Neutral on purpose: task completion, not goal outcome. */}
                       <span
