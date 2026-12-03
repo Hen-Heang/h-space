@@ -52,6 +52,7 @@ Unit/component tests are colocated (`lib/*.test.ts`, `lib/**/*.test.ts`, a few `
 
 ### AI routes — `app/api/ai/*`
 
+- **Off by default (SEC-01A, owner decision MIN-04: disable all API-powered AI).** `proxy.ts` answers every `/api/ai/*` request with 503 `{ code: "ai_disabled" }` unless the server env `AI_FEATURES_ENABLED` is exactly `true`. It does the same for Notion capture (`/api/integrations/notion/*`, code `notion_capture_disabled`) unless `NOTION_CAPTURE_ENABLED` is exactly `true`. Every provider call site checks again: `aiModel()` throws, and the Korean Coach, TTS and realtime-session fetches refuse. So code outside those paths can't call a model either. `lib/server/ai-provider-guard.test.ts` fails if a new provider call appears without that check, so add new call sites there on purpose. Don't put the switch in `requireUser`: Finance and Vault use it too. Turning AI back on is a separate decision, and it should come with the shared server guard (SEC-02) and a rate limiter that fails closed.
 - ~31 route handlers. `lib/server/ai.ts` is the shared plumbing: `requireUser` (verifies the caller's Supabase JWT and returns a per-request client so **RLS applies — no service key in any AI route**; no app code uses the service-role key — don't add one), `jsonAiRoute` (zod schema + prompt → `generateObject` → JSON), and SSE helpers.
 - Models via `@ai-sdk/openai`; server-side `OPENAI_API_KEY`, default model `gpt-5-mini` (override with `AI_MODEL`). TTS (`app/api/ai/tts`) proxies OpenAI's audio API and returns MP3 bytes.
 - Streaming (`chat/stream`, `goals/coach`) keeps the same SSE event protocol the Spring backend used: `start` / `token` / `done` / `error`. `chat/stream` also persists both message rows in `kori_messages`.
@@ -105,7 +106,8 @@ Three deliberate conventions coexist — match the one the domain already uses i
 ## Environment (`.env.local`)
 
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — shared Orbit project.
-- `OPENAI_API_KEY` — server-side, required for every `app/api/ai/*` route (set it in Vercel too when deploying).
+- `AI_FEATURES_ENABLED`: server-only. AI routes and model calls run only when it is exactly `true`; unset means off (SEC-01A, MIN-04). `NOTION_CAPTURE_ENABLED` works the same for Notion capture.
+- `OPENAI_API_KEY`: server-side. Used only while `AI_FEATURES_ENABLED=true`. MIN-04 says no model keys, so leave it unset in Vercel.
 - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` — must match the client ID of the Google provider in Supabase Auth.
 - `NEXT_PUBLIC_VAPID_KEY` — web push, paired with the `kori-send-push` Edge Function; Telegram delivery pairs with `kori-send-telegram`.
 - `FINANCE_DATABASE_URL` — Luyra's Neon connection string, used only by `lib/server/finance/db.ts` (server-only, never `NEXT_PUBLIC_`). `FINANCE_ACCOUNT_LINKS="<hspace-user-id>=<luyra-user-id>"` — the explicit link from an H-Space user to the Luyra user that owns their Neon rows; `requireFinanceUser` (`lib/server/finance/auth.ts`) returns 503 without both, 403 for an unlinked user. Luyra is being moved in — see `docs/LUYRA_MIGRATION.md` at the repo root.

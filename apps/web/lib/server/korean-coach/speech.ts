@@ -1,7 +1,8 @@
 import { isKoreanCoachMockMode } from "@/lib/korean-coach/mock"
 import type { SpeechSpeed } from "@/lib/korean-coach/schemas"
 import { KOREAN_COACH_SPEECH_TIMEOUT_MS, KOREAN_COACH_TTS_MODEL } from "./config"
-import { CoachServiceError, sanitizeProviderError } from "./errors"
+import { isAiEnabled } from "@/lib/server/ai-switch"
+import { aiDisabledCoachError, CoachServiceError, sanitizeProviderError } from "./errors"
 
 export interface SpeechResult {
   audio: ArrayBuffer | null
@@ -17,6 +18,7 @@ export async function generateKoreanSpeech(
     return { audio: null, model: "browser-speech-mock", mode: "mock" }
   }
 
+  if (!isAiEnabled()) throw aiDisabledCoachError()
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) {
     throw new CoachServiceError({

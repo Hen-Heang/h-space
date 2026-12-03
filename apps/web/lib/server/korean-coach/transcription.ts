@@ -1,6 +1,7 @@
 import { isKoreanCoachMockMode } from "@/lib/korean-coach/mock"
 import { KOREAN_COACH_TRANSCRIBE_MODEL, KOREAN_COACH_TRANSCRIPTION_TIMEOUT_MS } from "./config"
-import { CoachServiceError, sanitizeProviderError } from "./errors"
+import { isAiEnabled } from "@/lib/server/ai-switch"
+import { aiDisabledCoachError, CoachServiceError, sanitizeProviderError } from "./errors"
 
 export interface TranscriptionResult {
   transcript: string
@@ -17,6 +18,7 @@ export async function transcribeKoreanAudio(file: File): Promise<TranscriptionRe
     }
   }
 
+  if (!isAiEnabled()) throw aiDisabledCoachError()
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) {
     throw new CoachServiceError({

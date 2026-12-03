@@ -1,4 +1,10 @@
 import { requireUser } from "@/lib/server/ai"
+import {
+  aiDisabledResponse,
+  isNotionCaptureEnabled,
+  NOTION_CAPTURE_DISABLED_CODE,
+  NOTION_CAPTURE_DISABLED_MESSAGE,
+} from "@/lib/server/ai-switch"
 
 const NOTION_API_URL = "https://api.notion.com/v1/pages"
 const NOTION_VERSION = "2026-03-11"
@@ -20,6 +26,11 @@ function normalizeTitle(value: unknown, content: string): string {
 }
 
 export async function POST(req: Request) {
+  // SEC-01A: off unless NOTION_CAPTURE_ENABLED is exactly "true" (proxy.ts
+  // refuses it first; this second check covers a matcher mistake).
+  if (!isNotionCaptureEnabled()) {
+    return aiDisabledResponse(NOTION_CAPTURE_DISABLED_MESSAGE, NOTION_CAPTURE_DISABLED_CODE)
+  }
   const authed = await requireUser(req)
   if (authed instanceof Response) return authed
 

@@ -1,3 +1,5 @@
+import { AI_DISABLED_MESSAGE } from "@/lib/server/ai-switch"
+
 export type CoachErrorCode =
   | "AUTH_REQUIRED"
   | "SESSION_EXPIRED"
@@ -31,6 +33,17 @@ export class CoachServiceError extends Error {
     super(safe.message, options)
     this.name = "CoachServiceError"
   }
+}
+
+/** SEC-01A: a provider call reached while AI_FEATURES_ENABLED is off. Reuses
+ *  AI_NOT_CONFIGURED so the client's existing handling applies unchanged. */
+export function aiDisabledCoachError(): CoachServiceError {
+  return new CoachServiceError({
+    code: "AI_NOT_CONFIGURED",
+    message: AI_DISABLED_MESSAGE,
+    retryable: false,
+    status: 503,
+  })
 }
 
 export function sanitizeProviderError(
