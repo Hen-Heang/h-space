@@ -82,8 +82,7 @@ test.describe("public responsive shell", () => {
       page.getByRole("heading", { level: 1, name: "H-Space is invite-only" }),
     ).toBeVisible()
 
-    // These are the auth pages' inline text links (authLinkClass), so no 44px
-    // height check here — only that each is on screen and goes to sign-in.
+    // Both are full-width buttons (48px), so they must be real touch targets.
     const links = [
       { name: "Sign in with an email code", href: "/login?method=email-code" },
       { name: "Sign in with a password", href: "/login" },
@@ -95,6 +94,7 @@ test.describe("public responsive shell", () => {
       await link.scrollIntoViewIfNeeded()
       const box = await link.boundingBox()
       expect(box).not.toBeNull()
+      expect(box!.height).toBeGreaterThanOrEqual(44)
       expect(box!.x).toBeGreaterThanOrEqual(0)
       expect(box!.x + box!.width).toBeLessThanOrEqual(428)
     }
