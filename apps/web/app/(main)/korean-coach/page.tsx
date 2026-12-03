@@ -5,6 +5,7 @@ import Link from "next/link"
 import { BookOpenCheck, Drama, Flame, Headphones, Mic, Settings2 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
+import { ChatGptPracticeCard } from "@/components/korean-coach/ChatGptPracticeCard"
 import { WorkspaceTabs } from "@/components/layout/WorkspaceTabs"
 import { Badge } from "@/components/ui/badge"
 import { ErrorBanner } from "@/components/ui/error-banner"
@@ -19,9 +20,14 @@ import { getApiErrorMessage, koreanCoachApi, type KoreanCoachDashboard } from "@
 // see docs/HENGO_SMART_LEARNING_PLAN.md for the reasoning.
 export default function KoreanCoachDashboardPage() {
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-14">
       <WorkspaceTabs sectionId="learn" />
       <KoreanCoachDashboard />
+      {/* Outside the dashboard's loading/error branches: it needs no data,
+          so it stays available when Coach data or the AI routes don't. */}
+      <div className="mx-auto max-w-2xl">
+        <ChatGptPracticeCard />
+      </div>
     </div>
   )
 }
@@ -87,7 +93,7 @@ function KoreanCoachDashboard() {
   const mistakeCount = dashboard.frequentMistakes.length
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 pb-14">
+    <div className="mx-auto max-w-2xl space-y-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-foreground">Korean Coach</h2>
         <Link
