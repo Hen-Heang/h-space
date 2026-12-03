@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { requireUser } from "@/lib/server/ai"
 import { checkRateLimit, recordUsage } from "@/lib/server/ai-limits"
+import { aiDisabledResponse, isAiEnabled } from "@/lib/server/ai-switch"
 
 const BUILT_IN_VOICES = new Set([
   "alloy",
@@ -62,6 +63,7 @@ export async function POST(req: Request): Promise<Response> {
   }
   const { text, voice, instructions, speed } = parsed.data
 
+  if (!isAiEnabled()) return aiDisabledResponse()
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) return Response.json({ error: "OPENAI_API_KEY is not configured" }, { status: 500 })
 
