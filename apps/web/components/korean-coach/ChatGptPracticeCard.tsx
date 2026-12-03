@@ -44,8 +44,8 @@ export function ChatGptPracticeCard() {
         Practice in ChatGPT
       </h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        Practise workplace Korean with your own ChatGPT account. It runs in ChatGPT, outside
-        H-Space — nothing you write there is saved, scored, or synced here.
+        Practise workplace Korean with your own ChatGPT account. It runs in ChatGPT, outside H-Space
+        — nothing you write there is saved, scored, or synced here.
       </p>
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
         <li>Read the prompt and change anything you like.</li>
@@ -79,7 +79,12 @@ export function ChatGptPracticeCard() {
       </p>
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <Button type="button" onClick={() => void copyPrompt()} disabled={!canCopy} className="h-11">
+        <Button
+          type="button"
+          onClick={() => void copyPrompt()}
+          disabled={!canCopy}
+          className="h-11"
+        >
           <ClipboardCopy aria-hidden="true" /> Copy prompt
         </Button>
         <Button asChild variant="outline" className="h-11">
