@@ -71,24 +71,33 @@ test.describe("public responsive shell", () => {
     expect(box!.y + box!.height).toBeLessThanOrEqual(926)
   })
 
-  // Sign-up is one page since 2026-10-27 (name, username, email, password →
-  // Create account); there is no second step any more. The form is filled
-  // but never submitted — no request reaches h-space-api.
-  test("registration form stays usable on the primary mobile viewport", async ({ page }) => {
+  // Since the move to Supabase Auth (2026-11-21) /register is an invite-only
+  // notice that points to sign-in; public sign-up (owner decision 2026-12-03)
+  // isn't built yet. When it is, replace this with a test of the real form.
+  test("invite-only register page stays usable on the primary mobile viewport", async ({
+    page,
+  }) => {
     await page.goto("/register")
-    await page.getByPlaceholder("Your name").fill("Responsive Tester")
-    await page.getByPlaceholder("e.g. jane.doe").fill("responsive.tester")
-    await page.getByPlaceholder("name@example.com").fill("responsive@example.com")
-    await page.getByPlaceholder(/^At least \d+ characters$/).fill("synthetic-test-passphrase")
+    await expect(
+      page.getByRole("heading", { level: 1, name: "H-Space is invite-only" }),
+    ).toBeVisible()
 
-    const submit = page.getByRole("button", { name: "Create account" })
-    await expect(submit).toBeVisible()
-    await expect(submit).toBeEnabled()
-    await submit.scrollIntoViewIfNeeded()
-    const box = await submit.boundingBox()
-    expect(box).not.toBeNull()
-    expect(box!.height).toBeGreaterThanOrEqual(44)
-    expect(box!.x + box!.width).toBeLessThanOrEqual(428)
+    // These are the auth pages' inline text links (authLinkClass), so no 44px
+    // height check here — only that each is on screen and goes to sign-in.
+    const links = [
+      { name: "Sign in with an email code", href: "/login?method=email-code" },
+      { name: "Sign in with a password", href: "/login" },
+    ]
+    for (const { name, href } of links) {
+      const link = page.getByRole("link", { name })
+      await expect(link).toBeVisible()
+      await expect(link).toHaveAttribute("href", href)
+      await link.scrollIntoViewIfNeeded()
+      const box = await link.boundingBox()
+      expect(box).not.toBeNull()
+      expect(box!.x).toBeGreaterThanOrEqual(0)
+      expect(box!.x + box!.width).toBeLessThanOrEqual(428)
+    }
     await expectNoDocumentOverflow(page)
   })
 

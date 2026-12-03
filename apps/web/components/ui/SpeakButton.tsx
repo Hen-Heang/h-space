@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Loader2, Volume2 } from "lucide-react"
 import { ttsApi } from "@/lib/api"
+import { speakInBrowser } from "@/lib/browser-speech"
 import { registerSpeechAudio } from "@/lib/speech-audio"
 
 interface SpeakButtonProps {
@@ -62,6 +63,19 @@ export function SpeakButton({
       setPlaying(true)
     } catch {
       stopAudioRef.current?.()
+      // The OpenAI voice is unavailable (AI routes off, rate limit, network):
+      // fall back to the browser's own voice so the button still speaks.
+      const stop = speakInBrowser(text, {
+        rate: playbackRate,
+        onEnd: () => {
+          setPlaying(false)
+          stopAudioRef.current = null
+        },
+      })
+      if (stop) {
+        stopAudioRef.current = stop
+        setPlaying(true)
+      }
     } finally {
       setLoading(false)
     }
