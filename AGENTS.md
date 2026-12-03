@@ -23,8 +23,11 @@ H-Space is a small monorepo with two independently deployable applications:
 - `apps/luyra`: standalone Next.js Finance app with its own npm lockfile and
   Vercel deployment configuration
 
-Auth is Supabase Auth (since 2026-11-21 — the Spring service h-space-api is
-being retired, plan in `docs/SPRING_EXIT_PLAN.md`); domain data lives in
+Auth is Supabase Auth (since 2026-11-21). The Spring service h-space-api was
+not retired: it is kept on Railway, and the current direction (2026-12-03) is
+Supabase Auth as the only identity provider with Spring as a resource server
+for APIs that are migrated one domain at a time. Nothing in this app calls it
+yet; `docs/SPRING_EXIT_PLAN.md` is history. Domain data lives in
 Supabase under RLS. The only server-side code here is
 the Next.js route handlers in `apps/web/app/api` (`ai/*`, the Notion
 capture route in `integrations/notion`, and `finance/*` as Luyra moves in —
@@ -67,7 +70,7 @@ pnpm build:web
 
 ## Mission and product success
 
-H-Space is a **private-by-default, everyday personal operating space**, not just a demo or Korean-learning site. Its purpose is to help its owner find their applications, plan work and life, follow goals, understand money, receive useful reminders, and eventually protect account credentials. Ship small, dependable improvements that are genuinely useful each day while practicing professional software engineering, Spring Boot, PostgreSQL, testing, and DevOps.
+H-Space is a **private-by-default, everyday personal operating space**, not just a demo or Korean-learning site. Owner decision 2026-12-03: registration will be **public** — every verified account gets its own private personal workspace (standard USER permissions, no team sharing), so "private" means each user's data is isolated from every other user's. Public sign-up is not implemented yet (`/register` is still an invite-only notice) and needs the launch gates in the Obsidian note *17 Public Registration and Multi-user Security Architecture* first. Its purpose is to help each user find their applications, plan work and life, follow goals, understand money, receive useful reminders, and eventually protect account credentials. Ship small, dependable improvements that are genuinely useful each day while practicing professional software engineering, Spring Boot, PostgreSQL, testing, and DevOps.
 
 Product promise: **My Projects. One Space.** Keep the Hengo Learning experience and existing data intact. Favor simple workflows, fast mobile UX, reliable sync, accessibility, and maintainability over feature count.
 
@@ -83,8 +86,8 @@ Product promise: **My Projects. One Space.** Keep the Hengo Learning experience 
 ## Current architecture — inspect before changing
 
 - This repository: Next.js 16 / React 19 / TypeScript / Tailwind v4 pnpm workspace. `apps/web` is the main hub; `apps/luyra` is a separately deployable finance app.
-- Separate backend: `Hen-Heang/h-space-api`, Java 17, Spring Boot 3.5, Gradle multi-module (`api-core`, `security-api` for auth, `hub-api` for the Inbox and H-Vault, a `finance-api` scaffold, and the `open-api` sample). Verified web integrations are **authentication** and **H-Vault** (`/api/hub/vault`), not the sample todo API.
-- H-Space web domain data uses Supabase/PostgreSQL with Row Level Security, and sign-in is **Supabase Auth** again (2026-11-21, owner decision: retire h-space-api and its VPS — `docs/SPRING_EXIT_PLAN.md`). The Spring token bridge is no longer used by the web app; H-Vault moves to a Vercel route over its existing Neon tables in that plan's step 3.
+- Separate backend: `Hen-Heang/h-space-api`, Java 17, Spring Boot 3.5, Gradle multi-module (`api-core`, `security-api` for its standalone auth, `hub-api` — the one deployed app, with the Inbox, H-Vault and finance areas — `engineering-api`, and the `supabase-auth` token-verification library; `finance-api` and `open-api` were removed on 2026-11-26). This web app calls none of it today; the Auth V2 Inbox pilot client exists behind flags that are off (`docs/auth-v2.md` in h-space-api).
+- H-Space web domain data uses Supabase/PostgreSQL with Row Level Security, and sign-in is **Supabase Auth** again (2026-11-21). The VPS is retired; h-space-api itself was kept (Railway, 2026-11-25) and is the planned resource server for migrated APIs (2026-12-03) — `docs/SPRING_EXIT_PLAN.md` is history. The Spring token bridge is no longer used by the web app; H-Vault moves to a Vercel route over its existing Neon tables in that plan's step 3.
 - Luyra has its own deployment and database decisions; do not merge or reconfigure it as a side effect of hub work.
 - This repository has detailed instructions in `AGENTS.md`, `HANDOFF.md`, and `apps/web/AGENTS.md`; read them and relevant source code. Older prose can lag behind the current auth integration. Do not revive the removed `apps/api` folder.
 - Product and engineering planning: [H-Space Notion Project Hub](https://app.notion.com/p/3b9acd8b74508151ac22ecff24718832). **GitHub** owns code, tests, and runtime configuration; **Notion** owns plans, decisions, and delivery notes; **databases** own runtime user data. Never copy secrets or private content into Notion.
