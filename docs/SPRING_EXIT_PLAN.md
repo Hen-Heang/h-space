@@ -1,5 +1,13 @@
 # Leaving h-space-api (Spring) — plan
 
+> **Superseded for direction — 2026-12-03.** Kept as history. Current
+> direction: Supabase Auth is the only identity provider, registration will be
+> public with one private workspace per user, and h-space-api is the planned
+> Spring Security resource server for APIs migrated one domain at a time. The
+> facts below (outage, removed clients, current data owners) still hold; the
+> plan to retire Spring does not. See the Obsidian notes *16 SEC-01* and
+> *17 Public Registration and Multi-user Security Architecture*.
+
 Owner decision, 2026-11-21: retire the Spring service `h-space-api` and its VPS.
 H-Space runs only on **Vercel + Supabase + Neon**: no server of our own to
 patch, pay for or keep awake.
