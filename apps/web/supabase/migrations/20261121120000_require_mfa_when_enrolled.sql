@@ -22,6 +22,14 @@
 -- apps/web/AGENTS.md). Not covered: storage.objects (kori-avatars) and
 -- security-definer functions, which skip RLS by design.
 --
+-- Deliberately excluded: public.kori_app_access (Auth V2 admission, owner
+-- decision H6, 2026-12-04). Its own row must stay readable at aal1, because
+-- the web app and h-space-api read it right after the first factor. The
+-- exclusion lives here, so this file can run before or after
+-- 20261127120000_kori_app_access.sql, and be re-run, without covering the
+-- gate. If an earlier version of this file already put the policy there, it
+-- is removed.
+--
 -- Rollback: drop the policies and the function (statements at the end).
 
 create or replace function public.kori_mfa_requirement_met()
@@ -60,6 +68,7 @@ begin
     where n.nspname = 'public'
       and c.relkind in ('r', 'p')
       and c.relrowsecurity
+      and c.relname <> 'kori_app_access' -- H6: the admission gate, see the header
     order by c.relname
   loop
     execute format('drop policy if exists kori_require_mfa_when_enrolled on public.%I', t.relname);
@@ -72,6 +81,9 @@ begin
     );
     applied := applied + 1;
   end loop;
+  if to_regclass('public.kori_app_access') is not null then
+    drop policy if exists kori_require_mfa_when_enrolled on public.kori_app_access;
+  end if;
   raise notice 'kori_require_mfa_when_enrolled: applied to % tables', applied;
 end
 $$;

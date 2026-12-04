@@ -37,10 +37,10 @@ create policy kori_app_access_read_own on public.kori_app_access
 -- 20261121120000_require_mfa_when_enrolled.sql puts its restrictive policy on
 -- every RLS table that exists when it runs. On this table it would stop an
 -- account with an authenticator from reading its own status at aal1, so the
--- app would refuse it as "not admitted". Remove it here. ORDERING HAZARD: if
--- that MFA migration is (re)run after this one, it adds the policy back -
--- re-run this migration afterwards, or exclude kori_app_access from its loop
--- (owner decision H6; tested in supabase/tests/kori_app_access.test.sh).
+-- app would refuse it as "not admitted". That MFA migration now skips this
+-- table and removes the policy if present (owner decision H6, 2026-12-04),
+-- so either order and any re-run are safe. The drop below stays as a second
+-- guard. Tested in supabase/tests/kori_app_access.test.sh.
 drop policy if exists kori_require_mfa_when_enrolled on public.kori_app_access;
 
 revoke all on public.kori_app_access from anon, authenticated;

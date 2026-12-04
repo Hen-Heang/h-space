@@ -177,23 +177,31 @@ do $$ begin
                 and policyname = 'kori_require_mfa_when_enrolled'));
 end $$;
 SQL
-# ORDERING HAZARD (documented in the migration): re-running the MFA rule after
-# the gate exists puts the restrictive policy back on it and locks MFA users
-# out of their own status at aal1. Prove it, then prove the remedy.
+# H6 (owner decision 2026-12-04): the MFA migration skips the gate table, so
+# running it AFTER the gate exists (reverse order on a fresh install, or any
+# re-run) must leave an MFA user's own status readable at aal1.
 PGOPTIONS="-c client_min_messages=warning" q -f "$MFA_MIGRATION"
 q -o /dev/null <<'SQL'
 select t.as_user('bbbbbbbb-0000-4000-8000-000000000004', 'aal1');
 do $$ begin
-  perform t.expect('HAZARD confirmed: MFA rule re-run after the gate hides an MFA user''s own status at aal1',
-    (select count(*) from public.kori_app_access) = 0);
+  perform t.expect('H6: MFA rule run after the gate leaves an MFA user''s own status readable at aal1',
+    (select count(*) from public.kori_app_access) = 1);
 end $$;
 reset role;
+do $$ begin
+  perform t.expect('H6: MFA rule run after the gate puts no policy on the gate table',
+    not exists (select 1 from pg_policies where tablename = 'kori_app_access'
+                and policyname = 'kori_require_mfa_when_enrolled'));
+end $$;
 SQL
-PGOPTIONS="-c client_min_messages=warning" q -f "$MIGRATION"
+# Self-repair: a database where the OLD MFA migration already covered the
+# gate (policy added by hand here) is fixed by running the MFA migration again.
+q -c "create policy kori_require_mfa_when_enrolled on public.kori_app_access as restrictive for all to authenticated using ((select public.kori_mfa_requirement_met())) with check ((select public.kori_mfa_requirement_met()));"
+PGOPTIONS="-c client_min_messages=warning" q -f "$MFA_MIGRATION"
 q -o /dev/null <<'SQL'
 select t.as_user('bbbbbbbb-0000-4000-8000-000000000004', 'aal1');
 do $$ begin
-  perform t.expect('remedy: re-applying the gate migration restores the aal1 self-read',
+  perform t.expect('H6: re-running the MFA migration removes a policy an older version put on the gate',
     (select count(*) from public.kori_app_access) = 1);
 end $$;
 reset role;
