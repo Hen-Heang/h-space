@@ -59,7 +59,7 @@ import { MoreSheet } from "./MoreSheet"
 import { TabletNavigationRail } from "./TabletNavigationRail"
 import { WorkspaceTabs } from "./WorkspaceTabs"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { browseSections, moreNavItems, toolNavItems, workspaceNavItems } from "@/lib/navigation"
+import { moreNavItems, toolNavItems, workspaceNavItems } from "@/lib/navigation"
 
 // Radix needs these in jsdom.
 beforeAll(() => {
@@ -201,49 +201,27 @@ describe("MoreSheet", () => {
     expect(within(dialog).getByRole("button", { name: "Toggle theme" })).toBeTruthy()
   })
 
-  it("leads with Settings only", () => {
-    setup(true)
-    const lead = screen.getByRole("navigation", { name: "More destinations" })
-    expect(
-      within(lead)
-        .getAllByRole("link")
-        .map((el) => el.getAttribute("href")),
-    ).toEqual(["/settings"])
-    expect(moreNavItems.map((item) => item.href)).toEqual(["/settings"])
-    expect(
-      within(lead)
-        .getByRole("link", { name: /^Settings/ })
-        .getAttribute("href"),
-    ).toBe("/settings")
-  })
-
-  it("lists every page grouped by workspace", () => {
+  it("shows one row per workspace without a tab, then Settings, and nothing else", () => {
     setup(true)
     const dialog = screen.getByRole("dialog")
-    for (const section of browseSections) {
-      const group = within(dialog).getByRole("navigation", { name: section.label })
-      expect(within(group).getAllByRole("link")).toHaveLength(section.items.length)
-    }
-    // Areas without a primary entry keep a door here on phones.
-    for (const [label, href] of [
-      ["Recovery", "/growth/recovery"],
-      ["Reflections", "/growth/journal"],
-      ["Habits", "/growth/habits"],
-      ["Memories", "/ask-hengo/memories"],
-      ["General chat", "/chat"],
-      ["Search my workspace", "/chat?mode=memory"],
-      ["Calendar", "/goals/calendar"],
-      ["Exam Prep", "/interview"],
-    ]) {
-      expect(within(dialog).getByRole("link", { name: label }).getAttribute("href")).toBe(href)
-    }
+    const lead = within(dialog).getByRole("navigation", { name: "More destinations" })
+    const hrefs = within(lead)
+      .getAllByRole("link")
+      .map((el) => el.getAttribute("href"))
+    expect(hrefs).toEqual(moreNavItems.map((item) => item.href))
+    expect(hrefs).toEqual(["/ask-hengo/memories", "/growth", "/apps", "/chat", "/settings"])
+    // The sheet is the short list only: no per-page rows, no second nav.
+    expect(within(dialog).getAllByRole("link")).toHaveLength(hrefs.length)
+    expect(within(dialog).getAllByRole("navigation")).toHaveLength(1)
+    expect(within(dialog).getByText(/Use Search at the top/)).toBeTruthy()
   })
 
-  it("marks the current route and closes on navigation", () => {
-    const onOpenChange = setup(true, vi.fn(), "/history")
-    const history = screen.getByRole("link", { name: "History" })
-    expect(history.getAttribute("aria-current")).toBe("page")
-    fireEvent.click(history)
+  it("marks the current workspace and closes on navigation", () => {
+    const onOpenChange = setup(true, vi.fn(), "/growth/habits")
+    const growth = screen.getByRole("link", { name: /^Growth/ })
+    expect(growth.getAttribute("aria-current")).toBe("page")
+    expect(screen.getByRole("link", { name: /^Settings/ }).getAttribute("aria-current")).toBeNull()
+    fireEvent.click(growth)
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
@@ -253,10 +231,10 @@ describe("MoreSheet", () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
   })
 
-  it("keeps Coming Soon features to a single muted line, not dead rows", () => {
+  it("lists no Coming Soon placeholders", () => {
     setup(true)
     const dialog = screen.getByRole("dialog")
-    expect(within(dialog).getByText(/Coming soon:/)).toBeTruthy()
+    expect(within(dialog).queryByText(/Coming soon/)).toBeNull()
     expect(within(dialog).queryByRole("link", { name: /deep work/i })).toBeNull()
   })
 })
