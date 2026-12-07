@@ -3,9 +3,11 @@
 import Link from "next/link"
 import { CheckCircle2, Circle, GraduationCap } from "lucide-react"
 
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { getLearningTaskLink } from "@/lib/learning-task-link"
+import { isAiOnlyHref } from "@/lib/navigation"
 import type { Task } from "@/lib/tasks"
 
 // Goal tasks have no backend link to real learning activity — this surfaces
@@ -19,11 +21,13 @@ export function LearningPracticeCard({
   tasks: Task[]
   onToggle: (taskId: string, completed: boolean) => void
 }) {
+  // Links into AI-only pages are left out while AI is off (SEC-01A).
+  const aiEnabled = useAiEnabled()
   const matches = tasks
     .map((task) => ({ task, link: getLearningTaskLink(task) }))
     .filter(
       (m): m is { task: Task; link: NonNullable<ReturnType<typeof getLearningTaskLink>> } =>
-        m.link !== null,
+        m.link !== null && (aiEnabled || !isAiOnlyHref(m.link.href)),
     )
 
   if (matches.length === 0) return null

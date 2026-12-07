@@ -37,6 +37,7 @@ import { isCorrectTerm, shuffle } from "@/lib/vocab-review"
 import { loadBestStreak, submitBestStreak } from "@/lib/vocab-best-streak-store"
 import type { SentenceChallengeResponse, SentenceCheckResponse, VocabItem } from "@/lib/types"
 import { getCachedAudioUrl, SpeakButton } from "@/components/ui/SpeakButton"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { Button } from "@/components/ui/button"
 import {
   AlertDialog,
@@ -297,6 +298,7 @@ function FlashCard({
   const [flipped, setFlipped] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
   const [loadingHint, setLoadingHint] = useState(false)
+  const aiEnabled = useAiEnabled()
 
   const grade = useCallback(
     (rating: ReviewRating) => {
@@ -447,8 +449,9 @@ function FlashCard({
             animate={{ opacity: 1, y: 0 }}
             className="space-y-4"
           >
-            {/* AI example sentence — opt-in, quiet until asked for */}
-            {hint ? (
+            {/* AI example sentence — opt-in, quiet until asked for; hidden while
+                AI is off (SEC-01A). */}
+            {!aiEnabled ? null : hint ? (
               <div className="app-surface-muted flex items-start gap-2.5 p-4">
                 <Lightbulb aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
                 <p className="text-sm leading-relaxed text-foreground">{hint}</p>
@@ -1281,6 +1284,8 @@ export function ReviewSession({
   const [isOpen, setIsOpen] = useState(false)
   const [phase, setPhase] = useState<Phase>("idle")
   const [mode, setMode] = useState<Mode>("flashcard")
+  // Sentence mode is written and checked by AI; not offered while it is off.
+  const aiEnabled = useAiEnabled()
   const [reversed, setReversed] = useState(false)
   // Empty set reviews the whole deck; otherwise restricts the session (and
   // the quiz-mode distractor pool) to the chosen vocab categories.
@@ -1680,7 +1685,7 @@ export function ReviewSession({
                     ...(canUseChoice ? (["choice"] as Mode[]) : []),
                     "recall",
                     "listening",
-                    "sentence",
+                    ...(aiEnabled ? (["sentence"] as Mode[]) : []),
                   ] as Mode[]
                 ).map((m) => (
                   <button

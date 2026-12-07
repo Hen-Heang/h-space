@@ -58,6 +58,7 @@ import { MobileHeader, isDetailRoute } from "./MobileHeader"
 import { MoreSheet } from "./MoreSheet"
 import { TabletNavigationRail } from "./TabletNavigationRail"
 import { WorkspaceTabs } from "./WorkspaceTabs"
+import { AiFeaturesProvider } from "@/components/providers/ai-features"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { moreNavItems, toolNavItems, workspaceNavItems } from "@/lib/navigation"
 
@@ -178,14 +179,21 @@ describe("MobileBottomNav", () => {
 // ─── More sheet ───────────────────────────────────────────────────────────────
 
 describe("MoreSheet", () => {
-  function setup(open: boolean, onOpenChange = vi.fn(), pathname = "/growth/recovery") {
+  function setup(
+    open: boolean,
+    onOpenChange = vi.fn(),
+    pathname = "/growth/recovery",
+    aiEnabled = true,
+  ) {
     render(
-      <MoreSheet
-        open={open}
-        onOpenChange={onOpenChange}
-        pathname={pathname}
-        searchParams={undefined}
-      />,
+      <AiFeaturesProvider enabled={aiEnabled}>
+        <MoreSheet
+          open={open}
+          onOpenChange={onOpenChange}
+          pathname={pathname}
+          searchParams={undefined}
+        />
+      </AiFeaturesProvider>,
     )
     return onOpenChange
   }
@@ -214,6 +222,17 @@ describe("MoreSheet", () => {
     expect(within(dialog).getAllByRole("link")).toHaveLength(hrefs.length)
     expect(within(dialog).getAllByRole("navigation")).toHaveLength(1)
     expect(within(dialog).getByText(/Use Search at the top/)).toBeTruthy()
+  })
+
+  it("leaves out Ask Hengo while AI is off", () => {
+    setup(true, vi.fn(), "/growth", false)
+    const lead = within(screen.getByRole("dialog")).getByRole("navigation", {
+      name: "More destinations",
+    })
+    const hrefs = within(lead)
+      .getAllByRole("link")
+      .map((el) => el.getAttribute("href"))
+    expect(hrefs).toEqual(["/ask-hengo/memories", "/growth", "/apps", "/settings"])
   })
 
   it("marks the current workspace and closes on navigation", () => {
@@ -566,7 +585,11 @@ describe("QuickSwitcher", () => {
   })
 
   it("offers only Ask AI by default — Create goal and Add task (Goals/Tasks) stay search-only", async () => {
-    render(<QuickSwitcher />)
+    render(
+      <AiFeaturesProvider enabled>
+        <QuickSwitcher />
+      </AiFeaturesProvider>,
+    )
     fireEvent.click(screen.getByRole("button", { name: "Open quick navigation" }))
     await waitFor(() => expect(screen.getByRole("listbox")).toBeTruthy())
     expect(screen.getByRole("option", { name: /ask ai/i })).toBeTruthy()
@@ -615,13 +638,32 @@ describe("QuickSwitcher", () => {
   })
 
   it("finds both Ask Hengo modes by searching 'ask hengo'", async () => {
-    render(<QuickSwitcher />)
+    render(
+      <AiFeaturesProvider enabled>
+        <QuickSwitcher />
+      </AiFeaturesProvider>,
+    )
     fireEvent.click(screen.getByRole("button", { name: "Open quick navigation" }))
     await waitFor(() => expect(screen.getByRole("listbox")).toBeTruthy())
     const input = screen.getByRole("combobox")
     fireEvent.change(input, { target: { value: "ask hengo" } })
     expect(screen.getByRole("option", { name: /general chat/i })).toBeTruthy()
     expect(screen.getByRole("option", { name: /search my workspace/i })).toBeTruthy()
+  })
+
+  it("offers no AI-only pages or actions while AI is off, but keeps saved corrections", async () => {
+    render(<QuickSwitcher />)
+    fireEvent.click(screen.getByRole("button", { name: "Open quick navigation" }))
+    await waitFor(() => expect(screen.getByRole("listbox")).toBeTruthy())
+    expect(screen.queryByRole("option", { name: /ask ai/i })).toBeNull()
+    const input = screen.getByRole("combobox")
+    fireEvent.change(input, { target: { value: "ask hengo" } })
+    expect(screen.queryByRole("option", { name: /general chat/i })).toBeNull()
+    expect(screen.queryByRole("option", { name: /search my workspace/i })).toBeNull()
+    fireEvent.change(input, { target: { value: "listening" } })
+    expect(screen.queryByRole("option", { name: /^listening/i })).toBeNull()
+    fireEvent.change(input, { target: { value: "corrections" } })
+    expect(screen.getByRole("option", { name: /corrections/i })).toBeTruthy()
   })
 
   it("still finds Hengo Coach and its mode variants by search, even though they're hidden from the sidebar", async () => {

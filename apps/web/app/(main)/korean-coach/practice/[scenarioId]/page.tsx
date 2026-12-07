@@ -15,6 +15,8 @@ import {
   ShieldCheck,
 } from "lucide-react"
 
+import { AiOffNotice } from "@/components/ai/AiOffNotice"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { AudioRecorder } from "@/components/korean-coach/AudioRecorder"
 import { CoachAudioPlayer } from "@/components/korean-coach/CoachAudioPlayer"
 import { CoachFeedback } from "@/components/korean-coach/CoachFeedback"
@@ -46,7 +48,27 @@ import { useSessionTimer } from "@/hooks/useSessionTimer"
 const MAX_TURNS = 5
 type PracticePhase = "setup" | "prompt" | "feedback" | "summary"
 
+// While API-powered AI is off (SEC-01A), speaking practice has nothing to work with: a
+// notice replaces it before any session starts. The Korean Coach hub,
+// history and mistakes stay available.
 export default function KoreanCoachPracticePage() {
+  const aiEnabled = useAiEnabled()
+  if (!aiEnabled) {
+    return (
+      <div className="mx-auto max-w-md py-10">
+        <AiOffNotice
+          title="This practice uses AI"
+          description="Voice practice needs AI for speech and feedback, which is switched off for now. Your history and saved mistakes are still in Korean Coach."
+          backHref="/korean-coach"
+          backLabel="Back to Korean Coach"
+        />
+      </div>
+    )
+  }
+  return <KoreanCoachPracticePageContent />
+}
+
+function KoreanCoachPracticePageContent() {
   useSessionTimer("korean_coach")
   const params = useParams<{ scenarioId: string }>()
   const scenario = getKoreanCoachScenario(params.scenarioId)

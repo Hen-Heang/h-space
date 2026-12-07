@@ -21,6 +21,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { PhraseCardListItem } from "@/components/phrasebook/PhraseCardListItem"
 import { phrasebookApi, getApiErrorMessage } from "@/lib/api"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { useRomanizationPreference } from "@/hooks/useRomanizationPreference"
 import { containerVariants, itemVariants } from "@/lib/motion"
 import type { PhraseCardWithProgress, PhraseCollection } from "@/lib/types"
@@ -38,6 +39,8 @@ export default function PhraseCollectionPage() {
   const router = useRouter()
   const params = useParams<{ collectionId: string }>()
   const collectionId = params.collectionId
+  // Speak is scored by AI; not offered while it is off (SEC-01A).
+  const aiEnabled = useAiEnabled()
   const romanizationPreference = useRomanizationPreference()
 
   const [collection, setCollection] = useState<PhraseCollection | null>(null)
@@ -166,21 +169,21 @@ export default function PhraseCollectionPage() {
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {MODE_ACTIONS.filter(({ mode }) => mode !== "review" || dueCount > 0).map(
-            ({ mode, label, icon: Icon }, index) => (
-              <Button
-                key={mode}
-                variant={index === 0 ? "default" : "outline"}
-                disabled={cards.length === 0}
-                onClick={() =>
-                  router.push(`/phrasebook/practice?mode=${mode}&collectionId=${collectionId}`)
-                }
-              >
-                <Icon aria-hidden="true" /> {label}
-                {mode === "review" && ` (${dueCount})`}
-              </Button>
-            ),
-          )}
+          {MODE_ACTIONS.filter(
+            ({ mode }) => (mode !== "review" || dueCount > 0) && (mode !== "speak" || aiEnabled),
+          ).map(({ mode, label, icon: Icon }, index) => (
+            <Button
+              key={mode}
+              variant={index === 0 ? "default" : "outline"}
+              disabled={cards.length === 0}
+              onClick={() =>
+                router.push(`/phrasebook/practice?mode=${mode}&collectionId=${collectionId}`)
+              }
+            >
+              <Icon aria-hidden="true" /> {label}
+              {mode === "review" && ` (${dueCount})`}
+            </Button>
+          ))}
         </div>
       </motion.div>
 

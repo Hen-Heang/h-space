@@ -13,6 +13,7 @@ import {
   RotateCcw,
 } from "lucide-react"
 import { motion, AnimatePresence } from "motion/react"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { cn } from "@/lib/utils"
 import type { SentenceChallengeResponse, SentenceCheckResponse } from "@/lib/types"
 
@@ -36,6 +37,7 @@ export function SentenceChallenge({ cardId, term, onGetChallenge, onCheckSentenc
   const [attempt, setAttempt] = useState("")
   const [result, setResult] = useState<SentenceCheckResponse | null>(null)
   const [error, setError] = useState("")
+  const aiEnabled = useAiEnabled()
 
   async function handleOpen() {
     if (open) {
@@ -111,6 +113,9 @@ export function SentenceChallenge({ cardId, term, onGetChallenge, onCheckSentenc
       : result.score >= 60
         ? "border-amber-500/20 bg-amber-500/5"
         : "border-red-500/20 bg-red-500/5"
+
+  // Writing and checking sentences needs AI; hidden while it is off (SEC-01A).
+  if (!aiEnabled) return null
 
   return (
     <div className="mt-3">

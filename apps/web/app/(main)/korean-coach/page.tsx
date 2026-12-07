@@ -7,6 +7,7 @@ import type { LucideIcon } from "lucide-react"
 
 import { ChatGptPracticeCard } from "@/components/korean-coach/ChatGptPracticeCard"
 import { WorkspaceTabs } from "@/components/layout/WorkspaceTabs"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { Badge } from "@/components/ui/badge"
 import { ErrorBanner } from "@/components/ui/error-banner"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -34,6 +35,9 @@ export default function KoreanCoachDashboardPage() {
 
 function KoreanCoachDashboard() {
   useSessionTimer("korean_coach")
+  // Voice practice and Listening use AI; while it is off (SEC-01A) they're not
+  // offered here. History, mistakes and the ChatGPT practice card still work.
+  const aiEnabled = useAiEnabled()
   const [dashboard, setDashboard] = useState<KoreanCoachDashboard | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
@@ -129,18 +133,24 @@ function KoreanCoachDashboard() {
           {scenario.estimatedMinutes} min
         </p>
 
-        <Link
-          href={`/korean-coach/practice/${scenario.id}`}
-          className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-        >
-          <Mic size={16} />
-          Start speaking
-        </Link>
+        {aiEnabled ? (
+          <Link
+            href={`/korean-coach/practice/${scenario.id}`}
+            className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            <Mic size={16} />
+            Start speaking
+          </Link>
+        ) : (
+          <p className="mt-6 text-sm text-muted-foreground">
+            Voice practice uses AI, which is switched off for now.
+          </p>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-2">
         <CompactLink href="/korean-coach/scenarios" icon={Drama} label="Other scenarios" />
-        <CompactLink href="/listening" icon={Headphones} label="Listening" />
+        {aiEnabled && <CompactLink href="/listening" icon={Headphones} label="Listening" />}
         <CompactLink
           href="/korean-coach/mistakes"
           icon={BookOpenCheck}

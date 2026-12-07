@@ -33,6 +33,8 @@ import {
   missionItemSummary,
 } from "@/lib/learning/mission-item-display"
 import { skillLabel } from "@/lib/learning/skills"
+import { isAiOnlyHref } from "@/lib/navigation"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { containerVariants, itemVariants } from "@/lib/motion"
 
 // Today's practice is a focused, one-item-at-a-time session over the same
@@ -250,10 +252,22 @@ function StepAction({ item }: { item: MissionItem }) {
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState("")
   const ctaLabel = missionItemCtaLabel(item.type)
+  const aiEnabled = useAiEnabled()
+
+  // While API-powered AI is off (SEC-01A), a step that only works with AI
+  // (a scenario chat, an AI-only page) says so instead of starting anything;
+  // a scenario would otherwise create a conversation nobody can answer.
+  const aiOffNote = (
+    <p className="mt-6 text-sm text-muted-foreground">
+      This step uses AI, which is switched off for now.
+    </p>
+  )
+  if (!aiEnabled && item.type === "scenario") return aiOffNote
 
   if (item.type !== "scenario") {
     const href = missionItemHref(item)
     if (!href) return null
+    if (!aiEnabled && isAiOnlyHref(href)) return aiOffNote
     return (
       <Link
         href={href}

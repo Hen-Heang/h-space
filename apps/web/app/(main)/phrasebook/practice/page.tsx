@@ -13,8 +13,10 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { LearnModeView } from "@/components/phrasebook/practice/LearnModeView"
 import { ListeningModeView } from "@/components/phrasebook/practice/ListeningModeView"
 import { SpeakingModeView } from "@/components/phrasebook/practice/SpeakingModeView"
+import { AiOffNotice } from "@/components/ai/AiOffNotice"
 import { ReviewModeView } from "@/components/phrasebook/practice/ReviewModeView"
 import { WorkMessageModeView } from "@/components/phrasebook/practice/WorkMessageModeView"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { phrasebookApi, getApiErrorMessage } from "@/lib/api"
 import { useRomanizationPreference } from "@/hooks/useRomanizationPreference"
 import { useSessionTimer } from "@/hooks/useSessionTimer"
@@ -40,6 +42,7 @@ function PhrasebookPracticeInner() {
   const searchParams = useSearchParams()
   const modeParam = searchParams.get("mode")
   const mode: Mode = MODES.includes(modeParam as Mode) ? (modeParam as Mode) : "learn"
+  const aiEnabled = useAiEnabled()
   const collectionId = searchParams.get("collectionId") ?? undefined
   // Today's Mission links straight to the card it picked (work mode).
   const phraseId = searchParams.get("phraseId") ?? undefined
@@ -101,6 +104,21 @@ function PhrasebookPracticeInner() {
       active = false
     }
   }, [mode, collectionId, phraseId])
+
+  // Speak and work-message practice are scored by AI; while it is off
+  // (SEC-01A) they show a notice instead.
+  if (!aiEnabled && (mode === "speak" || mode === "work")) {
+    return (
+      <div className="mx-auto max-w-md py-6">
+        <AiOffNotice
+          title="This practice uses AI"
+          description="Speaking and reply practice get their feedback from AI, which is switched off for now. Learn, Listen and Review still work."
+          backHref={exitHref}
+          backLabel="Back"
+        />
+      </div>
+    )
+  }
 
   if (loading) {
     return (

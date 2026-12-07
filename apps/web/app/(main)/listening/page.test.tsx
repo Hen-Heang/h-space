@@ -56,7 +56,16 @@ vi.mock("@/components/layout/WorkspaceTabs", () => ({ WorkspaceTabs: () => null 
 vi.mock("@/hooks/useLogActivity", () => ({ useLogActivity: () => ({ logActivity: vi.fn() }) }))
 vi.mock("@/hooks/useSessionTimer", () => ({ useSessionTimer: () => {} }))
 
+import { AiFeaturesProvider } from "@/components/providers/ai-features"
 import ListeningPage from "./page"
+
+function renderPage(aiEnabled = true) {
+  return render(
+    <AiFeaturesProvider enabled={aiEnabled}>
+      <ListeningPage />
+    </AiFeaturesProvider>,
+  )
+}
 
 beforeEach(() => {
   api.generate.mockReset().mockResolvedValue(lesson)
@@ -73,14 +82,22 @@ beforeEach(() => {
 afterEach(cleanup)
 
 async function generateLesson() {
-  render(<ListeningPage />)
+  renderPage()
   fireEvent.click(screen.getByRole("button", { name: /generate lesson/i }))
   await screen.findByRole("heading", { name: "Morning sync" })
 }
 
 describe("ListeningPage", () => {
+  it("shows a notice instead of lessons while AI is off, and asks for nothing", () => {
+    api.getTopics.mockClear()
+    renderPage(false)
+    expect(screen.getByText("Listening lessons use AI")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: /generate lesson/i })).toBeNull()
+    expect(api.getTopics).not.toHaveBeenCalled()
+  })
+
   it("has no page-level h1 and marks the selected topic as pressed", async () => {
-    render(<ListeningPage />)
+    renderPage()
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull()
     const topics = screen.getByRole("group", { name: "Topic" })
     expect(topics.querySelector('[aria-pressed="true"]')?.textContent).toBe("Daily Standup")

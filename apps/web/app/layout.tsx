@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono, Noto_Sans_Khmer } from "next/font/google"
 
 import { AppProviders } from "@/components/providers/app-providers"
+import { isAiEnabled } from "@/lib/server/ai-switch"
 import { SITE_URL } from "@/lib/site-url"
 
 import "./globals.css"
@@ -102,7 +103,8 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="bg-background text-foreground antialiased" suppressHydrationWarning>
-        <AppProviders>{children}</AppProviders>
+        {/* The server's AI switch, so the UI can hide AI buttons while it's off. */}
+        <AppProviders aiEnabled={isAiEnabled()}>{children}</AppProviders>
       </body>
     </html>
   )

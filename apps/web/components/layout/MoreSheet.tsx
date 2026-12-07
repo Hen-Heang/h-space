@@ -3,6 +3,7 @@
 import { ChevronRight } from "lucide-react"
 
 import { NavRow } from "@/components/layout/NavItem"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { ThemeToggle } from "@/components/theme-toggle"
 import {
   Sheet,
@@ -11,7 +12,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { isNavigationItemActive, moreNavItems, type NavSearchParams } from "@/lib/navigation"
+import {
+  isAiOnlyHref,
+  isNavigationItemActive,
+  moreNavItems,
+  type NavSearchParams,
+} from "@/lib/navigation"
 
 const chevron = <ChevronRight size={16} aria-hidden className="shrink-0 opacity-40" />
 
@@ -33,6 +39,9 @@ export function MoreSheet({
   searchParams: NavSearchParams
 }) {
   const close = () => onOpenChange(false)
+  const aiEnabled = useAiEnabled()
+  // While AI is off, Ask Hengo (AI only) leaves the list.
+  const items = aiEnabled ? moreNavItems : moreNavItems.filter((item) => !isAiOnlyHref(item.href))
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -52,7 +61,7 @@ export function MoreSheet({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
           <nav aria-label="More destinations" className="space-y-0.5">
-            {moreNavItems.map((item) => (
+            {items.map((item) => (
               <NavRow
                 key={item.id}
                 item={item}

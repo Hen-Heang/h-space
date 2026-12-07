@@ -18,6 +18,7 @@ import { CoachPanel } from "@/components/goals/detail/CoachPanel"
 import { ManagementPanel } from "@/components/goals/detail/ManagementPanel"
 import { AiTaskPlanDialog } from "@/components/goals/detail/AiTaskPlanDialog"
 import { useMobileHeaderTitle } from "@/components/layout/mobile-header-title"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { useGoalDetail } from "@/hooks/useGoalDetail"
 import { getApiErrorMessage } from "@/lib/api"
 import { resolveTaskStatus } from "@/lib/task-status"
@@ -54,7 +55,10 @@ export default function GoalDetailLayout({ children }: { children: ReactNode }) 
   const aiPlanRequested = searchParams.get("aiPlan") === "1"
   const [aiPlanDismissed, setAiPlanDismissed] = useState(false)
   const [aiPlanOpened, setAiPlanOpened] = useState(false)
-  const showAiPlan = aiPlanOpened || (aiPlanRequested && !aiPlanDismissed)
+  // While API-powered AI is off (SEC-01A) the coach and the plan draft would
+  // only fail, so neither opens and the header drops its "Ask AI" button.
+  const aiEnabled = useAiEnabled()
+  const showAiPlan = aiEnabled && (aiPlanOpened || (aiPlanRequested && !aiPlanDismissed))
 
   const openAddTask = useCallback((phaseId: string | null) => {
     setAddTaskPhaseId(phaseId)
@@ -174,7 +178,7 @@ export default function GoalDetailLayout({ children }: { children: ReactNode }) 
           onToggleStar={detail.toggleStar}
           onPlanWeek={() => router.push(`/goals/${id}/schedule`)}
           onAddTask={() => openAddTask(null)}
-          onAskAi={() => setShowCoach(true)}
+          onAskAi={aiEnabled ? () => setShowCoach(true) : undefined}
           onEdit={() => setShowEditPanel(true)}
           onManage={() => setShowManagement(true)}
           onDelete={() => setShowDeleteDialog(true)}
@@ -199,7 +203,7 @@ export default function GoalDetailLayout({ children }: { children: ReactNode }) 
       />
 
       <CoachPanel
-        isOpen={showCoach}
+        isOpen={aiEnabled && showCoach}
         goalId={id}
         goalTitle={goal.title}
         onClose={() => setShowCoach(false)}

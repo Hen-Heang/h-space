@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
 import { BriefcaseBusiness, ChevronRight } from "lucide-react"
 
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { koreanCoachApi } from "@/lib/api"
 import { getUserId } from "@/lib/auth-store"
 
@@ -22,6 +23,10 @@ export function WorkFocusCard() {
     staleTime: 60_000,
   })
   const focused = data?.mainGoal === "workplace"
+  // Both entries (the analyzer and work-reply practice) use AI; the card is
+  // left out while it is off (SEC-01A).
+  const aiEnabled = useAiEnabled()
+  if (!aiEnabled) return null
 
   return (
     <section aria-labelledby="work-focus-heading" className="app-surface p-4 sm:p-5">

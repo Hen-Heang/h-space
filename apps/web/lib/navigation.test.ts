@@ -6,6 +6,7 @@ import {
   aiCoachItem,
   allNavItems,
   askHengoItem,
+  isAiOnlyHref,
   comingSoonItems,
   getActiveNavItem,
   getActiveTab,
@@ -750,6 +751,41 @@ describe("with Notes turned back on (NEXT_PUBLIC_FEATURE_NOTES=true)", () => {
         lit.map((i) => i.id),
         route,
       ).toEqual(["nav-memory"])
+    }
+  })
+})
+
+describe("isAiOnlyHref (links hidden while AI is off)", () => {
+  it("marks the assistant, AI listening and voice practice as AI-only", () => {
+    for (const href of [
+      "/chat",
+      "/chat?mode=analyze",
+      "/chat?mode=generate",
+      "/chat?mode=memory",
+      "/ask-hengo",
+      "/listening",
+      "/korean-coach/listening",
+      "/korean-coach/practice/standup",
+      "/phrasebook/practice?mode=speak",
+      "/phrasebook/practice?mode=work&phraseId=1",
+    ]) {
+      expect(isAiOnlyHref(href), href).toBe(true)
+    }
+  })
+
+  it("keeps saved corrections, Memory and the non-AI practice pages", () => {
+    for (const href of [
+      "/chat?mode=corrections",
+      "/ask-hengo/memories",
+      "/korean-coach",
+      "/korean-coach/history",
+      "/korean-coach/mistakes",
+      "/phrasebook/practice?mode=learn",
+      "/phrasebook/practice?mode=listen",
+      "/vocab",
+      "/home",
+    ]) {
+      expect(isAiOnlyHref(href), href).toBe(false)
     }
   })
 })

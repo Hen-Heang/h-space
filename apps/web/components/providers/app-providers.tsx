@@ -5,10 +5,14 @@ import { MotionConfig } from "motion/react"
 import { ThemeProvider } from "next-themes"
 import { useState } from "react"
 
+import { AiFeaturesProvider } from "@/components/providers/ai-features"
 import { UserCacheReset } from "@/components/providers/user-cache-reset"
 import { Toaster } from "@/components/ui/sonner"
 
-export function AppProviders({ children }: Readonly<{ children: React.ReactNode }>) {
+export function AppProviders({
+  children,
+  aiEnabled = false,
+}: Readonly<{ children: React.ReactNode; aiEnabled?: boolean }>) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -28,7 +32,7 @@ export function AppProviders({ children }: Readonly<{ children: React.ReactNode 
         {/* globals.css's prefers-reduced-motion rule only covers CSS; Motion's
             JS animations need this to skip transform/layout movement too. */}
         <MotionConfig reducedMotion="user">
-          {children}
+          <AiFeaturesProvider enabled={aiEnabled}>{children}</AiFeaturesProvider>
           <Toaster richColors position="top-right" />
         </MotionConfig>
       </QueryClientProvider>

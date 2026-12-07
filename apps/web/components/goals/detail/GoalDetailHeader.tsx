@@ -44,7 +44,8 @@ interface GoalDetailHeaderProps {
   onToggleStar: () => void
   onPlanWeek: () => void
   onAddTask: () => void
-  onAskAi: () => void
+  /** Opens the AI coach; the button is hidden when this is not given (AI off). */
+  onAskAi?: () => void
   onEdit: () => void
   onManage: () => void
   onDelete: () => void
@@ -219,13 +220,15 @@ export function GoalDetailHeader({
         >
           <Plus className="h-4 w-4" /> Add task
         </Button>
-        <Button
-          variant="outline"
-          onClick={onAskAi}
-          className="h-10 min-h-11 gap-1.5 rounded-xl px-3.5 text-xs font-semibold sm:min-h-0"
-        >
-          <Sparkles className="h-4 w-4 text-muted-foreground" /> Ask AI
-        </Button>
+        {onAskAi && (
+          <Button
+            variant="outline"
+            onClick={onAskAi}
+            className="h-10 min-h-11 gap-1.5 rounded-xl px-3.5 text-xs font-semibold sm:min-h-0"
+          >
+            <Sparkles className="h-4 w-4 text-muted-foreground" /> Ask AI
+          </Button>
+        )}
         {isMutatingStatus && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
       </div>
     </header>

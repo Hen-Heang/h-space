@@ -15,6 +15,7 @@ import { StudyPack } from "@/components/interview/StudyPack"
 import { StudyPlanCard } from "@/components/interview/StudyPlanCard"
 import { TodayPracticeCard } from "@/components/interview/TodayPracticeCard"
 import { TopicVocabCard } from "@/components/interview/TopicVocabCard"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { useExamPrepHome } from "@/hooks/useExamPrepHome"
 import { countdownTo, planTodayPractice, summarizeScript } from "@/lib/exam-prep-home"
@@ -95,6 +96,8 @@ export function ExamPrepHome({
   // Same default the Speaking drill starts with, so the preview matches.
   const difficulty = recommendedDifficulty(daysRemainingInSeoul(EXAM_DATE, now))
   const { practice, script } = useExamPrepHome(topic.id, difficulty)
+  // The practice interview is run and scored by AI; hidden while it is off (SEC-01A).
+  const aiEnabled = useAiEnabled()
   const plan = planTodayPractice({
     questions: practice.questions,
     progress: practice.progress,
@@ -123,13 +126,15 @@ export function ExamPrepHome({
           onRetry={practice.retry}
           levelLabel={LEVEL_LABELS[difficulty]}
         />
-        <MockInterviewCard
-          mode={mode}
-          onModeChange={onModeChange}
-          onStart={onStartMock}
-          starting={startingMock}
-          error={mockError}
-        />
+        {aiEnabled && (
+          <MockInterviewCard
+            mode={mode}
+            onModeChange={onModeChange}
+            onStart={onStartMock}
+            starting={startingMock}
+            error={mockError}
+          />
+        )}
         <ScriptCard
           summary={summarizeScript(topic, script.snapshot)}
           loading={script.loading}
