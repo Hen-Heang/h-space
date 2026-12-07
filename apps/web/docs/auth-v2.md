@@ -62,9 +62,13 @@ behaviour is unit-tested; no real GitHub round trip has happened.**
 ## Supabase migration (authored, not applied)
 
 `supabase/migrations/20261127120000_kori_app_access.sql` + throwaway-cluster
-test `supabase/tests/kori_app_access.test.sh` (13 checks, run locally on
+test `supabase/tests/kori_app_access.test.sh` (14 checks, run locally on
 PostgreSQL 18). See the migration's comments for the deliberate MFA-policy
-exception and the ordering hazard with `20261121120000_require_mfa_when_enrolled.sql`.
+exception. The former ordering hazard with
+`20261121120000_require_mfa_when_enrolled.sql` is fixed (owner decision H6,
+2026-12-04): that migration skips `kori_app_access`, and it removes the
+policy if an older version had added it, so either order and any re-run are
+safe. Still not applied anywhere live.
 
 ## Run against a local h-space-api (synthetic)
 
