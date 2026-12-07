@@ -530,8 +530,7 @@ describe("mobile bottom bar + More", () => {
       if (shippedItems(section.items).length === 0) continue
       const reached = phoneEntries.some(
         (item) =>
-          item.match?.sectionId === section.id ||
-          linkPath(item.href) === linkPath(section.href),
+          item.match?.sectionId === section.id || linkPath(item.href) === linkPath(section.href),
       )
       expect(reached, section.id).toBe(true)
     }
