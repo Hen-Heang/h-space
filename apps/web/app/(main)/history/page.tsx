@@ -35,6 +35,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { Button } from "@/components/ui/button"
 import { ErrorBanner } from "@/components/ui/error-banner"
 import {
@@ -517,6 +518,7 @@ const itemVariants = {
 } as const
 
 export default function HistoryPage() {
+  const aiEnabled = useAiEnabled()
   const [corrections, setCorrections] = useState<CorrectionEntry[]>([])
   const [loadingCorrections, setLoadingCorrections] = useState(true)
   const [calendarMonth, setCalendarMonth] = useState(new Date())
@@ -835,9 +837,11 @@ export default function HistoryPage() {
                   title="No corrections yet"
                   description="Ask the AI Coach to correct your Korean — each correction shows up here."
                   action={
-                    <Button asChild variant="outline">
-                      <Link href="/chat">Open AI Coach</Link>
-                    </Button>
+                    aiEnabled ? (
+                      <Button asChild variant="outline">
+                        <Link href="/chat">Open AI Coach</Link>
+                      </Button>
+                    ) : undefined
                   }
                 />
               ) : filtered.length === 0 ? (

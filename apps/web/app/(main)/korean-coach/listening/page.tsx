@@ -15,6 +15,8 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { AiOffNotice } from "@/components/ai/AiOffNotice"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { CoachAudioPlayer } from "@/components/korean-coach/CoachAudioPlayer"
 import { SessionSummary } from "@/components/korean-coach/SessionSummary"
 import { Badge } from "@/components/ui/badge"
@@ -37,7 +39,27 @@ import { useSessionTimer } from "@/hooks/useSessionTimer"
 
 const MAX_REPLAYS = 3
 
+// While API-powered AI is off (SEC-01A), listening practice has nothing to work with: a
+// notice replaces it before any session starts. The Korean Coach hub,
+// history and mistakes stay available.
 export default function KoreanCoachListeningPage() {
+  const aiEnabled = useAiEnabled()
+  if (!aiEnabled) {
+    return (
+      <div className="mx-auto max-w-md py-10">
+        <AiOffNotice
+          title="This practice uses AI"
+          description="Voice practice needs AI for speech and feedback, which is switched off for now. Your history and saved mistakes are still in Korean Coach."
+          backHref="/korean-coach"
+          backLabel="Back to Korean Coach"
+        />
+      </div>
+    )
+  }
+  return <KoreanCoachListeningPageContent />
+}
+
+function KoreanCoachListeningPageContent() {
   useSessionTimer("korean_coach")
   const [preferences, setPreferences] = useState<KoreanCoachPreferences | null>(null)
   const [session, setSession] = useState<KoreanPracticeSession | null>(null)

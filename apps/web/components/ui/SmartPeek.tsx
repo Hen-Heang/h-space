@@ -5,6 +5,7 @@ import { Popover as PopoverPrimitive } from "radix-ui"
 import { motion, AnimatePresence } from "motion/react"
 import { BookmarkPlus, Loader2, CheckCircle2, X } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { AiGenerating } from "@/components/ui/ai-loading"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -27,6 +28,7 @@ export function SmartPeek({ word, children }: { word: string; children: React.Re
   const [data, setData] = React.useState<PeekData | null>(null)
   const [saving, setSaving] = React.useState(false)
   const [saved, setSaved] = React.useState(false)
+  const aiEnabled = useAiEnabled()
 
   const fetchData = React.useCallback(async () => {
     if (data || loading) return
@@ -72,7 +74,8 @@ export function SmartPeek({ word, children }: { word: string; children: React.Re
   }
 
   const isKorean = /[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\ud7b0-\ud7ff]/.test(word)
-  if (!isKorean) return <>{children}</>
+  // The meaning comes from an AI lookup: plain text while AI is off (SEC-01A).
+  if (!isKorean || !aiEnabled) return <>{children}</>
 
   return (
     <PopoverPrimitive.Root

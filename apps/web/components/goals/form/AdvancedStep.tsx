@@ -2,6 +2,7 @@
 
 import { ChevronLeft, Loader2, Sparkles, Target } from "lucide-react"
 
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { Button } from "@/components/ui/button"
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Switch } from "@/components/ui/switch"
@@ -26,7 +27,10 @@ export function AdvancedStep({
   isSubmitting,
   isEdit = false,
 }: AdvancedStepProps) {
-  const generateTasksWithAI = form.watch("generate_tasks_with_ai") || false
+  // While API-powered AI is off (SEC-01A) there's no plan to draft: the
+  // switch is hidden and this step is just the save step.
+  const aiEnabled = useAiEnabled()
+  const generateTasksWithAI = (aiEnabled && form.watch("generate_tasks_with_ai")) || false
 
   const handleSubmit = async () => {
     const result = await form.trigger(["title", "goal_type", "target_date"])
@@ -35,15 +39,26 @@ export function AdvancedStep({
 
   return (
     <div className="space-y-5">
-      <div className="space-y-2 text-center">
-        <h3 className="text-lg font-semibold">AI task generation</h3>
-        <p className="text-sm text-muted-foreground">
-          AI drafts an action plan for your goal. You review and edit the draft before any task is
-          saved.
-        </p>
-      </div>
+      {!aiEnabled && (
+        <div className="space-y-2 text-center">
+          <h3 className="text-lg font-semibold">Ready to save</h3>
+          <p className="text-sm text-muted-foreground">
+            You can add tasks to this goal after you save it.
+          </p>
+        </div>
+      )}
 
-      <div className="space-y-4">
+      {aiEnabled && (
+        <div className="space-y-2 text-center">
+          <h3 className="text-lg font-semibold">AI task generation</h3>
+          <p className="text-sm text-muted-foreground">
+            AI drafts an action plan for your goal. You review and edit the draft before any task is
+            saved.
+          </p>
+        </div>
+      )}
+
+      <div className={aiEnabled ? "space-y-4" : "hidden"}>
         <FormField
           control={form.control}
           name="generate_tasks_with_ai"

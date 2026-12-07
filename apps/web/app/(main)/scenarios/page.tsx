@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 
 import { PageHero } from "@/components/app/page-hero"
 import { Badge } from "@/components/ui/badge"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { Button } from "@/components/ui/button"
 import { ChipSelect } from "@/components/ui/chip-select"
 import { ErrorBanner } from "@/components/ui/error-banner"
@@ -33,6 +34,9 @@ export default function ScenariosPage() {
   const [category, setCategory] = useState("All")
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [customTopic, setCustomTopic] = useState("")
+  // Practising a scenario opens the AI chat. While AI is off (SEC-01A) the
+  // list and previews stay, without the practice buttons.
+  const aiEnabled = useAiEnabled()
   const customTopicInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -103,36 +107,44 @@ export default function ScenariosPage() {
         <ChipSelect options={categories} value={category} onChange={setCategory} className="mt-3" />
       </motion.div>
 
-      <motion.div
-        variants={itemVariants}
-        className="rounded-lg border border-border bg-card p-4 shadow-sm sm:p-5"
-      >
-        <label className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <Sparkles size={14} className="text-blue-500" />
-          Or practice your own topic
-        </label>
-        <div className="mt-3 flex flex-col gap-3 sm:flex-row">
-          <Input
-            ref={customTopicInputRef}
-            value={customTopic}
-            onChange={(e) => setCustomTopic(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleCustomPractice()
-            }}
-            placeholder="e.g. asking a coworker for help with a bug"
-            className="h-11 rounded-lg"
-          />
-          <Button
-            type="button"
-            disabled={!customTopic.trim()}
-            onClick={handleCustomPractice}
-            className="h-11 shrink-0 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
-          >
-            <MessageCircle size={14} className="mr-2" />
-            Practice with AI Coach
-          </Button>
-        </div>
-      </motion.div>
+      {!aiEnabled && (
+        <motion.p variants={itemVariants} className="text-sm text-muted-foreground">
+          Practising a scenario uses AI, which is switched off for now. You can still read each
+          scenario&apos;s preview.
+        </motion.p>
+      )}
+      {aiEnabled && (
+        <motion.div
+          variants={itemVariants}
+          className="rounded-lg border border-border bg-card p-4 shadow-sm sm:p-5"
+        >
+          <label className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Sparkles size={14} className="text-blue-500" />
+            Or practice your own topic
+          </label>
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+            <Input
+              ref={customTopicInputRef}
+              value={customTopic}
+              onChange={(e) => setCustomTopic(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleCustomPractice()
+              }}
+              placeholder="e.g. asking a coworker for help with a bug"
+              className="h-11 rounded-lg"
+            />
+            <Button
+              type="button"
+              disabled={!customTopic.trim()}
+              onClick={handleCustomPractice}
+              className="h-11 shrink-0 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
+            >
+              <MessageCircle size={14} className="mr-2" />
+              Practice with AI Coach
+            </Button>
+          </div>
+        </motion.div>
+      )}
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
@@ -202,14 +214,16 @@ export default function ScenariosPage() {
                   >
                     {expanded ? "Hide preview" : "Preview"}
                   </button>
-                  <Button
-                    type="button"
-                    onClick={() => handlePractice(scenario)}
-                    className="h-11 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-500"
-                  >
-                    <MessageCircle size={14} className="mr-2" />
-                    Practice with AI Coach
-                  </Button>
+                  {aiEnabled && (
+                    <Button
+                      type="button"
+                      onClick={() => handlePractice(scenario)}
+                      className="h-11 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-500"
+                    >
+                      <MessageCircle size={14} className="mr-2" />
+                      Practice with AI Coach
+                    </Button>
+                  )}
                 </div>
               </div>
             )
@@ -232,14 +246,16 @@ export default function ScenariosPage() {
                 Practice your own topic instead — describe a situation and jump straight into a
                 guided AI conversation.
               </p>
-              <Button
-                type="button"
-                onClick={focusCustomTopic}
-                className="mt-5 h-10 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-500 active:scale-95"
-              >
-                <Sparkles size={14} className="mr-2" />
-                Practice your own topic
-              </Button>
+              {aiEnabled && (
+                <Button
+                  type="button"
+                  onClick={focusCustomTopic}
+                  className="mt-5 h-10 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-500 active:scale-95"
+                >
+                  <Sparkles size={14} className="mr-2" />
+                  Practice your own topic
+                </Button>
+              )}
             </>
           ) : (
             <>

@@ -1,17 +1,26 @@
+"use client"
+
 import Link from "next/link"
 
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { quickAccessModules } from "@/lib/learning-modules"
+import { isAiOnlyHref } from "@/lib/navigation"
 
 // The four everyday skills as equal tiles. Vocabulary shows its live due
 // count; the others show no number rather than a placeholder.
 export function QuickAccessGrid({ vocabDue }: { vocabDue: number | null }) {
+  // AI-only skills (Listening) are left out while AI is off (SEC-01A).
+  const aiEnabled = useAiEnabled()
+  const modules = aiEnabled
+    ? quickAccessModules
+    : quickAccessModules.filter((module) => !isAiOnlyHref(module.href))
   return (
     <section aria-labelledby="quick-access-heading" className="space-y-3">
       <h2 id="quick-access-heading" className="text-sm font-semibold text-foreground">
         Practice a skill
       </h2>
       <ul className="grid grid-cols-2 gap-3">
-        {quickAccessModules.map((module) => {
+        {modules.map((module) => {
           const Icon = module.icon
           const badge =
             module.id === "vocab" && vocabDue != null && vocabDue > 0

@@ -23,8 +23,10 @@ import { ChatWindow } from "@/components/chat/ChatWindow"
 import { ConversationSidebar } from "@/components/chat/ConversationSidebar"
 import { CorrectionsReview } from "@/components/chat/CorrectionsReview"
 import { MessageAnalyzer } from "@/components/ai/MessageAnalyzer"
+import { AiOffNotice } from "@/components/ai/AiOffNotice"
 import { MessageGenerator } from "@/components/ai/MessageGenerator"
 import { AskHengoChat } from "@/components/memory/AskHengoChat"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -63,13 +65,39 @@ const KOREAN_TOOLS: ModeOption[] = [
 export default function ChatPage() {
   return (
     <Suspense fallback={null}>
-      <ChatPageContent />
+      <ChatPageGate />
     </Suspense>
   )
 }
 
+// While API-powered AI is off (SEC-01A), every mode but Review (saved
+// corrections, no AI) shows a notice instead — before any hook runs, so no
+// conversation is created for a chat that can't answer.
+function ChatPageGate() {
+  const aiEnabled = useAiEnabled()
+  const searchParams = useSearchParams()
+  if (!aiEnabled && resolveAiMode(searchParams) !== "corrections") {
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center px-4 pt-[env(safe-area-inset-top)] md:min-h-[calc(100dvh-3.6rem)]">
+        <AiOffNotice
+          className="w-full max-w-md"
+          title={`${ASK_HENGO_LABEL} is turned off`}
+          description="The assistant and the Korean writing tools use AI, which is switched off for now. Your saved corrections are still here."
+          secondaryAction={
+            <Button asChild>
+              <Link href={aiModeHref("corrections")}>Review saved corrections</Link>
+            </Button>
+          }
+        />
+      </div>
+    )
+  }
+  return <ChatPageContent />
+}
+
 function ChatPageContent() {
   useSessionTimer("chat")
+  const aiEnabled = useAiEnabled()
   const router = useRouter()
   const searchParams = useSearchParams()
   const initialDraft = searchParams.get("prompt") ?? undefined
@@ -304,109 +332,120 @@ function ChatPageContent() {
 
         {/* Phones: the assistant's name on the first row; the mode switch
             takes its own full-width row below so both labels stay readable. */}
-        <p className="min-w-0 flex-1 truncate text-base font-semibold text-foreground sm:hidden">
-          {ASK_HENGO_LABEL}
+        <p
+          className={cn(
+            "min-w-0 flex-1 truncate text-base font-semibold text-foreground",
+            aiEnabled && "sm:hidden",
+          )}
+        >
+          {aiEnabled ? ASK_HENGO_LABEL : "Saved corrections"}
         </p>
 
-        {/* The mode switch. Text labels on every width; the filled segment is
+        {/* With AI off only Review works, so the AI modes and tools menu go. */}
+        {aiEnabled && (
+          <>
+            {/* The mode switch. Text labels on every width; the filled segment is
             the active mode (also announced via aria-pressed). */}
-        <div className="order-last flex basis-full justify-center sm:order-none sm:min-w-0 sm:flex-1 sm:basis-auto">
-          <div
-            role="group"
-            aria-label="Assistant mode"
-            className="flex w-full items-center gap-0.5 rounded-lg border border-border bg-muted/35 p-1 sm:w-auto"
-          >
-            {ASSISTANT_MODES.map(({ id, label, icon: Icon }) => {
-              const active = mode === id
-              return (
-                <Button
-                  key={id}
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setMode(id)}
-                  aria-pressed={active}
-                  className={cn(
-                    "relative min-h-11 flex-1 items-center gap-1.5 overflow-hidden rounded-md border-0 px-3 text-sm font-semibold shadow-none transition-colors active:scale-95 sm:flex-none sm:px-4",
-                    active
-                      ? "bg-transparent text-primary-foreground hover:bg-transparent hover:text-primary-foreground"
-                      : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
-                  )}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="ai-mode-pill"
-                      className="absolute inset-0 z-0 rounded-md bg-primary"
-                      transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                    />
-                  )}
-                  {/* Phones drop the icon and let the label wrap rather than
+            <div className="order-last flex basis-full justify-center sm:order-none sm:min-w-0 sm:flex-1 sm:basis-auto">
+              <div
+                role="group"
+                aria-label="Assistant mode"
+                className="flex w-full items-center gap-0.5 rounded-lg border border-border bg-muted/35 p-1 sm:w-auto"
+              >
+                {ASSISTANT_MODES.map(({ id, label, icon: Icon }) => {
+                  const active = mode === id
+                  return (
+                    <Button
+                      key={id}
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setMode(id)}
+                      aria-pressed={active}
+                      className={cn(
+                        "relative min-h-11 flex-1 items-center gap-1.5 overflow-hidden rounded-md border-0 px-3 text-sm font-semibold shadow-none transition-colors active:scale-95 sm:flex-none sm:px-4",
+                        active
+                          ? "bg-transparent text-primary-foreground hover:bg-transparent hover:text-primary-foreground"
+                          : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
+                      )}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="ai-mode-pill"
+                          className="absolute inset-0 z-0 rounded-md bg-primary"
+                          transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                        />
+                      )}
+                      {/* Phones drop the icon and let the label wrap rather than
                       truncate it — the mode's name must stay readable. */}
-                  <Icon
-                    size={15}
-                    aria-hidden="true"
-                    className="relative z-10 hidden shrink-0 sm:block"
-                  />
-                  <span className="relative z-10 whitespace-normal text-center leading-tight sm:whitespace-nowrap">
-                    {label}
-                  </span>
-                </Button>
-              )
-            })}
-          </div>
-        </div>
+                      <Icon
+                        size={15}
+                        aria-hidden="true"
+                        className="relative z-10 hidden shrink-0 sm:block"
+                      />
+                      <span className="relative z-10 whitespace-normal text-center leading-tight sm:whitespace-nowrap">
+                        {label}
+                      </span>
+                    </Button>
+                  )
+                })}
+              </div>
+            </div>
 
-        {/* Korean coaching tools (Analyze / Write / Review) — still one tap
+            {/* Korean coaching tools (Analyze / Write / Review) — still one tap
             away and still linkable via ?mode=. Names the tool when one is
             open, so the active mode is always visible in this bar. */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              className={cn(
-                "min-h-11 shrink-0 gap-1.5 rounded-lg px-3 text-sm font-semibold",
-                activeTool && "border-primary/50 bg-primary/10 text-primary hover:bg-primary/15",
-              )}
-            >
-              {ActiveToolIcon ? (
-                <ActiveToolIcon size={15} aria-hidden="true" />
-              ) : (
-                <Languages size={15} aria-hidden="true" />
-              )}
-              {activeTool ? (
-                <>
-                  <span className="sr-only">Korean tool: </span>
-                  {activeTool.label}
-                </>
-              ) : (
-                <>
-                  {/* "Tools" on phones leaves room for the assistant's name;
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className={cn(
+                    "min-h-11 shrink-0 gap-1.5 rounded-lg px-3 text-sm font-semibold",
+                    activeTool &&
+                      "border-primary/50 bg-primary/10 text-primary hover:bg-primary/15",
+                  )}
+                >
+                  {ActiveToolIcon ? (
+                    <ActiveToolIcon size={15} aria-hidden="true" />
+                  ) : (
+                    <Languages size={15} aria-hidden="true" />
+                  )}
+                  {activeTool ? (
+                    <>
+                      <span className="sr-only">Korean tool: </span>
+                      {activeTool.label}
+                    </>
+                  ) : (
+                    <>
+                      {/* "Tools" on phones leaves room for the assistant's name;
                       the menu inside is headed "Korean tools". */}
-                  <span className="sm:hidden">Tools</span>
-                  <span className="hidden sm:inline">Korean tools</span>
-                </>
-              )}
-              <ChevronDown size={15} aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-48">
-            <DropdownMenuLabel>Korean tools</DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              value={activeTool?.id ?? ""}
-              onValueChange={(value) => {
-                if (isAiMode(value)) setMode(value)
-              }}
-            >
-              {KOREAN_TOOLS.map(({ id, label, icon: Icon }) => (
-                <DropdownMenuRadioItem key={id} value={id} className="min-h-11">
-                  <Icon size={16} aria-hidden="true" />
-                  {label}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+                      <span className="sm:hidden">Tools</span>
+                      <span className="hidden sm:inline">Korean tools</span>
+                    </>
+                  )}
+                  <ChevronDown size={15} aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-48">
+                <DropdownMenuLabel>Korean tools</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={activeTool?.id ?? ""}
+                  onValueChange={(value) => {
+                    if (isAiMode(value)) setMode(value)
+                  }}
+                >
+                  {KOREAN_TOOLS.map(({ id, label, icon: Icon }) => (
+                    <DropdownMenuRadioItem key={id} value={id} className="min-h-11">
+                      <Icon size={16} aria-hidden="true" />
+                      {label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        )}
 
         {/* Mobile chat-history trigger; keeps the segmented control centered. */}
         <div className="flex h-11 w-11 shrink-0 items-center justify-center md:hidden">

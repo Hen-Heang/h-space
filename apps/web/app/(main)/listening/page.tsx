@@ -17,6 +17,8 @@ import {
 } from "lucide-react"
 import { motion } from "motion/react"
 
+import { AiOffNotice } from "@/components/ai/AiOffNotice"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { LearnHeader } from "@/components/learn/LearnHeader"
 import { WorkspaceTabs } from "@/components/layout/WorkspaceTabs"
 import {
@@ -58,12 +60,26 @@ const PLAYBACK_RATES = [
 const PLAYBACK_ERROR = "Couldn't play the audio. Check your sound settings and try again."
 
 export default function ListeningPage() {
+  // Lessons are generated and voiced by AI; while it's off (SEC-01A) the
+  // page shows a notice instead.
+  const aiEnabled = useAiEnabled()
   return (
     <div className="space-y-6">
       <WorkspaceTabs sectionId="learn" />
-      <Suspense fallback={null}>
-        <ListeningPageContent />
-      </Suspense>
+      {aiEnabled ? (
+        <Suspense fallback={null}>
+          <ListeningPageContent />
+        </Suspense>
+      ) : (
+        <div className="mx-auto max-w-md py-6">
+          <AiOffNotice
+            title="Listening lessons use AI"
+            description="Each lesson is written and read aloud by AI, which is switched off for now. Vocabulary review and the phrasebook still work."
+            backHref="/vocab"
+            backLabel="Go to Vocabulary"
+          />
+        </div>
+      )}
     </div>
   )
 }

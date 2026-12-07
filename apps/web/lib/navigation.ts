@@ -962,6 +962,28 @@ export function linkPath(href: string): string {
   return href.split("?")[0]
 }
 
+/**
+ * Whether a link leads to a page whose only job is to call the AI routes.
+ * Used to hide those links while API-powered AI is off (SEC-01A, MIN-04;
+ * `useAiEnabled`). The pages themselves stay and show an "AI is off" notice.
+ * `/chat?mode=corrections` (saved corrections) and the Korean Coach hub,
+ * history and mistakes don't use AI and stay visible.
+ */
+export function isAiOnlyHref(href: string): boolean {
+  const path = linkPath(href)
+  const mode = new URLSearchParams(href.split("?")[1] ?? "").get("mode")
+  if (path === "/chat") return mode !== "corrections"
+  // Phrasebook speak and work-message practice are scored by AI.
+  if (path === "/phrasebook/practice") return mode === "speak" || mode === "work"
+  return (
+    path === "/ask-hengo" ||
+    path === "/listening" ||
+    path.startsWith("/listening/") ||
+    path === "/korean-coach/listening" ||
+    path.startsWith("/korean-coach/practice")
+  )
+}
+
 /** Read-only view of the current query — accepts `URLSearchParams` or a plain object. */
 export type NavSearchParams =
   URLSearchParams | Record<string, string | undefined> | string | null | undefined

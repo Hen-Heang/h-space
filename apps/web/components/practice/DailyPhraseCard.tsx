@@ -4,6 +4,7 @@ import { useState } from "react"
 import { BookmarkPlus, CheckCircle2, PenLine } from "lucide-react"
 import { toast } from "sonner"
 
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { Button } from "@/components/ui/button"
 import { SpeakButton } from "@/components/ui/SpeakButton"
 import { SentenceChallenge } from "@/components/vocab/SentenceChallenge"
@@ -20,6 +21,7 @@ export function DailyPhraseCard({
   const [saving, setSaving] = useState(false)
   const [marking, setMarking] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
+  const aiEnabled = useAiEnabled()
 
   async function handleSave() {
     setSaving(true)
@@ -136,27 +138,30 @@ export function DailyPhraseCard({
         </div>
       )}
 
-      <div className="mt-6 rounded-2xl border border-border bg-background/60 p-5">
-        <div className="mb-1 flex items-center gap-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-            <PenLine size={16} />
+      {/* Sentence practice is checked by AI; hidden while it is off (SEC-01A). */}
+      {aiEnabled && (
+        <div className="mt-6 rounded-2xl border border-border bg-background/60 p-5">
+          <div className="mb-1 flex items-center gap-2">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+              <PenLine size={16} />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-foreground">Write it yourself</h4>
+              <p className="text-xs font-medium text-muted-foreground">
+                Use today&apos;s phrase in your own sentence
+              </p>
+            </div>
           </div>
-          <div>
-            <h4 className="text-sm font-bold text-foreground">Write it yourself</h4>
-            <p className="text-xs font-medium text-muted-foreground">
-              Use today&apos;s phrase in your own sentence
-            </p>
-          </div>
+          <SentenceChallenge
+            cardId={phrase.id}
+            term={phrase.phrase}
+            onGetChallenge={(id) => dailyPhraseApi.getPractice(id)}
+            onCheckSentence={(id, challengePrompt, attempt) =>
+              dailyPhraseApi.checkPractice(id, { challengePrompt, attempt })
+            }
+          />
         </div>
-        <SentenceChallenge
-          cardId={phrase.id}
-          term={phrase.phrase}
-          onGetChallenge={(id) => dailyPhraseApi.getPractice(id)}
-          onCheckSentence={(id, challengePrompt, attempt) =>
-            dailyPhraseApi.checkPractice(id, { challengePrompt, attempt })
-          }
-        />
-      </div>
+      )}
     </div>
   )
 }
