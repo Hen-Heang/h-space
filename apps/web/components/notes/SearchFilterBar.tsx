@@ -66,9 +66,7 @@ export function IconTipButton({
 export function FilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <fieldset className="min-w-0 space-y-2">
-      <legend className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {label}
-      </legend>
+      <legend className="mb-2 text-xs font-medium text-muted-foreground">{label}</legend>
       {children}
     </fieldset>
   )

@@ -356,7 +356,7 @@ export default function SettingsPage() {
                   disabled={uploadingAvatar}
                   title="Change profile photo"
                   aria-label="Change profile photo"
-                  className="group relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-linear-to-br from-blue-500 to-indigo-600 text-lg font-semibold text-white shadow-sm"
+                  className="group relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-lg font-semibold text-foreground"
                 >
                   {avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element

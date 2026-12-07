@@ -84,7 +84,7 @@ export function CompletionCelebration({
           ))}
 
           <motion.div
-            className="relative flex flex-col items-center gap-1.5 rounded-3xl border border-white/30 bg-white/80 px-9 py-7 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80"
+            className="relative flex flex-col items-center gap-1.5 rounded-xl border border-border bg-popover px-9 py-7 shadow-lg"
             initial={{ scale: 0.5, y: 24, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.8, opacity: 0 }}
@@ -99,9 +99,7 @@ export function CompletionCelebration({
               <PartyPopper aria-hidden="true" className="size-8" />
             </motion.div>
             <p className="text-xl font-bold tracking-tight text-foreground">{message}</p>
-            <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              {subtitle}
-            </p>
+            <p className="text-xs font-medium text-muted-foreground">{subtitle}</p>
           </motion.div>
         </motion.div>
       )}

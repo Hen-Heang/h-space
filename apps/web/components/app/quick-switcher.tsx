@@ -359,7 +359,7 @@ export function QuickSwitcher({
             {groups.length > 0 ? (
               groups.map((group) => (
                 <div key={group.id} className="pb-1">
-                  <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                  <p className="px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">
                     {group.label}
                   </p>
                   {group.entries.map((entry) => {

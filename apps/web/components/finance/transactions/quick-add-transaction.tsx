@@ -53,7 +53,7 @@ export function QuickAddTransaction() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Add transaction"
-        className="fixed right-4 bottom-[calc(var(--shell-bottom-nav-h,0px)+max(0.75rem,calc(env(safe-area-inset-bottom)-var(--shell-bottom-nav-h,0px))))] z-40 flex size-12 items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 outline-none transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none md:right-6 md:bottom-6 md:w-auto md:pr-5 md:pl-4"
+        className="fixed right-4 bottom-[calc(var(--shell-bottom-nav-h,0px)+max(0.75rem,calc(env(safe-area-inset-bottom)-var(--shell-bottom-nav-h,0px))))] z-40 flex size-12 items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground shadow-md outline-none transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none md:right-6 md:bottom-6 md:w-auto md:pr-5 md:pl-4"
       >
         <Plus className="size-5.5" strokeWidth={2.4} aria-hidden />
         <span className="hidden text-sm font-semibold md:inline" aria-hidden>
