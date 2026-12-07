@@ -63,7 +63,7 @@ export function DebriefForm({
     <motion.form
       variants={itemVariants}
       onSubmit={handleSubmit}
-      className="mx-auto max-w-lg space-y-6 rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8"
+      className="mx-auto max-w-lg space-y-6 rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8"
     >
       <div>
         <p className="app-kicker">Continue recovery</p>
@@ -165,9 +165,7 @@ export function DebriefForm({
 
       {breakLink.trim() && (
         <div className="space-y-3 rounded-xl border border-border bg-card p-4">
-          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            Your plan
-          </p>
+          <p className="text-xs font-medium text-muted-foreground">Your plan</p>
           <div className="space-y-1.5">
             <label htmlFor="debrief-if" className="text-xs font-medium text-muted-foreground">
               If

@@ -6,7 +6,7 @@ const PHASE_STYLES: Record<MilestonePhase, string> = {
   momentum: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400",
   foundation: "border-cyan-500/30 bg-cyan-500/10 text-cyan-700 dark:text-cyan-400",
   consistency: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  identity: "border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-400",
+  identity: "border-primary/30 bg-primary/10 text-primary",
   lifestyle: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
   mastery: "border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-700 dark:text-fuchsia-400",
 }

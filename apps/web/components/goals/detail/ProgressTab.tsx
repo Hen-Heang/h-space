@@ -191,9 +191,7 @@ function Section({
     <Collapsible open={open} onOpenChange={setOpen}>
       <Card className="rounded-xl border-border p-0">
         <CollapsibleTrigger className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left transition-colors hover:bg-accent/50 sm:px-5">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {title}
-          </span>
+          <span className="text-xs font-medium text-muted-foreground">{title}</span>
           <ChevronDown
             className={cn(
               "h-4 w-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none",

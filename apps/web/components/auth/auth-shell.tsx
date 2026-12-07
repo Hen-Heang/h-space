@@ -25,8 +25,7 @@ export const authInputClass =
   "h-12 rounded-[14px] border-[1.5px] border-border bg-card px-4 text-base shadow-none transition-[border-color,box-shadow] focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15"
 
 /** Full-width primary submit button styling (pairs with the default Button variant). */
-export const authSubmitClass =
-  "h-12 w-full rounded-[14px] text-sm font-semibold shadow-lg shadow-primary/25"
+export const authSubmitClass = "h-12 w-full rounded-[14px] text-sm font-semibold"
 
 /** Inline text link styling used inside auth pages. */
 export const authLinkClass =
@@ -37,21 +36,21 @@ const SPACE_APPS: Array<{ icon: LucideIcon; label: string; area: string; tile: s
     icon: GraduationCap,
     label: "Hengo Learning",
     area: "Learning & AI",
-    tile: "bg-blue-100 text-blue-700",
+    tile: "bg-muted text-foreground",
   },
   {
     icon: WalletCards,
     label: "Luyra",
     area: "Personal finance",
-    tile: "bg-emerald-100 text-emerald-700",
+    tile: "bg-muted text-foreground",
   },
   {
     icon: CalendarCheck,
     label: "Planner",
     area: "Tasks & goals",
-    tile: "bg-violet-100 text-violet-700",
+    tile: "bg-muted text-foreground",
   },
-  { icon: Vault, label: "H-Vault", area: "Personal accounts", tile: "bg-amber-100 text-amber-700" },
+  { icon: Vault, label: "H-Vault", area: "Personal accounts", tile: "bg-muted text-foreground" },
 ]
 
 const SIGN_UP_STEPS = [
@@ -76,9 +75,7 @@ function BrandMark({ subtitle }: { subtitle?: boolean }) {
       <span>
         <span className="block text-lg font-bold leading-tight">H-Space</span>
         {subtitle && (
-          <span className="mt-0.5 block text-xs font-semibold tracking-[0.14em] text-white/70">
-            YOUR PERSONAL OS
-          </span>
+          <span className="mt-0.5 block text-xs font-medium text-white/70">YOUR PERSONAL OS</span>
         )}
       </span>
     </span>
@@ -172,12 +169,12 @@ function BrandPanel({ variant }: { variant: "signin" | "signup" }) {
       <BrandMark subtitle />
 
       <div className="max-w-lg space-y-5">
-        <p className="inline-flex rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.1em]">
+        <p className="inline-flex rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium">
           {variant === "signup" ? "Get started" : "One account · Every app"}
         </p>
         {variant === "signup" ? (
           <>
-            <h2 className="text-[44px] font-bold leading-[1.12] tracking-tight">
+            <h2 className="text-[44px] font-bold leading-[1.12] tracking-tight text-white">
               Start your space
               <br />
               in under a minute.
@@ -206,7 +203,7 @@ function BrandPanel({ variant }: { variant: "signin" | "signup" }) {
           </>
         ) : (
           <>
-            <h2 className="text-[44px] font-bold leading-[1.12] tracking-tight">
+            <h2 className="text-[44px] font-bold leading-[1.12] tracking-tight text-white">
               Your personal OS,
               <br />
               all in one place.

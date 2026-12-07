@@ -197,9 +197,7 @@ export function RecoveryPrivacyPanel({
           />
         </div>
         <div className="mt-4 rounded-2xl bg-muted/50 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Preview
-          </p>
+          <p className="text-xs font-medium text-muted-foreground">Preview</p>
           <p className="mt-1 text-sm font-medium">Hengo</p>
           <p className="mt-1 text-sm text-muted-foreground">{recoveryNotificationText(form)}</p>
         </div>

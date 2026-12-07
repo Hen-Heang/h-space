@@ -111,21 +111,20 @@ for (const theme of ["light", "dark"] as const) {
     await expect(navigation.getByRole("listitem")).toHaveCount(5)
     await expect(navigation.locator("ul > :not(li)")).toHaveCount(0)
 
+    // Both surfaces must be opaque with no blur: the bottom bar is a solid
+    // card fill by design, the jump bar falls back to the page background.
     for (const surface of [navigation.locator("ul"), page.getByLabel("Jump to section")]) {
       const styles = await surface.evaluate((element) => {
         const style = getComputedStyle(element)
-        const reference = document.createElement("div")
-        reference.style.backgroundColor = "var(--background)"
-        element.parentElement!.appendChild(reference)
-        const opaqueBackground = getComputedStyle(reference).backgroundColor
-        reference.remove()
+        const probe = document.createElement("canvas").getContext("2d")!
+        probe.fillStyle = style.backgroundColor
+        probe.fillRect(0, 0, 1, 1)
         return {
-          background: style.backgroundColor,
-          opaqueBackground,
+          alpha: probe.getImageData(0, 0, 1, 1).data[3],
           backdropFilter: style.backdropFilter,
         }
       })
-      expect(styles.background).toBe(styles.opaqueBackground)
+      expect(styles.alpha).toBe(255)
       expect(styles.backdropFilter).toBe("none")
     }
   })

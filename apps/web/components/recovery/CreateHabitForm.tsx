@@ -132,7 +132,7 @@ export function CreateHabitForm({
     <motion.section
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="mx-auto max-w-lg overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm"
+      className="mx-auto max-w-lg overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm"
       aria-labelledby="recovery-onboarding-title"
     >
       <div className="border-b border-border/70 px-5 py-5 sm:px-7">

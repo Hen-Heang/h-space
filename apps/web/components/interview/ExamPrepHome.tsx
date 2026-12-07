@@ -34,7 +34,7 @@ const ScoreTrend = dynamic(
   () => import("@/components/interview/ScoreTrend").then((m) => m.ScoreTrend),
   {
     ssr: false,
-    loading: () => <div className="h-48 w-full animate-pulse rounded-3xl bg-muted/20" />,
+    loading: () => <div className="h-48 w-full animate-pulse rounded-xl bg-muted/20" />,
   },
 )
 

@@ -160,7 +160,7 @@ export function PhrasebookHome() {
         aria-labelledby="phrase-review-heading"
         className={cn(
           "app-surface flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6",
-          counts.due > 0 && "border-primary/30 bg-linear-to-br from-primary/[0.06] to-card",
+          counts.due > 0 && "border-primary/30",
         )}
       >
         <div className="min-w-0">

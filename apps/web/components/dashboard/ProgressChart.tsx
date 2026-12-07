@@ -19,7 +19,7 @@ export function ProgressChart({ data }: { data: ProgressPoint[] }) {
   )
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-sm dark:bg-slate-900/40 lg:p-10">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-sm lg:p-10">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-xs font-medium text-cyan-600 dark:text-cyan-400">Activity</p>
@@ -62,17 +62,14 @@ export function ProgressChart({ data }: { data: ProgressPoint[] }) {
                   border: "1px solid var(--color-border)",
                   background: "var(--color-popover)",
                   color: "var(--color-popover-foreground)",
-                  boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.1)",
+                  boxShadow: "0 4px 12px -4px rgba(0, 0, 0, 0.12)",
                   padding: "12px 16px",
-                  backdropFilter: "blur(8px)",
                 }}
                 labelStyle={{
                   fontWeight: "600",
                   marginBottom: "4px",
                   color: "var(--color-foreground)",
-                  textTransform: "uppercase",
                   fontSize: "13px",
-                  letterSpacing: "0.1em",
                 }}
                 itemStyle={{ padding: 0, fontSize: "14px", fontWeight: "bold" }}
                 formatter={(value) => [formatDuration(Number(value)), "Activity"]}

@@ -33,7 +33,7 @@ export function LearningPracticeCard({
   return (
     <Card className="border-border bg-card/50 p-5 shadow-sm sm:p-6">
       <div className="flex items-center justify-between">
-        <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+        <h3 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
           <GraduationCap size={14} />
           Learning Practice
         </h3>
@@ -68,7 +68,7 @@ export function LearningPracticeCard({
             </span>
             <Link
               href={link.href}
-              className="shrink-0 rounded-xl bg-blue-600/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-blue-600 transition-colors hover:bg-blue-600/20 dark:text-blue-400"
+              className="shrink-0 rounded-xl bg-blue-600/10 px-3 py-1.5 text-xs font-medium text-blue-600 transition-colors hover:bg-blue-600/20 dark:text-blue-400"
             >
               {link.label} →
             </Link>

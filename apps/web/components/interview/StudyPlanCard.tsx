@@ -189,7 +189,7 @@ export function StudyPlanCard() {
   }
 
   return (
-    <Card className="rounded-[1.8rem] border-amber-500/40 bg-amber-500/5 shadow-xl dark:bg-slate-900/40 sm:rounded-[2.2rem]">
+    <Card className="rounded-xl border-amber-500/40 bg-amber-500/5 shadow-sm">
       <CardContent className="p-5 sm:p-6">
         {/* Countdown header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -218,9 +218,7 @@ export function StudyPlanCard() {
 
         {/* This week's checklist */}
         <div className="mt-5 flex items-center justify-between">
-          <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            This week
-          </p>
+          <p className="text-xs font-medium text-muted-foreground">This week</p>
           <Badge variant="outline" className="rounded-lg px-2 py-0.5 text-xs">
             {completed}/{total}
           </Badge>

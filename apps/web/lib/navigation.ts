@@ -804,8 +804,9 @@ function section(id: NavSectionId): NavSection {
 //   2. `workspaceTabs` — each workspace's local navigation, rendered inside the
 //      workspace by `WorkspaceTabs` (Planner: Tasks · Goals · Inbox).
 //   3. `mobileNavItems` — the four mobile bottom-bar tabs before "More".
-//   4. `browseSections` — every shipped route grouped by workspace, for the
-//      mobile "More" sheet's full list.
+//   4. `moreNavItems` — the mobile "More" sheet: one row per workspace
+//      without a tab, then Settings. Any other page is one Search away
+//      (the Quick Switcher lists every shipped route).
 //
 // Entries in layers 1 and 3 represent a whole workspace, so they use a
 // `sectionId` match: every route in that workspace (Calendar, `/vocab`,
@@ -831,8 +832,8 @@ function workspaceEntry(id: NavSectionId, overrides: Partial<NavItem> = {}): Nav
 /**
  * The global sidebar's WORKSPACE group, in display order: the four everyday
  * destinations. Memory, Growth, My Apps and Ask Hengo keep every route —
- * reachable through the Quick Switcher on desktop and the More sheet's full
- * list on phones — they just have no primary entry. Notes, if switched back
+ * reachable through the Quick Switcher, and on phones through one More-sheet
+ * row each — they just have no primary entry. Notes, if switched back
  * on with NEXT_PUBLIC_FEATURE_NOTES, returns as a workspace as before.
  */
 export const workspaceNavItems: NavItem[] = [
@@ -855,7 +856,7 @@ export const workspaceNavItems: NavItem[] = [
 
 /**
  * The global sidebar's TOOLS group. The assistant has no primary entry: `/chat`
- * is reached through the Quick Switcher or the More sheet's full list.
+ * is reached through the Quick Switcher or its More-sheet row on phones.
  */
 export const toolNavItems: NavItem[] = [settingsItem]
 
@@ -872,11 +873,33 @@ export const mobileNavItems: NavItem[] = [
   NOTES_ENABLED ? "nav-memory" : "nav-learn",
 ].map((id) => workspaceNavItems.find((item) => item.id === id)!)
 
-/** Workspaces and tools the "More" sheet leads with — everything without a tab. */
+/**
+ * Workspaces with no sidebar entry and no tab — one More-sheet row each, so a
+ * phone reaches them in two taps. Their own pages (workspace tabs, hub links)
+ * lead on to every child route. Memory is left out while Notes is on: it is
+ * then a workspace and a tab.
+ */
+const secondaryWorkspaceItems: NavItem[] = [
+  ...(NOTES_ENABLED ? [] : [workspaceEntry("memory", { description: "Memories and timeline" })]),
+  workspaceEntry("grow", { description: "Habits, reflections, and progress" }),
+  // Finance sits in the My Apps section but has its own tab, so this row
+  // matches its own routes rather than the whole section.
+  workspaceEntry("apps", {
+    description: "Your apps and H-Vault",
+    match: { pathname: linkPath(appsItem.href), alsoPathnames: [linkPath(vaultItem.href)] },
+  }),
+  workspaceEntry("ai", { description: "Chat, search your workspace, Korean tools" }),
+]
+
+/**
+ * The "More" sheet: every workspace without a tab, then Settings. Deliberately
+ * short — any other page is one Search away.
+ */
 export const moreNavItems: NavItem[] = [
   ...workspaceNavItems.filter(
     (item) => !mobileNavItems.includes(item) && !item.href.startsWith("http"),
   ),
+  ...secondaryWorkspaceItems,
   ...toolNavItems,
 ]
 
@@ -930,31 +953,6 @@ export function getActiveTab(
     .filter((item) => isNavigationItemActive({ pathname, searchParams, item }))
     .sort((a, b) => linkPath(b.href).length - linkPath(a.href).length)[0]
 }
-
-/**
- * Display order for `browseSections` — the workspace order of the global
- * sidebar. The registry order in `navSections` is left alone because
- * `getActiveNavItem` / `getSectionForPath` are first-match.
- */
-const BROWSE_SECTION_ORDER: NavSectionId[] = [
-  "today",
-  "plan",
-  "learn",
-  "memory",
-  "apps",
-  "grow",
-  "ai",
-]
-
-/**
- * Every shipped route, grouped by workspace — the mobile "More" sheet's full
- * list, so phones keep a tappable door to routes that only a workspace's own
- * page links to on desktop. `soon` placeholders are excluded: no page behind
- * them.
- */
-export const browseSections: NavSection[] = BROWSE_SECTION_ORDER.map(section)
-  .map((s) => ({ ...s, items: shippedItems(s.items) }))
-  .filter((s) => s.items.length > 0)
 
 // ─── Matching ─────────────────────────────────────────────────────────────────
 
@@ -1079,9 +1077,6 @@ export function shippedItems(items: NavItem[]): NavItem[] {
 export function comingSoonItems(items: NavItem[]): NavItem[] {
   return items.filter((item) => item.soon)
 }
-
-/** `soon` placeholders, kept out of the main groups so they don't dominate. */
-export const moreComingSoon: NavItem[] = navSections.flatMap((s) => comingSoonItems(s.items))
 
 // ─── Last-visited tracking ────────────────────────────────────────────────────
 

@@ -30,14 +30,14 @@ export function LearnModeView({ cards, romanizationPreference, onExhausted }: Le
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-muted-foreground">
+      <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
         <span>
           {index + 1} / {cards.length}
         </span>
         <span>{situationLabel(card.situation)}</span>
       </div>
 
-      <div className="rounded-3xl border border-border bg-card p-6 shadow-sm dark:bg-slate-900/40 sm:p-8">
+      <div className="rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <PhraseRegisterBadge register={card.question.register} />
         </div>
@@ -72,9 +72,7 @@ export function LearnModeView({ cards, romanizationPreference, onExhausted }: Le
 
         {card.questionVariants.length > 0 && (
           <div className="mt-4 space-y-1 border-t border-border/60 pt-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground/70">
-              Similar ways to ask
-            </p>
+            <p className="text-xs font-medium text-muted-foreground/70">Similar ways to ask</p>
             {card.questionVariants.map((variant) => (
               <div key={variant} className="flex items-center gap-2">
                 <p lang="ko" className="text-sm font-medium text-foreground">
@@ -91,9 +89,7 @@ export function LearnModeView({ cards, romanizationPreference, onExhausted }: Le
         )}
 
         <div className="mt-4 space-y-2 border-t border-border/60 pt-4">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground/70">
-            Answers
-          </p>
+          <p className="text-xs font-medium text-muted-foreground/70">Answers</p>
           {[...recommended, ...alternatives].map((answer, i) => (
             <div
               key={i}
@@ -144,18 +140,14 @@ export function LearnModeView({ cards, romanizationPreference, onExhausted }: Le
 
         {card.usageNote && (
           <div className="mt-4 rounded-2xl border border-amber-500/20 bg-amber-500/5 p-3">
-            <p className="text-xs font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">
-              Usage note
-            </p>
+            <p className="text-xs font-medium text-amber-600 dark:text-amber-400">Usage note</p>
             <p className="mt-1 text-sm text-foreground">{card.usageNote}</p>
           </div>
         )}
 
         {card.vocabulary.length > 0 && (
           <div className="mt-4 border-t border-border/60 pt-4">
-            <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground/70">
-              Vocabulary
-            </p>
+            <p className="mb-1.5 text-xs font-medium text-muted-foreground/70">Vocabulary</p>
             <div className="flex flex-wrap gap-2">
               {card.vocabulary.map((v) => (
                 <span

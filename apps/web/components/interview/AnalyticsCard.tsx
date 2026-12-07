@@ -14,11 +14,11 @@ import type { InterviewAnalytics } from "@/lib/interview"
  */
 export function AnalyticsCard({ analytics }: { analytics: InterviewAnalytics }) {
   return (
-    <Card className="rounded-[1.8rem] border-border bg-card shadow-xl dark:bg-slate-900/40 sm:rounded-[2.2rem]">
+    <Card className="rounded-xl border-border bg-card shadow-sm">
       <CardHeader className="border-b border-border/80 px-5 pb-4 pt-5 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-600">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
               <AudioLines size={20} />
             </div>
             <div>
@@ -38,7 +38,7 @@ export function AnalyticsCard({ analytics }: { analytics: InterviewAnalytics }) 
         {/* Delivery estimates */}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border border-border bg-accent/5 p-4">
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <Ruler size={12} /> Sentence length
             </p>
             <p className="mt-1.5 text-2xl font-bold tabular-nums text-foreground">
@@ -49,7 +49,7 @@ export function AnalyticsCard({ analytics }: { analytics: InterviewAnalytics }) 
             </p>
           </div>
           <div className="rounded-2xl border border-border bg-accent/5 p-4">
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <AudioLines size={12} /> Fillers &amp; hesitation
             </p>
             <p className="mt-1.5 text-sm font-medium leading-relaxed text-foreground/90">
@@ -61,9 +61,7 @@ export function AnalyticsCard({ analytics }: { analytics: InterviewAnalytics }) 
         {/* Vocabulary range */}
         {analytics.vocabRangeNotes && (
           <div className="rounded-2xl border border-sky-500/20 bg-sky-500/5 p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-sky-600 dark:text-sky-400">
-              Vocabulary range
-            </p>
+            <p className="text-xs font-medium text-sky-600 dark:text-sky-400">Vocabulary range</p>
             <p className="mt-1.5 text-sm font-medium leading-relaxed text-foreground/90">
               {analytics.vocabRangeNotes}
             </p>
@@ -73,7 +71,7 @@ export function AnalyticsCard({ analytics }: { analytics: InterviewAnalytics }) 
         {/* Grammar issues */}
         {analytics.grammarIssues.length > 0 && (
           <section>
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <SpellCheck size={13} /> Grammar to fix
             </p>
             <div className="mt-3 space-y-2">
@@ -99,7 +97,7 @@ export function AnalyticsCard({ analytics }: { analytics: InterviewAnalytics }) 
         {/* Words to practice */}
         {analytics.wordsToPractice.length > 0 && (
           <section>
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <BookMarked size={13} /> Words to practice
             </p>
             <div className="mt-3 flex flex-wrap gap-2">

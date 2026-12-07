@@ -38,7 +38,7 @@ export function DeadlineStatusBadge({
     <div className={cn("flex flex-col gap-1", className)}>
       <Badge
         className={cn(
-          "flex items-center gap-1.5 rounded-full backdrop-blur-sm transition-all duration-200",
+          "flex items-center gap-1.5 rounded-full transition-colors duration-200",
           styling.badgeColor,
           sizeClasses[size],
         )}

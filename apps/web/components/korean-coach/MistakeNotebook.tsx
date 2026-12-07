@@ -178,9 +178,7 @@ export function MistakeNotebook({
 
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="rounded-xl bg-destructive/5 p-4">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          Original
-                        </p>
+                        <p className="text-xs font-medium text-muted-foreground">Original</p>
                         <p
                           className="mt-2 text-lg line-through decoration-destructive/50"
                           lang="ko"
@@ -189,9 +187,7 @@ export function MistakeNotebook({
                         </p>
                       </div>
                       <div className="rounded-xl bg-primary/5 p-4">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          Corrected
-                        </p>
+                        <p className="text-xs font-medium text-muted-foreground">Corrected</p>
                         <p className="mt-2 text-lg font-semibold text-primary" lang="ko">
                           {mistake.correction}
                         </p>
@@ -199,7 +195,7 @@ export function MistakeNotebook({
                     </div>
 
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      <p className="text-xs font-medium text-muted-foreground">
                         Natural alternative
                       </p>
                       <p className="mt-2 font-medium" lang="ko">
@@ -213,9 +209,7 @@ export function MistakeNotebook({
                     </div>
 
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        Why
-                      </p>
+                      <p className="text-xs font-medium text-muted-foreground">Why</p>
                       <p className="mt-2 text-sm leading-6">{mistake.explanation}</p>
                     </div>
 

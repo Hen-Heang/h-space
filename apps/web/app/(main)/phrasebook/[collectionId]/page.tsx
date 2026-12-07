@@ -109,7 +109,7 @@ export default function PhraseCollectionPage() {
   if (loading) {
     return (
       <div className="space-y-6 pb-12">
-        <Skeleton className="h-32 w-full rounded-3xl" />
+        <Skeleton className="h-32 w-full rounded-xl" />
         <Skeleton className="h-16 w-full rounded-2xl" />
         <Skeleton className="h-64 w-full rounded-2xl" />
       </div>
@@ -138,7 +138,7 @@ export default function PhraseCollectionPage() {
 
       <motion.div
         variants={itemVariants}
-        className="rounded-3xl border border-border bg-card p-5 shadow-sm dark:bg-slate-900/40 sm:p-6"
+        className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6"
       >
         <Badge variant="outline" className="mb-2 uppercase">
           {collection.category}

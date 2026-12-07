@@ -62,19 +62,14 @@ export function DeckBuilder({
 
   return (
     <div
-      className={cn(
-        !embedded &&
-          "rounded-3xl border border-border bg-card p-5 shadow-xl dark:bg-slate-900/40 sm:rounded-3xl sm:p-8",
-      )}
+      className={cn(!embedded && "rounded-xl border border-border bg-card p-5 shadow-sm sm:p-8")}
     >
       {!embedded && (
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-indigo-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]" />
-              <p className="text-xs font-bold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">
-                Card Generator
-              </p>
+              <div className="h-2 w-2 rounded-full bg-primary" />
+              <p className="text-xs font-medium text-primary">Card Generator</p>
             </div>
             <h3 className="mt-3 text-xl font-bold text-foreground sm:mt-4 sm:text-2xl">
               AI Deck Builder
@@ -83,7 +78,7 @@ export function DeckBuilder({
               Select a category to expand your vocabulary with relevant high-frequency terms.
             </p>
           </div>
-          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 sm:flex">
+          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground sm:flex">
             <BookOpenCheck size={24} />
           </div>
         </div>
@@ -128,7 +123,7 @@ export function DeckBuilder({
         )}
       >
         <Button
-          className="h-14 w-full rounded-2xl bg-indigo-600 px-6 text-base font-bold text-white shadow-xl shadow-indigo-600/20 transition-all hover:bg-indigo-500 active:scale-95 sm:w-auto sm:px-8"
+          className="h-14 w-full rounded-2xl bg-primary px-6 text-base font-bold text-white shadow-sm transition-all hover:bg-primary/90 active:scale-95 sm:w-auto sm:px-8"
           onClick={handleGenerate}
           disabled={!selectedCategory || generating}
         >
@@ -143,7 +138,7 @@ export function DeckBuilder({
             </>
           )}
         </Button>
-        <div className="flex items-center justify-center gap-4 text-xs font-bold uppercase tracking-wide text-muted-foreground sm:justify-end">
+        <div className="flex items-center justify-center gap-4 text-xs font-medium text-muted-foreground sm:justify-end">
           <div className="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-0">
             <span>{dueCount} REVIEWS DUE</span>
             <span className="sm:mt-0.5">{totalCount} TOTAL CARDS</span>

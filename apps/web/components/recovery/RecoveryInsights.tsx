@@ -106,7 +106,7 @@ export function RecoveryInsights({
 
   if (events.length === 0)
     return (
-      <div className="rounded-3xl border border-dashed border-border bg-card p-8 text-center">
+      <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center">
         <BarChart3 className="mx-auto text-muted-foreground" />
         <h2 className="mt-4 text-lg font-semibold">Your Trigger Map will grow here</h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">

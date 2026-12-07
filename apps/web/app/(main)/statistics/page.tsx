@@ -78,14 +78,14 @@ export default function StatisticsPage() {
         variants={itemVariants}
         className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]"
       >
-        <div className="rounded-lg border border-border bg-card p-5 shadow-sm dark:bg-slate-900/40">
+        <div className="rounded-lg border border-border bg-card p-5 shadow-sm">
           <h2 className="text-base font-semibold text-foreground">Weekly practice time</h2>
           <div className="mt-4">
             <ProgressChart data={chartData} />
           </div>
         </div>
 
-        <div className="rounded-lg border border-border bg-card p-5 shadow-sm dark:bg-slate-900/40">
+        <div className="rounded-lg border border-border bg-card p-5 shadow-sm">
           <h2 className="text-base font-semibold text-foreground">Activity by feature (30d)</h2>
           <div className="mt-4">
             <FeatureBreakdown />
@@ -95,7 +95,7 @@ export default function StatisticsPage() {
 
       <motion.div
         variants={itemVariants}
-        className="rounded-lg border border-border bg-card p-5 shadow-sm dark:bg-slate-900/40"
+        className="rounded-lg border border-border bg-card p-5 shadow-sm"
       >
         <h2 className="text-base font-semibold text-foreground">Phrasebook</h2>
         <div className="mt-4">

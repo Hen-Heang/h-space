@@ -97,7 +97,7 @@ export default function ScenariosPage() {
 
       <motion.div
         variants={itemVariants}
-        className="rounded-lg border border-border bg-card p-4 shadow-sm dark:bg-slate-900/40 sm:p-5"
+        className="rounded-lg border border-border bg-card p-4 shadow-sm sm:p-5"
       >
         <label className="text-sm font-semibold text-foreground">Category</label>
         <ChipSelect options={categories} value={category} onChange={setCategory} className="mt-3" />
@@ -105,7 +105,7 @@ export default function ScenariosPage() {
 
       <motion.div
         variants={itemVariants}
-        className="rounded-lg border border-border bg-card p-4 shadow-sm dark:bg-slate-900/40 sm:p-5"
+        className="rounded-lg border border-border bg-card p-4 shadow-sm sm:p-5"
       >
         <label className="flex items-center gap-2 text-sm font-semibold text-foreground">
           <Sparkles size={14} className="text-blue-500" />
@@ -151,7 +151,7 @@ export default function ScenariosPage() {
             return (
               <div
                 key={scenario.id}
-                className="rounded-lg border border-border bg-card p-4 shadow-sm dark:bg-slate-900/40 sm:p-5"
+                className="rounded-lg border border-border bg-card p-4 shadow-sm sm:p-5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">

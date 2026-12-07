@@ -92,14 +92,14 @@ export function CorrectionsReview({ onDone }: { onDone?: () => void }) {
       {loading && (
         <div className="space-y-3">
           <Skeleton className="h-8 w-1/3" />
-          <Skeleton className="h-64 w-full rounded-3xl" />
+          <Skeleton className="h-64 w-full rounded-xl" />
         </div>
       )}
 
       {!loading && phase === "idle" && (
-        <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-2xl dark:bg-slate-900/40">
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
           <div className="border-b border-border/60 bg-red-500/[0.03] px-5 py-7 text-center sm:px-8 sm:py-8">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-red-500/10 text-red-600 ring-1 ring-red-500/20">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl bg-red-500/10 text-red-600 ring-1 ring-red-500/20">
               <RotateCcw size={32} />
             </div>
             <h2 className="text-2xl font-bold tracking-tight text-foreground">Mistake Review</h2>
@@ -114,7 +114,7 @@ export function CorrectionsReview({ onDone }: { onDone?: () => void }) {
               type="button"
               disabled={items.length === 0}
               onClick={start}
-              className="flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-red-600 text-base font-bold uppercase tracking-wide text-white shadow-xl shadow-red-600/30 transition-all hover:bg-red-500 hover:scale-[1.02] active:scale-95 disabled:opacity-40"
+              className="flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-red-600 text-base font-bold uppercase tracking-wide text-white shadow-sm transition-all hover:bg-red-500 hover:scale-[1.02] active:scale-95 disabled:opacity-40"
             >
               <Sparkles size={20} />
               Start Review
@@ -132,7 +132,7 @@ export function CorrectionsReview({ onDone }: { onDone?: () => void }) {
             >
               <ArrowLeft size={20} />
             </button>
-            <span className="text-sm font-bold uppercase tracking-wide text-foreground">
+            <span className="text-sm font-semibold text-foreground">
               {currentIndex + 1} <span className="opacity-20 mx-1">/</span> {total}
             </span>
           </div>
@@ -144,12 +144,10 @@ export function CorrectionsReview({ onDone }: { onDone?: () => void }) {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.98 }}
               transition={{ duration: 0.25 }}
-              className="rounded-3xl border-2 border-b-[6px] border-border bg-card p-6 dark:bg-slate-900/60 sm:p-8"
+              className="rounded-xl border-2 border-b-[6px] border-border bg-card p-6 dark:bg-slate-900/60 sm:p-8"
             >
               <div className="flex items-center justify-between gap-3">
-                <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  What you wrote
-                </p>
+                <p className="text-xs font-medium text-muted-foreground">What you wrote</p>
                 {card.occurrenceCount > 1 && (
                   <Badge variant="outline">Seen {card.occurrenceCount}×</Badge>
                 )}
@@ -162,7 +160,7 @@ export function CorrectionsReview({ onDone }: { onDone?: () => void }) {
                 <button
                   type="button"
                   onClick={() => setRevealed(true)}
-                  className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-b-4 border-border bg-accent/5 text-sm font-bold uppercase tracking-wide text-foreground active:translate-y-[3px] active:border-b-0"
+                  className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-b-4 border-border bg-accent/5 text-sm font-semibold text-foreground active:translate-y-[3px] active:border-b-0"
                 >
                   <Eye size={18} /> Show Correction
                 </button>
@@ -175,7 +173,7 @@ export function CorrectionsReview({ onDone }: { onDone?: () => void }) {
                   <div className="rounded-2xl border-2 border-emerald-500/40 bg-emerald-500/[0.06] p-5 dark:bg-emerald-500/[0.08]">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-xs font-bold uppercase tracking-wide text-emerald-700/70 dark:text-emerald-400/70">
+                        <p className="text-xs font-medium text-emerald-700/70 dark:text-emerald-400/70">
                           Correct
                         </p>
                         <p className="mt-1 break-keep text-2xl font-bold leading-snug text-foreground sm:text-3xl">
@@ -188,7 +186,7 @@ export function CorrectionsReview({ onDone }: { onDone?: () => void }) {
 
                   {card.naturalVersion && (
                     <div className="rounded-2xl border-2 border-sky-500/30 bg-sky-500/[0.05] p-5 dark:bg-sky-500/[0.07]">
-                      <p className="text-xs font-bold uppercase tracking-wide text-sky-700/70 dark:text-sky-400/70">
+                      <p className="text-xs font-medium text-sky-700/70 dark:text-sky-400/70">
                         Natural Korean
                       </p>
                       <p className="mt-1 break-keep text-xl font-bold leading-snug text-foreground">
@@ -222,9 +220,7 @@ export function CorrectionsReview({ onDone }: { onDone?: () => void }) {
                           GRADE_STYLES[rating].classes,
                         )}
                       >
-                        <span className="text-xs font-bold uppercase tracking-wider">
-                          {GRADE_STYLES[rating].label}
-                        </span>
+                        <span className="text-xs font-medium">{GRADE_STYLES[rating].label}</span>
                         <span className="text-xs font-bold opacity-80">
                           {formatInterval(previewIntervalDays(card, rating))}
                         </span>
@@ -239,9 +235,9 @@ export function CorrectionsReview({ onDone }: { onDone?: () => void }) {
       )}
 
       {phase === "done" && (
-        <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-2xl dark:bg-slate-900/40">
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
           <div className="flex flex-col items-center gap-6 px-5 py-10 text-center sm:px-8 sm:py-14">
-            <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-emerald-500/10 text-emerald-600 ring-1 ring-emerald-500/20">
+            <div className="flex h-20 w-20 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 ring-1 ring-emerald-500/20">
               <Trophy size={40} />
             </div>
             <div>
@@ -254,7 +250,7 @@ export function CorrectionsReview({ onDone }: { onDone?: () => void }) {
               <button
                 type="button"
                 onClick={() => setPhase("idle")}
-                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 text-xs font-bold uppercase tracking-wide text-white shadow-xl shadow-emerald-600/20 hover:bg-emerald-500 active:scale-95"
+                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 text-xs font-medium text-white shadow-sm hover:bg-emerald-500 active:scale-95"
               >
                 <CheckCircle2 size={16} />
                 Done
@@ -263,7 +259,7 @@ export function CorrectionsReview({ onDone }: { onDone?: () => void }) {
                 <button
                   type="button"
                   onClick={onDone}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-border bg-background py-4 text-xs font-bold uppercase tracking-wide text-foreground hover:bg-accent active:scale-95"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-border bg-background py-4 text-xs font-medium text-foreground hover:bg-accent active:scale-95"
                 >
                   Back to Chat
                 </button>

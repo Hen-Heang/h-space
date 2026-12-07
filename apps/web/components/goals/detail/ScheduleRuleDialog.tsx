@@ -316,9 +316,7 @@ export function ScheduleRuleDialog({
           )}
 
           <div className="rounded-xl border border-border/60 bg-muted/20 px-3 py-2.5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Next 14 days
-            </p>
+            <p className="text-xs font-medium text-muted-foreground">Next 14 days</p>
             <p className="mt-1 text-xs font-medium text-foreground">
               {preview.length === 0
                 ? "No sessions in the next two weeks with these settings."

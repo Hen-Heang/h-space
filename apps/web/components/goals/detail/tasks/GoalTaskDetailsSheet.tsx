@@ -146,9 +146,7 @@ function TaskDetailsBody({
           </div>
 
           <fieldset className="space-y-2">
-            <legend className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Status
-            </legend>
+            <legend className="text-xs font-medium text-muted-foreground">Status</legend>
             <div className="flex flex-wrap gap-1.5">
               {TASK_STATUSES.map((s) => (
                 <button
@@ -297,17 +295,13 @@ function TaskDetailsBody({
             <dl className="space-y-2 rounded-xl border border-border/60 p-3">
               {task.expected_output && (
                 <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Expected output
-                  </dt>
+                  <dt className="text-xs font-medium text-muted-foreground">Expected output</dt>
                   <dd className="text-sm text-foreground/85">{task.expected_output}</dd>
                 </div>
               )}
               {task.completion_criteria && (
                 <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Done when
-                  </dt>
+                  <dt className="text-xs font-medium text-muted-foreground">Done when</dt>
                   <dd className="text-sm text-foreground/85">{task.completion_criteria}</dd>
                 </div>
               )}

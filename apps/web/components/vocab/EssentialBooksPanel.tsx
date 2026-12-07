@@ -93,11 +93,11 @@ export function EssentialBooksPanel({ words, loading }: EssentialBooksPanelProps
   return (
     <section
       aria-labelledby="essential-books-title"
-      className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm dark:bg-slate-900/50"
+      className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm dark:bg-slate-900/50"
     >
       <div className="space-y-5 p-5 sm:p-6">
         <div className="flex items-start gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
             <BookOpenCheck size={22} aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">

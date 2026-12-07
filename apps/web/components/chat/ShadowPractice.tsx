@@ -138,9 +138,7 @@ export function ShadowPractice({ sentences, onClose }: ShadowPracticeProps) {
           {/* What the recognizer heard. */}
           {(speech.transcript || listening) && (
             <div className="rounded-2xl border border-border/50 bg-background px-4 py-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                You said
-              </p>
+              <p className="text-xs font-medium text-muted-foreground">You said</p>
               <p className="mt-1 min-h-6 text-base font-medium text-foreground" lang="ko">
                 {speech.transcript || (listening ? "듣고 있어요…" : "")}
               </p>
@@ -163,15 +161,11 @@ export function ShadowPractice({ sentences, onClose }: ShadowPracticeProps) {
                     <p className="text-base font-bold text-foreground">
                       {comparison.wordAccuracy}%
                     </p>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      words recognized
-                    </p>
+                    <p className="text-xs font-medium text-muted-foreground">words recognized</p>
                   </div>
                   <div>
                     <p className="text-base font-bold text-foreground">{comparison.similarity}%</p>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      text match
-                    </p>
+                    <p className="text-xs font-medium text-muted-foreground">text match</p>
                   </div>
                 </div>
               </div>

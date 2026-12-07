@@ -120,7 +120,7 @@ export function EditGoalSlidePanel({ isOpen, goal, onClose, onSuccess }: EditGoa
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-black/30"
             onClick={onClose}
           />
           <motion.div
@@ -128,7 +128,7 @@ export function EditGoalSlidePanel({ isOpen, goal, onClose, onSuccess }: EditGoa
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="fixed right-0 top-0 z-50 flex h-[100dvh] w-full flex-col border-l border-border/60 bg-background shadow-2xl md:max-w-xl"
+            className="fixed right-0 top-0 z-50 flex h-[100dvh] w-full flex-col border-l border-border/60 bg-background shadow-lg md:max-w-xl"
           >
             {/* Header */}
             <div className="flex-shrink-0 border-b border-border/60 px-4 py-4 sm:px-6">

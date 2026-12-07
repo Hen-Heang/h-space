@@ -516,7 +516,7 @@ export function UrgeRescueFlow({
                 <p className="text-sm font-semibold uppercase tracking-[0.16em] text-blue-300">
                   Your next small action
                 </p>
-                <div className="mt-5 rounded-3xl border border-blue-300/20 bg-blue-400/10 p-6 sm:p-8">
+                <div className="mt-5 rounded-xl border border-blue-300/20 bg-blue-400/10 p-6 sm:p-8">
                   <p className="text-xl font-medium leading-8 text-white">{suggestedAction}</p>
                   <p className="mt-4 text-sm leading-6 text-white/55">
                     Give it five minutes, then check the urge again. You can choose another action

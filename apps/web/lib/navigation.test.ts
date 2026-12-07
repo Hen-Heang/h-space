@@ -6,7 +6,6 @@ import {
   aiCoachItem,
   allNavItems,
   askHengoItem,
-  browseSections,
   comingSoonItems,
   getActiveNavItem,
   getActiveTab,
@@ -16,7 +15,6 @@ import {
   linkPath,
   memoryHubItem,
   mobileNavItems,
-  moreComingSoon,
   moreNavItems,
   navItem,
   navSections,
@@ -124,7 +122,7 @@ describe("nav model integrity", () => {
     expect(allNavItems.some((i) => linkPath(i.href).startsWith("/notes"))).toBe(false)
     expect(allNavItems.some((i) => i.id === "memory-notes")).toBe(false)
     expect(() => navItem("memory-notes")).toThrow()
-    expect(browseSections.flatMap((s) => s.items).some((i) => i.href === "/notes")).toBe(false)
+    expect(moreNavItems.some((i) => i.href === "/notes")).toBe(false)
     expect(workspaceNavItems.some((i) => i.href === "/notes")).toBe(false)
   })
 
@@ -397,11 +395,9 @@ describe("workspace tabs (secondary navigation)", () => {
     for (const query of ["finance", "luyra", "money", "budget"]) {
       expect(terms).toContain(query)
     }
-    // Finance is a direct phone tab and remains discoverable in the route list.
+    // Finance is a direct phone tab.
     expect(mobileNavItems[2].id).toBe("nav-finance")
     expect(mobileNavItems[2].href).toBe("/finance")
-    const apps = browseSections.find((s) => s.id === "apps")!
-    expect(apps.items.map((i) => i.id)).toContain("apps-luyra")
   })
 
   it("only uses registered routes, each inside its own workspace", () => {
@@ -465,8 +461,35 @@ describe("mobile bottom bar + More", () => {
     expect(mobileNavItems).toEqual(workspaceNavItems)
   })
 
-  it("leads the More sheet with Settings only", () => {
-    expect(moreNavItems.map((i) => i.label)).toEqual(["Settings"])
+  it("lists one row per workspace without a tab, then Settings, in the More sheet", () => {
+    expect(moreNavItems.map((i) => i.label)).toEqual([
+      "Memory",
+      "Growth",
+      "My Apps",
+      "Ask Hengo",
+      "Settings",
+    ])
+    expect(moreNavItems.map((i) => linkPath(i.href))).toEqual([
+      "/ask-hengo/memories",
+      "/growth",
+      "/apps",
+      "/chat",
+      "/settings",
+    ])
+  })
+
+  it("lights the More-sheet workspace row on that workspace's routes only", () => {
+    const row = (label: string) => moreNavItems.find((i) => i.label === label)!
+    const lit = (pathname: string, label: string, searchParams?: string) =>
+      isNavigationItemActive({ pathname, searchParams, item: row(label) })
+    expect(lit("/timeline", "Memory")).toBe(true)
+    expect(lit("/growth/habits", "Growth")).toBe(true)
+    expect(lit("/vault", "My Apps")).toBe(true)
+    expect(lit("/apps", "My Apps")).toBe(true)
+    // Finance has its own tab: the My Apps row stays dark there.
+    expect(lit("/finance", "My Apps")).toBe(false)
+    expect(lit("/finance/transactions", "My Apps")).toBe(false)
+    expect(lit("/chat", "Ask Hengo", "mode=memory")).toBe(true)
   })
 
   it("lights exactly one tab on tab-owned routes and More nowhere there", () => {
@@ -501,19 +524,16 @@ describe("mobile bottom bar + More", () => {
     expect(isMoreRoute("/chat", "mode=memory")).toBe(true)
   })
 
-  it("lists every shipped route in the More sheet's browse list", () => {
-    const browsed = new Set(browseSections.flatMap((s) => s.items.map((i) => i.id)))
+  it("gives every workspace a phone entry: a tab or a More-sheet row", () => {
+    const phoneEntries = [...mobileNavItems, ...moreNavItems]
     for (const section of navSections) {
-      for (const item of shippedItems(section.items)) {
-        expect(browsed.has(item.id), item.id).toBe(true)
-      }
+      if (shippedItems(section.items).length === 0) continue
+      const reached = phoneEntries.some(
+        (item) =>
+          item.match?.sectionId === section.id || linkPath(item.href) === linkPath(section.href),
+      )
+      expect(reached, section.id).toBe(true)
     }
-  })
-
-  it("keeps soon placeholders out of the browse list", () => {
-    const browsed = browseSections.flatMap((s) => s.items)
-    expect(browsed.some((i) => i.soon)).toBe(false)
-    expect(moreComingSoon.map((i) => i.label)).toEqual(["Deep Work", "Mood", "Rewards"])
   })
 
   it("shippedItems / comingSoonItems partition a list", () => {
@@ -538,12 +558,11 @@ describe("Ask Hengo routes", () => {
     expect(navSections.find((s) => s.id === "ai")?.label).toBe("Ask Hengo")
   })
 
-  it("has no sidebar, rail or More-leader entry for the assistant, but stays in the browse list", () => {
-    for (const item of [...workspaceNavItems, ...toolNavItems, ...moreNavItems]) {
+  it("has no sidebar or rail entry for the assistant, and one More-sheet row on phones", () => {
+    for (const item of [...workspaceNavItems, ...toolNavItems]) {
       expect(linkPath(item.href)).not.toBe("/chat")
     }
-    const ai = browseSections.find((s) => s.id === "ai")!
-    expect(ai.items.map((i) => i.id)).toContain("ai-chat")
+    expect(moreNavItems.filter((i) => linkPath(i.href) === "/chat")).toHaveLength(1)
   })
 
   it("resolves General chat, Search my workspace and the tools by title", () => {
@@ -708,7 +727,13 @@ describe("with Notes turned back on (NEXT_PUBLIC_FEATURE_NOTES=true)", () => {
       "Finance",
       "Notes",
     ])
-    expect(nav.moreNavItems.map((i) => i.label)).toEqual(["Learning", "Settings"])
+    expect(nav.moreNavItems.map((i) => i.label)).toEqual([
+      "Learning",
+      "Growth",
+      "My Apps",
+      "Ask Hengo",
+      "Settings",
+    ])
   })
 
   it("makes /notes routes findable and lit again", async () => {

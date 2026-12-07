@@ -150,53 +150,53 @@ html[data-theme-transition]::view-transition-new(root) {
 
 :root {
   --font-sans-stack:
-    var(--font-inter), "Pretendard Variable", var(--font-khmer), "Noto Sans KR",
+    var(--font-geist), "Pretendard Variable", var(--font-khmer), "Noto Sans KR",
     "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
   --font-mono-stack:
-    "SFMono-Regular", "Cascadia Code", "JetBrains Mono", Consolas, "Liberation Mono", Menlo,
-    ui-monospace, monospace;
-  /* H-Space palette (Figma "H-Space / Semantic colors") — cool neutrals with
-     one violet accent. `--accent` is
-     shadcn's hover/selected surface, not the brand color; the brand color is
-     `--primary`. */
-  --background: #f6f7fb;
-  --foreground: #1f2847;
+    var(--font-geist-mono), "SFMono-Regular", "Cascadia Code", "JetBrains Mono", Consolas,
+    "Liberation Mono", Menlo, ui-monospace, monospace;
+  /* H-Space palette (2026-12 "calm" pass): neutral greys, hairline borders
+     and one blue accent, used only for the primary action, links, focus and
+     the current-page marker. `--accent` is shadcn's hover/selected surface,
+     not the brand color; the brand color is `--primary`. */
+  --background: #f6f8fa;
+  --foreground: #1f2328;
   --card: #ffffff;
-  --card-foreground: #1f2847;
+  --card-foreground: #1f2328;
   --popover: #ffffff;
-  --popover-foreground: #1f2847;
+  --popover-foreground: #1f2328;
   /* Legacy brand tokens, still read by a few marketing surfaces. */
   --primary-navy: rgb(15 34 72);
   --primary-accent: rgb(2 111 215);
   --primary-action-foreground: rgb(255 255 255);
-  --primary: #6757f5;
+  --primary: #0969da;
   --primary-foreground: #ffffff;
-  /* Deep indigo for brand panels (auth, Overview banner); same in both themes. */
-  --brand-surface: #26245a;
-  /* Brand gradient, from the app icon (blue bar → violet → light violet).
-     Marketing surfaces only — the landing page, the share image — never
-     inside the app, where `primary` is the one accent. Every stop is ≥4:1 on
-     the page background, so gradient display text stays readable. */
-  --brand-from: #3b6ef5;
-  --brand-via: #6757f5;
-  --brand-to: #9b4dff;
-  --secondary: #f1f3f9;
-  --secondary-foreground: #1f2847;
-  --muted: #f1f3f9;
-  --muted-foreground: #66708c;
-  --accent: #f1f3f9;
-  --accent-foreground: #1f2847;
-  --destructive: oklch(0.577 0.245 27.325);
+  /* Deep slate for brand panels (auth, Overview banner); same in both themes. */
+  --brand-surface: #1c2128;
+  /* Brand gradient, a narrow blue ramp. Marketing surfaces only — the
+     landing page, the share image — never inside the app, where `primary`
+     is the one accent. Every stop is ≥4:1 on the page background, so
+     gradient display text stays readable. */
+  --brand-from: #0550ae;
+  --brand-via: #0969da;
+  --brand-to: #1f6feb;
+  --secondary: #eef1f4;
+  --secondary-foreground: #1f2328;
+  --muted: #eef1f4;
+  --muted-foreground: #59636e;
+  --accent: #eef1f4;
+  --accent-foreground: #1f2328;
+  --destructive: #cf222e;
   /* Text on a solid destructive fill (delete-confirm buttons). It was used
      by several dialogs but never defined, so tailwind-merge dropped the
      button's white text for a class that set nothing. White on red-600 is
      ≈4.8:1. */
   --destructive-foreground: #ffffff;
-  --success: oklch(0.62 0.14 160);
-  --success-foreground: oklch(0.985 0 0);
-  --border: #e8ebf3;
-  --input: #e8ebf3;
-  --ring: #6757f5;
+  --success: #1a7f37;
+  --success-foreground: #ffffff;
+  --border: #e3e8ed;
+  --input: #d0d7de;
+  --ring: #0969da;
   --chart-1: oklch(0.74 0.16 177);
   --chart-2: oklch(0.7 0.14 238);
   --chart-3: oklch(0.78 0.13 85);
@@ -208,57 +208,58 @@ html[data-theme-transition]::view-transition-new(root) {
   --grade-hard: #b45309;
   --grade-good: #047857;
   --grade-easy: #0369a1;
-  --radius: 0.875rem;
+  --radius: 0.625rem;
   --sidebar: #ffffff;
-  --sidebar-foreground: #1f2847;
+  --sidebar-foreground: #1f2328;
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eeecff;
-  --sidebar-accent-foreground: #5b4be0;
-  --sidebar-border: #e8ebf3;
-  --sidebar-ring: #6757f5;
+  /* Current-page row: a neutral fill, the blue bar marks it. */
+  --sidebar-accent: #eef1f4;
+  --sidebar-accent-foreground: #1f2328;
+  --sidebar-border: #e3e8ed;
+  --sidebar-ring: #0969da;
 }
 
 .dark {
-  --background: #0b1120;
-  --foreground: #f1f5f9;
-  --card: #111827;
-  --card-foreground: #f1f5f9;
-  --popover: #111827;
-  --popover-foreground: #f1f5f9;
-  --primary: #8b7ff8;
-  --primary-foreground: #0f172a;
-  --secondary: #1e293b;
-  --secondary-foreground: #f1f5f9;
-  --muted: #1e293b;
-  --muted-foreground: #94a3b8;
-  --accent: #1e293b;
-  --accent-foreground: #f1f5f9;
-  --destructive: oklch(0.704 0.191 22.216);
+  --background: #16181d;
+  --foreground: #e6e8eb;
+  --card: #1c1f25;
+  --card-foreground: #e6e8eb;
+  --popover: #23272e;
+  --popover-foreground: #e6e8eb;
+  --primary: #4c8dff;
+  --primary-foreground: #0b1220;
+  --secondary: #23272e;
+  --secondary-foreground: #e6e8eb;
+  --muted: #23272e;
+  --muted-foreground: #9aa3b1;
+  --accent: #23272e;
+  --accent-foreground: #e6e8eb;
+  --destructive: #f85149;
   /* Dark ink, like --primary-foreground here: white on this lighter red is
-     only ≈2.8:1. */
-  --destructive-foreground: #0f172a;
-  --success: oklch(0.72 0.15 162);
-  --success-foreground: oklch(0.18 0.02 250);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: #8b7ff8;
+     under 3:1. */
+  --destructive-foreground: #0b1220;
+  --success: #3fb950;
+  --success-foreground: #0b1220;
+  --border: #2c313a;
+  --input: #353b45;
+  --ring: #4c8dff;
   --chart-1: oklch(0.74 0.16 177);
   --chart-2: oklch(0.72 0.14 238);
   --chart-3: oklch(0.78 0.13 85);
   --chart-4: oklch(0.69 0.16 26);
   --chart-5: oklch(0.63 0.17 320);
-  --sidebar: #0d1424;
-  --sidebar-foreground: #f1f5f9;
+  --sidebar: #16181d;
+  --sidebar-foreground: #e6e8eb;
   --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: #0f172a;
-  --brand-from: #6aa8ff;
-  --brand-via: #8b7ff8;
-  --brand-to: #c39bff;
-  --sidebar-accent: rgb(139 127 248 / 16%);
-  --sidebar-accent-foreground: #c4bdff;
-  --sidebar-border: oklch(1 0 0 / 9%);
-  --sidebar-ring: #8b7ff8;
+  --sidebar-primary-foreground: #0b1220;
+  --brand-from: #4c8dff;
+  --brand-via: #6ea4ff;
+  --brand-to: #8fb8ff;
+  --sidebar-accent: #23272e;
+  --sidebar-accent-foreground: #e6e8eb;
+  --sidebar-border: #2c313a;
+  --sidebar-ring: #4c8dff;
 }
 
 @layer base {
@@ -444,8 +445,10 @@ html[data-theme-transition]::view-transition-new(root) {
     @apply rounded-lg bg-muted/60;
   }
 
+  /* A small label above a heading. Muted and in sentence case, so the
+     heading and the one blue action stay the loudest things on the page. */
   .app-kicker {
-    @apply text-xs font-semibold uppercase tracking-[0.08em] text-primary;
+    @apply text-xs font-medium text-muted-foreground;
   }
 
   .app-muted-copy {

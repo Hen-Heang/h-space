@@ -46,9 +46,7 @@ function PhraseBlock({
 }) {
   return (
     <div className={accent ? "rounded-xl border border-primary/20 bg-primary/5 p-4" : ""}>
-      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-        {title}
-      </p>
+      <p className="text-xs font-medium text-muted-foreground">{title}</p>
       <p className="mt-2 text-xl font-semibold leading-relaxed" lang="ko">
         {korean}
       </p>
@@ -103,9 +101,7 @@ export function CoachFeedback({
           />
 
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-              What was understood
-            </p>
+            <p className="text-xs font-medium text-muted-foreground">What was understood</p>
             <p className="mt-2 leading-7">{feedback.understoodMeaning}</p>
           </div>
 
@@ -127,9 +123,7 @@ export function CoachFeedback({
           />
 
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-              Short explanation
-            </p>
+            <p className="text-xs font-medium text-muted-foreground">Short explanation</p>
             <p className="mt-2 leading-7">{feedback.feedback.summary}</p>
             {!feedback.feedback.grammar.isCorrect && (
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -141,9 +135,7 @@ export function CoachFeedback({
           <div className="rounded-xl border border-border/70 p-4">
             <div className="mb-3 flex items-center gap-2">
               <Volume2 className="size-4 text-primary" aria-hidden="true" />
-              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-                Listen to the correction
-              </p>
+              <p className="text-xs font-medium text-muted-foreground">Listen to the correction</p>
             </div>
             <CoachAudioPlayer
               text={feedback.correctedSentence.korean}

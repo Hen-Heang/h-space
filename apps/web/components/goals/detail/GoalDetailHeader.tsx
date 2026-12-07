@@ -155,9 +155,9 @@ export function GoalDetailHeader({
                 onSelect={onToggleComplete}
               >
                 {isCompleted ? (
-                  <RotateCcw className="mr-2.5 h-4 w-4 text-blue-500" />
+                  <RotateCcw className="mr-2.5 h-4 w-4 text-muted-foreground" />
                 ) : (
-                  <CheckCircle2 className="mr-2.5 h-4 w-4 text-emerald-500" />
+                  <CheckCircle2 className="mr-2.5 h-4 w-4 text-muted-foreground" />
                 )}
                 {isCompleted ? "Reopen goal" : "Mark complete"}
               </DropdownMenuItem>
@@ -224,7 +224,7 @@ export function GoalDetailHeader({
           onClick={onAskAi}
           className="h-10 min-h-11 gap-1.5 rounded-xl px-3.5 text-xs font-semibold sm:min-h-0"
         >
-          <Sparkles className="h-4 w-4 text-violet-500" /> Ask AI
+          <Sparkles className="h-4 w-4 text-muted-foreground" /> Ask AI
         </Button>
         {isMutatingStatus && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
       </div>

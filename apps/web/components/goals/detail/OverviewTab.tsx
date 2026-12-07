@@ -88,9 +88,7 @@ export function OverviewTab({
       <Card className="rounded-xl border-border p-4 sm:p-5">
         <div className="flex items-center gap-2">
           <Play size={14} className="text-primary" />
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Next best action
-          </h2>
+          <h2 className="text-xs font-medium text-muted-foreground">Next best action</h2>
         </div>
 
         {nextAction ? (
@@ -160,9 +158,7 @@ export function OverviewTab({
       {/* ── This week ────────────────────────────────────────────────────── */}
       <Card className="rounded-xl border-border p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            This week
-          </h2>
+          <h2 className="text-xs font-medium text-muted-foreground">This week</h2>
           <span
             className={cn(
               "rounded-full px-2 py-0.5 text-xs font-medium",
@@ -210,9 +206,7 @@ export function OverviewTab({
 
       {/* ── Key results summary ──────────────────────────────────────────── */}
       <Card className="rounded-xl border-border p-4 sm:p-5">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Key results
-        </h2>
+        <h2 className="text-xs font-medium text-muted-foreground">Key results</h2>
         {topKeyResults.length === 0 ? (
           <p className="mt-3 text-sm font-medium text-muted-foreground">
             No key results yet — the progress bar above is task activity, not outcome. Add one in
@@ -253,9 +247,7 @@ export function OverviewTab({
       <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
         <Card className="rounded-xl border-border p-0">
           <CollapsibleTrigger className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left transition-colors hover:bg-accent/50 sm:px-5">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Goal details
-            </span>
+            <span className="text-xs font-medium text-muted-foreground">Goal details</span>
             <ChevronDown
               className={cn(
                 "h-4 w-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none",
@@ -299,9 +291,7 @@ export function OverviewTab({
 
       {/* ── Recent progress ──────────────────────────────────────────────── */}
       <Card className="rounded-xl border-border p-4 sm:p-5">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Recent progress
-        </h2>
+        <h2 className="text-xs font-medium text-muted-foreground">Recent progress</h2>
         {recentCompleted.length === 0 ? (
           <p className="mt-3 text-sm font-medium text-muted-foreground">
             Nothing completed yet. Finish the next best action above to start the trail.
@@ -338,7 +328,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 function Detail({ label, value }: { label: string; value?: string | null }) {
   return (
     <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
       <dd
         className={cn(
           "mt-0.5 text-sm leading-relaxed",

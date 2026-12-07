@@ -43,7 +43,7 @@ export function StudyPack({
   const modelQuestions = prep.sampleQuestions.filter((question) => question.answerKo)
 
   return (
-    <Card className="rounded-[1.8rem] border-border bg-card shadow-xl dark:bg-slate-900/40 sm:rounded-[2.2rem]">
+    <Card className="rounded-xl border-border bg-card shadow-sm">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -215,7 +215,7 @@ export function StudyPack({
 
                   <Button
                     asChild
-                    className="h-11 w-full rounded-xl bg-violet-600 font-bold text-white hover:bg-violet-700 sm:w-auto"
+                    className="h-11 w-full rounded-xl bg-primary font-bold text-white hover:bg-primary/90 sm:w-auto"
                   >
                     <Link href="/interview/listening">
                       <Headphones size={17} className="mr-2" /> Open listening practice
@@ -255,7 +255,7 @@ export function StudyPack({
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                            <p className="text-xs font-medium text-muted-foreground">
                               {source.publisher}
                             </p>
                             <p className="mt-1 text-sm font-bold leading-snug text-foreground">
@@ -298,7 +298,7 @@ function PracticeIntro({
         "rounded-2xl border p-4",
         tone === "amber" && "border-amber-500/20 bg-amber-500/5",
         tone === "blue" && "border-blue-500/20 bg-blue-500/5",
-        tone === "violet" && "border-violet-500/20 bg-violet-500/5",
+        tone === "violet" && "border-border bg-muted/40",
       )}
     >
       <p className="font-bold text-foreground">{title}</p>
@@ -416,7 +416,7 @@ function SpeakingAnswerCard({ question, number }: { question: PracticeQuestion; 
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                   {question.answerEn}
                 </p>
-                <p className="mt-2 text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                <p className="mt-2 text-xs font-medium text-blue-600 dark:text-blue-400">
                   Shadow once, then replace the details with your real answer.
                 </p>
               </div>
@@ -443,35 +443,33 @@ function ListeningQuestionCard({
   const [revealed, setRevealed] = useState(false)
 
   return (
-    <div className="rounded-2xl border border-violet-500/15 bg-violet-500/5 p-4">
+    <div className="rounded-2xl border border-border bg-muted/40 p-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-600 dark:text-violet-400">
-            Question {number} · Audio only
-          </p>
+          <p className="text-xs font-medium text-primary">Question {number} · Audio only</p>
           <p className="mt-1 text-xs font-medium text-muted-foreground">
             Listen once and answer before revealing.
           </p>
         </div>
         <SpeakButton
           text={question.ko}
-          className="h-10 w-10 shrink-0 bg-violet-500/10 text-violet-600 hover:bg-violet-500/20"
+          className="h-10 w-10 shrink-0 bg-muted text-muted-foreground hover:bg-accent"
           title="Play the hidden question"
         />
       </div>
 
       {revealed ? (
-        <div className="mt-4 border-t border-violet-500/15 pt-3">
+        <div className="mt-4 border-t border-border pt-3">
           <p className="font-bold leading-relaxed text-foreground">{question.ko}</p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{question.en}</p>
           {question.keywords && (
-            <p className="mt-2 text-xs font-bold text-violet-600 dark:text-violet-400">
+            <p className="mt-2 text-xs font-bold text-primary">
               Listen for: {question.keywords.join(" · ")}
             </p>
           )}
         </div>
       ) : (
-        <div className="mt-4 rounded-xl border border-dashed border-violet-500/20 py-5 text-center text-xs font-bold text-muted-foreground">
+        <div className="mt-4 rounded-xl border border-dashed border-border py-5 text-center text-xs font-bold text-muted-foreground">
           Transcript hidden
         </div>
       )}
@@ -479,7 +477,7 @@ function ListeningQuestionCard({
       <button
         type="button"
         onClick={() => setRevealed((value) => !value)}
-        className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-violet-600 hover:underline dark:text-violet-400"
+        className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
       >
         <Eye size={13} /> {revealed ? "Hide transcript" : "Reveal transcript"}
       </button>
@@ -509,9 +507,7 @@ function SectionLabel({
       >
         {icon}
       </span>
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
-        {children}
-      </p>
+      <p className="text-xs font-medium text-muted-foreground">{children}</p>
     </div>
   )
 }

@@ -67,7 +67,7 @@ function KoreanCoachDashboard() {
     return (
       <div className="mx-auto max-w-2xl space-y-5" aria-label="Loading Korean Coach">
         <Skeleton className="h-8 w-40 rounded-lg" />
-        <Skeleton className="h-72 w-full rounded-3xl" />
+        <Skeleton className="h-72 w-full rounded-xl" />
         <Skeleton className="h-11 w-64 rounded-full" />
       </div>
     )
@@ -107,10 +107,8 @@ function KoreanCoachDashboard() {
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
-      <div className="relative overflow-hidden rounded-3xl border border-rose-500/20 bg-gradient-to-br from-rose-500/[0.07] via-card to-card p-6 shadow-sm dark:from-rose-500/[0.1] dark:via-slate-900/60 dark:to-slate-900/60 sm:p-8">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-rose-600 dark:text-rose-400">
-          Recommended for you
-        </p>
+      <div className="app-surface p-6 sm:p-8">
+        <p className="text-xs font-medium text-muted-foreground">Recommended for you</p>
         <p lang="ko" className="mt-3 text-2xl font-bold leading-snug text-foreground">
           {scenario.koreanTitle}
         </p>
@@ -133,7 +131,7 @@ function KoreanCoachDashboard() {
 
         <Link
           href={`/korean-coach/practice/${scenario.id}`}
-          className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-rose-600 text-sm font-bold text-white shadow-sm shadow-rose-600/20 transition-colors hover:bg-rose-500 active:scale-[0.985] dark:bg-rose-500 dark:hover:bg-rose-400"
+          className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
         >
           <Mic size={16} />
           Start speaking
@@ -185,14 +183,14 @@ function CompactLink({
   return (
     <Link
       href={href}
-      className="flex items-center gap-2 rounded-full border border-border/70 bg-card/70 px-3.5 py-2 text-xs font-semibold text-foreground shadow-sm outline-none transition-colors hover:border-rose-500/35 focus-visible:ring-2 focus-visible:ring-ring/70 dark:bg-slate-900/40"
+      className="flex items-center gap-2 rounded-full border border-border/70 bg-card/70 px-3.5 py-2 text-xs font-semibold text-foreground shadow-sm outline-none transition-colors hover:border-foreground/20 focus-visible:ring-2 focus-visible:ring-ring/70"
     >
-      <span className="flex size-6 items-center justify-center rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400">
+      <span className="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <Icon size={13} />
       </span>
       {label}
       {badge != null && (
-        <span className="rounded-full bg-rose-500/15 px-1.5 py-0.5 text-xs font-bold text-rose-700 dark:text-rose-400">
+        <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-semibold text-foreground">
           {badge}
         </span>
       )}
