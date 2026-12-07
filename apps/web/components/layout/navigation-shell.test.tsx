@@ -99,22 +99,22 @@ describe("MobileBottomNav", () => {
     render(<MobileBottomNav pathname={pathname} searchParams={searchParams} />)
   }
 
-  // Notes is retired by default (NEXT_PUBLIC_FEATURE_NOTES unset): the third
-  // tab is Learn again. lib/navigation.test.ts covers the flag-on bar.
-  it("renders Home · Plan · Learn · Finance plus a More trigger", () => {
+  // Notes is retired by default (NEXT_PUBLIC_FEATURE_NOTES unset): the last
+  // tab is Learn. lib/navigation.test.ts covers the flag-on bar.
+  it("renders Home · Plan · Finance · Learn plus a More trigger", () => {
     setup("/home")
     const nav = screen.getByRole("navigation", { name: "Primary" })
     expect(within(nav).getAllByRole("listitem")).toHaveLength(5)
-    for (const label of ["Home", "Plan", "Learn", "Finance", "More"]) {
+    for (const label of ["Home", "Plan", "Finance", "Learn", "More"]) {
       expect(within(nav).getByText(label)).toBeTruthy()
     }
     expect(within(nav).getByRole("button", { name: "More" })).toBeTruthy()
   })
 
-  it("uses the workspace route mapping, in order", () => {
+  it("uses the workspace route mapping, in the sidebar's order", () => {
     setup("/home")
     const hrefs = screen.getAllByRole("link").map((el) => el.getAttribute("href"))
-    expect(hrefs).toEqual(["/home", "/goals", "/learn", "/finance"])
+    expect(hrefs).toEqual(["/home", "/goals/tasks", "/finance", "/vocab"])
   })
 
   it("marks the current destination with aria-current", () => {
@@ -201,19 +201,15 @@ describe("MoreSheet", () => {
     expect(within(dialog).getByRole("button", { name: "Toggle theme" })).toBeTruthy()
   })
 
-  it("leads with Memory, Growth and Settings", () => {
+  it("leads with Settings only", () => {
     setup(true)
     const lead = screen.getByRole("navigation", { name: "More destinations" })
     expect(
       within(lead)
         .getAllByRole("link")
         .map((el) => el.getAttribute("href")),
-    ).toEqual(moreNavItems.map((item) => item.href))
-    expect(
-      within(lead)
-        .getByRole("link", { name: /^Memory/ })
-        .getAttribute("href"),
-    ).toBe("/ask-hengo/memories")
+    ).toEqual(["/settings"])
+    expect(moreNavItems.map((item) => item.href)).toEqual(["/settings"])
     expect(
       within(lead)
         .getByRole("link", { name: /^Settings/ })
@@ -228,8 +224,13 @@ describe("MoreSheet", () => {
       const group = within(dialog).getByRole("navigation", { name: section.label })
       expect(within(group).getAllByRole("link")).toHaveLength(section.items.length)
     }
+    // Areas without a primary entry keep a door here on phones.
     for (const [label, href] of [
       ["Recovery", "/growth/recovery"],
+      ["Reflections", "/growth/journal"],
+      ["Habits", "/growth/habits"],
+      ["Memories", "/ask-hengo/memories"],
+      ["General chat", "/chat"],
       ["Search my workspace", "/chat?mode=memory"],
       ["Calendar", "/goals/calendar"],
       ["Exam Prep", "/interview"],
@@ -282,12 +283,13 @@ describe("MobileHeader", () => {
     expect(screen.queryByRole("button", { name: "Toggle theme" })).toBeNull()
   })
 
-  it("shows a labelled Ask Hengo link to General chat on root and detail pages", () => {
+  it("has no Ask Hengo link on root or detail pages", () => {
     for (const pathname of ["/home", "/goals/abc-123"]) {
       render(<MobileHeader pathname={pathname} searchParams={undefined} onOpenSearch={vi.fn()} />)
-      const link = screen.getByRole("link", { name: "Ask Hengo" })
-      expect(link.textContent).toContain("Ask Hengo")
-      expect(link.getAttribute("href")).toBe("/chat")
+      expect(screen.queryByRole("link", { name: "Ask Hengo" })).toBeNull()
+      expect(screen.queryAllByRole("link").some((el) => el.getAttribute("href") === "/chat")).toBe(
+        false,
+      )
       cleanup()
     }
   })
@@ -399,8 +401,11 @@ describe("DesktopSidebar", () => {
   it("lights the owning workspace for a child route", () => {
     setup("/practice", false)
     expect(screen.getByRole("link", { name: "Learning" }).getAttribute("aria-current")).toBe("page")
-    for (const label of ["Overview", "Planner", "Memory"]) {
+    for (const label of ["Overview", "Planner", "Finance"]) {
       expect(screen.getByRole("link", { name: label }).getAttribute("aria-current")).toBeNull()
+    }
+    for (const label of ["Memory", "Growth"]) {
+      expect(screen.queryByRole("link", { name: label })).toBeNull()
     }
   })
 
@@ -458,11 +463,12 @@ describe("DesktopHeader", () => {
     expect(screen.queryByRole("button", { name: "Account menu" })).toBeNull()
   })
 
-  it("shows one labelled Ask Hengo link that opens General chat", () => {
+  it("has no Ask Hengo link — /chat stays reachable from the Quick Switcher", () => {
     renderWithTooltips(<DesktopHeader pathname="/finance" searchParams={undefined} />)
-    const links = screen.getAllByRole("link", { name: "Ask Hengo" })
-    expect(links).toHaveLength(1)
-    expect(links[0].getAttribute("href")).toBe("/chat")
+    expect(screen.queryByRole("link", { name: "Ask Hengo" })).toBeNull()
+    expect(screen.queryAllByRole("link").some((el) => el.getAttribute("href") === "/chat")).toBe(
+      false,
+    )
     expect(screen.queryByRole("button", { name: /AI Assistant/ })).toBeNull()
   })
 })
@@ -494,7 +500,7 @@ describe("WorkspaceTabs", () => {
       within(nav)
         .getAllByRole("link")
         .map((el) => el.textContent),
-    ).toEqual(["Tasks", "Goals", "Calendar", "Overview", "Inbox"])
+    ).toEqual(["Tasks", "Goals", "Inbox"])
     const current = within(nav)
       .getAllByRole("link")
       .filter((el) => el.getAttribute("aria-current") === "page")
@@ -514,13 +520,14 @@ describe("WorkspaceTabs", () => {
 
 describe("getHeaderTrail", () => {
   it("shows Workspace / Page, linking the workspace only when it's another page", () => {
+    // Planner's landing page is Tasks, so the crumb links there from Goals.
     expect(getHeaderTrail("/goals/tasks")).toEqual({
       title: "Tasks",
-      crumbs: [{ label: "Planner", href: "/goals" }],
+      crumbs: [{ label: "Planner", href: undefined }],
     })
     expect(getHeaderTrail("/goals")).toEqual({
       title: "Goals",
-      crumbs: [{ label: "Planner", href: undefined }],
+      crumbs: [{ label: "Planner", href: "/goals/tasks" }],
     })
   })
 

@@ -3,7 +3,6 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import type { DailyMission } from "@/lib/api"
 import type { Habit } from "@/lib/types"
 
 // Synthetic habits only. `streaks` maps habit id → current streak.
@@ -24,7 +23,6 @@ vi.mock("@/hooks/useHabits", () => ({
 }))
 
 import { CompactSummary } from "./home-primitives"
-import { LearningWidget } from "./LearningWidget"
 import { TodayHabitCheckins } from "./TodayHabitCheckins"
 
 afterEach(() => {
@@ -32,19 +30,6 @@ afterEach(() => {
   habitState.habits = []
   habitState.streaks = {}
 })
-
-function mission(statuses: Array<"completed" | "pending">): DailyMission {
-  return {
-    id: "m1",
-    dateKey: "2026-11-09",
-    title: "Practice",
-    reason: "",
-    estimatedMinutes: 10,
-    focusSkillCodes: [],
-    createdAt: "2026-11-09T00:00:00Z",
-    items: statuses.map((status, i) => ({ id: `i${i}`, status }) as DailyMission["items"][number]),
-  }
-}
 
 const habit = (id: string, label: string): Habit => ({
   id,
@@ -88,29 +73,6 @@ describe("CompactSummary", () => {
     const heading = screen.getByRole("heading", { level: 2, name: "Goals" })
     expect(heading.className).not.toContain("text-muted-foreground")
     expect(screen.queryByRole("heading", { level: 3 })).toBeNull()
-  })
-})
-
-describe("LearningWidget", () => {
-  const props = { loading: false, error: false, streakDays: 0 }
-
-  it("offers practice, in the accent colour, while some is left", () => {
-    render(<LearningWidget {...props} mission={mission(["completed", "pending"])} />)
-    const link = screen.getByRole("link", { name: "Start practice" })
-    expect(link.getAttribute("href")).toBe("/practice")
-    expect(link.className).toContain("text-primary")
-  })
-
-  it.each([
-    ["all practice is done", { mission: mission(["completed"]) }],
-    ["nothing is planned", { mission: mission([]) }],
-    ["it failed to load", { mission: null, error: true }],
-  ])("calls the /learn link 'Open Learning' when %s", (_label, overrides) => {
-    render(<LearningWidget {...props} {...overrides} />)
-    const link = screen.getByRole("link", { name: "Open Learning" })
-    expect(link.getAttribute("href")).toBe("/learn")
-    expect(link.className).toContain("text-muted-foreground")
-    expect(screen.queryByRole("link", { name: "Go to Learning" })).toBeNull()
   })
 })
 

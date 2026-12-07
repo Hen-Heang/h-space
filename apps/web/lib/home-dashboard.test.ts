@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest"
 
 import type { Goal } from "@/lib/goals"
 import {
+  FLASHCARD_REVIEW_HREF,
+  flashcardReviewLabel,
   goalTaskProgress,
-  HOME_SECTION_HREFS,
-  mergeHomeShortcuts,
-  resolveRecentDestinations,
   selectActiveGoals,
 } from "@/lib/home-dashboard"
 
@@ -75,49 +74,19 @@ describe("goalTaskProgress", () => {
   })
 })
 
-describe("resolveRecentDestinations", () => {
-  const items = new Map(["a", "b", "c", "d"].map((id) => [id, { id }]))
-
-  it("skips unknown, duplicate, and excluded ids", () => {
-    const result = resolveRecentDestinations(["today", "a", "gone", "a", "b"], items, {
-      excludeIds: ["today"],
-    })
-    expect(result.map((i) => i.id)).toEqual(["a", "b"])
+describe("flashcardReviewLabel", () => {
+  it("shows the due count only when it is known and positive", () => {
+    expect(flashcardReviewLabel(12, true)).toBe("Review flashcards · 12 due")
   })
 
-  it("respects the limit", () => {
-    expect(resolveRecentDestinations(["a", "b", "c", "d"], items, { limit: 2 })).toHaveLength(2)
-  })
-})
-
-describe("mergeHomeShortcuts", () => {
-  const s = (href: string) => ({ href })
-
-  it("keeps recents first, then apps, each destination once", () => {
-    const result = mergeHomeShortcuts([
-      [s("/finance"), s("/vault")],
-      [s("/vault"), s("/apps")],
-    ])
-    expect(result.map((i) => i.href)).toEqual(["/finance", "/vault", "/apps"])
+  it("hides a zero, unknown (loading or failed), or invalid count", () => {
+    expect(flashcardReviewLabel(0, true)).toBe("Review flashcards")
+    expect(flashcardReviewLabel(0, false)).toBe("Review flashcards")
+    expect(flashcardReviewLabel(5, false)).toBe("Review flashcards")
+    expect(flashcardReviewLabel(Number.NaN, true)).toBe("Review flashcards")
   })
 
-  it("drops links Home already shows, ignoring query strings and trailing slashes", () => {
-    const result = mergeHomeShortcuts([[s("/goals/"), s("/learn?tab=library"), s("/vault")]], {
-      excludeHrefs: HOME_SECTION_HREFS,
-    })
-    expect(result.map((i) => i.href)).toEqual(["/vault"])
-  })
-
-  it("stops at the limit", () => {
-    const result = mergeHomeShortcuts(
-      [
-        [s("/a"), s("/b"), s("/c")],
-        [s("/d"), s("/e")],
-      ],
-      {
-        limit: 4,
-      },
-    )
-    expect(result.map((i) => i.href)).toEqual(["/a", "/b", "/c", "/d"])
+  it("links into the next due batch on Vocabulary", () => {
+    expect(FLASHCARD_REVIEW_HREF).toBe("/vocab?review=session")
   })
 })

@@ -172,7 +172,9 @@ export function QuickCaptureDialog() {
         <form onSubmit={handleSubmit} className="flex max-h-[calc(100dvh-2rem)] flex-col">
           <DialogHeader className="border-b border-border px-5 pb-4 pt-5">
             <DialogTitle>Quick capture</DialogTitle>
-            <DialogDescription>Write it now. Organize it only when you need to.</DialogDescription>
+            <DialogDescription>
+              Saved to your Inbox without a date. Turn it into a task when you&apos;re ready.
+            </DialogDescription>
           </DialogHeader>
 
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4">

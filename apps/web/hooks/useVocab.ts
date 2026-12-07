@@ -79,12 +79,14 @@ export const vocabDueCountQueryKey = (userId?: string | null) =>
  */
 export function useVocabDueCount() {
   const userId = getUserId()
-  const { data, isPending } = useQuery({
+  const { data, isPending, isSuccess } = useQuery({
     queryKey: vocabDueCountQueryKey(userId),
     queryFn: vocabApi.getDueCount,
     enabled: userId != null,
   })
-  return { dueCount: data ?? 0, loading: isPending }
+  // `known` is false while loading and after an error, when `dueCount` is a
+  // placeholder 0 — callers that show a number should check it first.
+  return { dueCount: data ?? 0, loading: isPending, known: isSuccess }
 }
 
 export function useVocab() {
