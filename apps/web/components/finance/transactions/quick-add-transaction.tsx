@@ -24,7 +24,7 @@ import type { CreateTransactionInput } from "@/lib/validation/finance"
  * Placement:
  * - Phones (AppShell's "mobile" mode, < 768px = Tailwind `md`): a round button
  *   in the bottom-right corner, 0.75rem above the bottom nav. The shell has no
- *   floating AI launcher (Ask Hengo is in the top bar), so nothing is stacked
+ *   floating AI launcher, so nothing is stacked
  *   under it. --shell-bottom-nav-h (set by AppShell, 0 when the nav is hidden)
  *   keeps it above the tab bar; the max() keeps it off the home indicator when
  *   the nav is hidden.

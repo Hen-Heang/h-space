@@ -52,6 +52,11 @@ const CALENDAR_VIEW_STORAGE_KEY = "hengo:calendar-view"
 
 function getInitialCalendarView(): CalendarView {
   if (typeof window === "undefined") return "week"
+  // A link can ask for a view (Tasks' "Upcoming tasks" opens month so later
+  // days are visible on a phone too). It applies to this visit only and isn't
+  // saved; "week" still falls back to "day" on phones via effectiveView.
+  const requested = new URLSearchParams(window.location.search).get("view")
+  if (requested === "day" || requested === "week" || requested === "month") return requested
   let stored: string | null = null
   try {
     stored = window.localStorage.getItem(CALENDAR_VIEW_STORAGE_KEY)
@@ -543,7 +548,7 @@ export function Calendar({
           {viewBody}
           {/* The page's floating button owns the bottom-right corner, just
               above the bottom nav — the same spot as Finance's quick-add. The
-              shell has no floating AI launcher (Ask Hengo is in the top bar). */}
+              shell has no floating AI launcher. */}
           <button
             type="button"
             onClick={openAddDialog}

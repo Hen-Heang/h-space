@@ -276,33 +276,37 @@ describe("section (workspace) selection", () => {
 })
 
 describe("global sidebar: workspaces and tools", () => {
-  it("lists the six sidebar destinations in order, with Finance instead of My Apps", () => {
+  it("lists the four everyday destinations in order: Home, Planner, Finance, Learning", () => {
     expect(workspaceNavItems.map((i) => i.label)).toEqual([
       "Overview",
-      "Finance",
       "Planner",
+      "Finance",
       "Learning",
-      "Memory",
-      "Growth",
     ])
+    // Planner lands on Tasks and Learning on Vocabulary (flashcards first).
     expect(workspaceNavItems.map((i) => i.href)).toEqual([
       "/home",
+      "/goals/tasks",
       "/finance",
-      "/goals",
-      "/learn",
-      "/ask-hengo/memories",
-      "/growth",
+      "/vocab",
     ])
   })
 
-  it("lists only Settings as a tool — Ask Hengo lives in the top bar", () => {
+  it("has no primary entry for Memory, Growth, My Apps or Ask Hengo", () => {
+    const hrefs = [...workspaceNavItems, ...toolNavItems].map((i) => i.href)
+    for (const route of ["/ask-hengo/memories", "/growth", "/apps", "/vault", "/chat"]) {
+      expect(hrefs).not.toContain(route)
+    }
+  })
+
+  it("lists only Settings as a tool — the assistant has no primary entry", () => {
     expect(toolNavItems.map((i) => i.label)).toEqual(["Settings"])
     expect(toolNavItems.map((i) => i.href)).toEqual(["/settings"])
   })
 
-  it("never puts a workspace's child page in the global sidebar", () => {
+  it("never puts a secondary Planner or Learning page in the global sidebar", () => {
     const hrefs = [...workspaceNavItems, ...toolNavItems].map((i) => i.href)
-    for (const child of ["/goals/tasks", "/goals/calendar", "/vocab", "/timeline", "/vault"]) {
+    for (const child of ["/goals/calendar", "/goals/overview", "/learn", "/timeline"]) {
       expect(hrefs).not.toContain(child)
     }
   })
@@ -321,16 +325,14 @@ describe("global sidebar: workspaces and tools", () => {
       ["/goals/abc-123", "nav-plan"],
       ["/inbox", "nav-plan"],
       ["/roadmap", "nav-plan"],
+      ["/goals/tasks", "nav-plan"],
+      ["/goals/overview", "nav-plan"],
       ["/vocab", "nav-learn"],
+      ["/learn", "nav-learn"],
       ["/history", "nav-learn"],
       ["/phrasebook", "nav-learn", "mode=reading"],
-      ["/ask-hengo/memories", "nav-memory"],
-      ["/timeline", "nav-memory"],
       ["/finance", "nav-finance"],
       ["/finance/review", "nav-finance"],
-      ["/growth", "nav-grow"],
-      ["/growth/recovery/log", "nav-grow"],
-      ["/statistics", "nav-grow"],
       ["/settings/reminders", "settings"],
     ]
     const entries = [...workspaceNavItems, ...toolNavItems]
@@ -345,6 +347,14 @@ describe("global sidebar: workspaces and tools", () => {
     }
   })
 
+  it("lights no primary entry on routes outside the everyday workspaces", () => {
+    const entries = [...workspaceNavItems, ...toolNavItems]
+    for (const pathname of ["/ask-hengo/memories", "/timeline", "/growth", "/vault", "/chat"]) {
+      const lit = entries.filter((item) => isNavigationItemActive({ pathname, item }))
+      expect(lit, pathname).toEqual([])
+    }
+  })
+
   it("keeps Overview pinned to /home", () => {
     const overview = workspaceNavItems[0]
     expect(isNavigationItemActive({ pathname: "/home/anything", item: overview })).toBe(false)
@@ -354,14 +364,11 @@ describe("global sidebar: workspaces and tools", () => {
 describe("workspace tabs (secondary navigation)", () => {
   const ids = (items: NavItem[] | undefined) => (items ?? []).map((i) => i.id)
 
-  it("gives the Planner Tasks · Goals · Calendar · Overview · Inbox", () => {
-    expect(workspaceTabs.plan!.map((i) => i.label)).toEqual([
-      "Tasks",
-      "Goals",
-      "Calendar",
-      "Overview",
-      "Inbox",
-    ])
+  it("gives the Planner Tasks · Goals · Inbox, keeping Calendar and Overview as routes", () => {
+    expect(workspaceTabs.plan!.map((i) => i.label)).toEqual(["Tasks", "Goals", "Inbox"])
+    // No longer tabs, still registered: titles, Quick Switcher, bookmarks.
+    expect(getActiveNavItem("/goals/calendar")?.id).toBe("goals-calendar")
+    expect(getActiveNavItem("/goals/overview")?.id).toBe("goals-overview")
   })
 
   it("gives Memory, Growth and My Apps their pages", () => {
@@ -391,8 +398,8 @@ describe("workspace tabs (secondary navigation)", () => {
       expect(terms).toContain(query)
     }
     // Finance is a direct phone tab and remains discoverable in the route list.
-    expect(mobileNavItems[3].id).toBe("nav-finance")
-    expect(mobileNavItems[3].href).toBe("/finance")
+    expect(mobileNavItems[2].id).toBe("nav-finance")
+    expect(mobileNavItems[2].href).toBe("/finance")
     const apps = browseSections.find((s) => s.id === "apps")!
     expect(apps.items.map((i) => i.id)).toContain("apps-luyra")
   })
@@ -411,8 +418,8 @@ describe("workspace tabs (secondary navigation)", () => {
   it("picks exactly one active tab even where prefixes overlap", () => {
     const plan = workspaceTabs.plan!
     expect(getActiveTab(plan, "/goals/tasks")?.id).toBe("goals-tasks")
-    expect(getActiveTab(plan, "/goals/overview")?.id).toBe("goals-overview")
-    expect(getActiveTab(plan, "/goals/calendar")?.id).toBe("goals-calendar")
+    // Calendar is its own registered route, so it doesn't light Goals.
+    expect(getActiveTab(plan, "/goals/calendar")).toBeUndefined()
     expect(getActiveTab(plan, "/goals")?.id).toBe("goals-goals")
     expect(getActiveTab(plan, "/goals/abc-123")?.id).toBe("goals-goals")
     expect(getActiveTab(plan, "/inbox")?.id).toBe("plan-inbox")
@@ -426,9 +433,9 @@ describe("workspace tabs (secondary navigation)", () => {
   it("gives Learning its everyday areas and lights the right one on sub-routes", () => {
     const learn = workspaceTabs.learn!
     expect(learn.map((i) => i.label)).toEqual([
+      "Vocabulary",
       "Learning Hub",
       "Practice",
-      "Vocabulary",
       "Phrasebook",
       "Korean Coach",
       "Listening",
@@ -448,17 +455,18 @@ describe("workspace tabs (secondary navigation)", () => {
 })
 
 describe("mobile bottom bar + More", () => {
-  it("has Home · Plan · Learn · Finance before the More trigger", () => {
+  it("has Home · Plan · Finance · Learn before the More trigger, in the sidebar's order", () => {
     expect(mobileNavItems.map((i) => i.shortLabel ?? i.label)).toEqual([
       "Home",
       "Plan",
-      "Learn",
       "Finance",
+      "Learn",
     ])
+    expect(mobileNavItems).toEqual(workspaceNavItems)
   })
 
-  it("leads the More sheet with every workspace and tool that has no tab", () => {
-    expect(moreNavItems.map((i) => i.label)).toEqual(["Memory", "Growth", "Settings"])
+  it("leads the More sheet with Settings only", () => {
+    expect(moreNavItems.map((i) => i.label)).toEqual(["Settings"])
   })
 
   it("lights exactly one tab on tab-owned routes and More nowhere there", () => {
@@ -523,17 +531,19 @@ describe("Ask Hengo routes", () => {
     }
   })
 
-  it("opens the top-bar entry point on General chat", () => {
+  it("keeps /chat resolving to General chat for bookmarks and the Quick Switcher", () => {
     expect(ASK_HENGO_LABEL).toBe("Ask Hengo")
     expect(ASK_HENGO_HREF).toBe("/chat")
     expect(getActiveNavItem(ASK_HENGO_HREF)?.id).toBe("ai-chat")
     expect(navSections.find((s) => s.id === "ai")?.label).toBe("Ask Hengo")
   })
 
-  it("has no sidebar, rail or More entry for the assistant — the top bar is the one entry point", () => {
+  it("has no sidebar, rail or More-leader entry for the assistant, but stays in the browse list", () => {
     for (const item of [...workspaceNavItems, ...toolNavItems, ...moreNavItems]) {
       expect(linkPath(item.href)).not.toBe("/chat")
     }
+    const ai = browseSections.find((s) => s.id === "ai")!
+    expect(ai.items.map((i) => i.id)).toContain("ai-chat")
   })
 
   it("resolves General chat, Search my workspace and the tools by title", () => {
@@ -691,13 +701,14 @@ describe("with Notes turned back on (NEXT_PUBLIC_FEATURE_NOTES=true)", () => {
       "memory-hub",
       "review-timeline",
     ])
+    expect(nav.workspaceNavItems.map((i) => i.label)).toContain("Notes")
     expect(nav.mobileNavItems.map((i) => i.shortLabel ?? i.label)).toEqual([
       "Home",
       "Plan",
-      "Notes",
       "Finance",
+      "Notes",
     ])
-    expect(nav.moreNavItems.map((i) => i.label)).toEqual(["Learning", "Growth", "Settings"])
+    expect(nav.moreNavItems.map((i) => i.label)).toEqual(["Learning", "Settings"])
   })
 
   it("makes /notes routes findable and lit again", async () => {

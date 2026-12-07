@@ -13,6 +13,7 @@ let state: {
   error: string
   tasks: Task[]
   overdueIds: string[]
+  hiddenByFilterCount: number
 }
 
 vi.mock("@/hooks/useTodaysTasks", () => ({
@@ -22,6 +23,7 @@ vi.mock("@/hooks/useTodaysTasks", () => ({
       loading: state.loading,
       error: state.error,
       totalCount: state.tasks.length,
+      hiddenByFilterCount: state.hiddenByFilterCount,
       handleToggleTaskCompletion: toggle,
       groups: {
         overdue: pending.filter((t) => state.overdueIds.includes(t.id)),
@@ -50,7 +52,7 @@ function task(id: string, title: string, extra: Partial<Task> = {}): Task {
 
 beforeEach(() => {
   toggle.mockReset()
-  state = { loading: false, error: "", tasks: [], overdueIds: [] }
+  state = { loading: false, error: "", tasks: [], overdueIds: [], hiddenByFilterCount: 0 }
 })
 afterEach(cleanup)
 
@@ -94,6 +96,18 @@ describe("TodayTasksCard", () => {
     state.error = ""
     render(<TodayTasksCard />)
     expect(screen.getByText(/No tasks for today/)).toBeTruthy()
-    expect(screen.getByRole("link", { name: "Add one" }).getAttribute("href")).toBe("/goals/tasks")
+    expect(screen.getByRole("link", { name: "Add a task for today" }).getAttribute("href")).toBe(
+      "/goals/tasks",
+    )
+  })
+
+  it("says when the saved goal filter hides every task, instead of 'no tasks'", () => {
+    state.hiddenByFilterCount = 2
+    render(<TodayTasksCard />)
+    expect(screen.getByText(/2 tasks are hidden by your goal filter/)).toBeTruthy()
+    expect(screen.queryByText(/No tasks for today/)).toBeNull()
+    expect(screen.getByRole("link", { name: "Change it in Tasks" }).getAttribute("href")).toBe(
+      "/goals/tasks",
+    )
   })
 })

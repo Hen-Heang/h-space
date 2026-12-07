@@ -23,10 +23,10 @@ const chevron = <ChevronRight size={16} aria-hidden className="shrink-0 opacity-
 
 /**
  * The mobile bottom bar's "More" sheet. It leads with the destinations that
- * have no tab of their own (`moreNavItems`; the assistant isn't one — it's
- * the "Ask Hengo" button in the header) — then lists every shipped page grouped by workspace
- * (`browseSections`), so on a phone every route keeps a tappable door even
- * when only its workspace page links to it on desktop.
+ * have no tab of their own (`moreNavItems`, now just Settings) — then lists
+ * every shipped page grouped by workspace (`browseSections`). That list is
+ * the phone's way into areas without a primary entry (Memory, Growth, My
+ * Apps, Ask Hengo), so their records stay one tap away.
  */
 export function MoreSheet({
   open,

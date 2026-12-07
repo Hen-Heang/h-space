@@ -127,3 +127,21 @@ export const allKeyResultsAchieved = (keyResults: ProgressInputKeyResult[]): boo
   if (active.length === 0) return false
   return active.every((kr) => kr.status === "achieved" || keyResultProgress(kr) >= 100)
 }
+
+export interface GoalProgressLabels {
+  /** "Outcome 40%" — key-result progress; null when the goal has no key results. */
+  outcome: string | null
+  /** "3/5 tasks" — task completion, always present (activity, not outcome). */
+  tasks: string
+}
+
+/**
+ * Display labels that keep the two measures apart. A bare percentage could
+ * mean either one (the list used to show outcome when key results exist and
+ * the task ratio otherwise), so the outcome is always named "Outcome" and
+ * task completion is always a count, never a percentage.
+ */
+export const goalProgressLabels = (progress: GoalProgress): GoalProgressLabels => ({
+  outcome: progress.outcomeProgress == null ? null : `Outcome ${progress.outcomeProgress}%`,
+  tasks: `${progress.activityProgress.completed}/${progress.activityProgress.total} tasks`,
+})

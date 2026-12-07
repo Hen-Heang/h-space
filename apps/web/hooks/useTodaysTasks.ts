@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { goalsApi, tasksApi, getApiErrorMessage, type CreateTaskPayload } from "@/lib/api"
 import { getUserId } from "@/lib/auth-store"
 import { goalsQueryKey } from "@/hooks/useGoals"
+import { taskCompletionPatch, todayInAppTimezone } from "@/lib/task-status"
 import type { Task } from "@/lib/tasks"
 
 // Ported from Orbit src/hooks/useTodaysTasks.ts. Supabase queries are replaced
@@ -55,6 +56,9 @@ export function useTodaysTasks() {
   const [selectedGoalIds, setSelectedGoalIds] = useState<string[]>([])
   const [newTaskTitle, setNewTaskTitle] = useState("")
   const [newTaskGoalId, setNewTaskGoalId] = useState<string | null>(null)
+  // True once the saved goal filter has been restored; until then goal tasks
+  // are hidden only because the selection is still empty, not by choice.
+  const [selectionReady, setSelectionReady] = useState(false)
   const [isMarkingAll, setIsMarkingAll] = useState(false)
   // Ids changed by the last "mark all" — undo reverts exactly these.
   const [undoneIds, setUndoneIds] = useState<string[]>([])
@@ -114,21 +118,37 @@ export function useTodaysTasks() {
     }
     setSelectedGoalIds(initial)
     selectionInitialized.current = true
+    setSelectionReady(true)
   }, [userId, goals])
 
-  // Derived visible list: due/carried-over + selected goal (standalone always shown), sorted.
-  const tasks = useMemo(() => {
+  // Today's tasks before the goal filter: due today or carried over.
+  const dueTasks = useMemo(() => {
     const today = startOfToday()
-    const visible = rawTasks
-      .filter((t) => isDueTodayOrCarriedOver(t, today))
-      .filter((t) => !t.goal_id || selectedGoalIds.includes(t.goal_id))
-    return sortTasks(visible)
-  }, [rawTasks, selectedGoalIds])
+    return rawTasks.filter((t) => isDueTodayOrCarriedOver(t, today))
+  }, [rawTasks])
+
+  // Derived visible list: due/carried-over + selected goal (standalone always shown), sorted.
+  const tasks = useMemo(
+    () => sortTasks(dueTasks.filter((t) => !t.goal_id || selectedGoalIds.includes(t.goal_id))),
+    [dueTasks, selectedGoalIds],
+  )
+
+  // Today's tasks the saved goal filter is hiding — so an empty list can say
+  // "hidden by your filter" instead of "nothing today".
+  const hiddenByFilterCount = selectionReady ? dueTasks.length - tasks.length : 0
+  const isFiltered = selectionReady && goals.length > 0 && selectedGoalIds.length < goals.length
 
   const patchTasks = useCallback(
     (updater: (list: Task[]) => Task[]) =>
       queryClient.setQueryData<Task[]>(tasksKey, (prev) => updater(prev ?? [])),
     [queryClient, tasksKey],
+  )
+
+  // Goal lists show "n of m tasks done" from the goals query; refresh it after
+  // a completion change so Home, Goals and goal detail agree.
+  const invalidateGoals = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: goalsQueryKey(userId) }),
+    [queryClient, userId],
   )
 
   const toggleGoal = useCallback(
@@ -149,6 +169,13 @@ export function useTodaysTasks() {
     setSelectedGoalIds(next)
     persistSelection(next)
   }, [availableGoals, selectedGoalIds, persistSelection])
+
+  /** Clears the goal filter: every goal's tasks show again (and stay saved). */
+  const showAllGoals = useCallback(() => {
+    const allIds = availableGoals.map((g) => g.id)
+    setSelectedGoalIds(allIds)
+    persistSelection(allIds)
+  }, [availableGoals, persistSelection])
 
   // Single create path for the Today's Tasks composer — quick title-only adds
   // and the expanded (description/time/color) form both funnel through this,
@@ -176,23 +203,25 @@ export function useTodaysTasks() {
     [patchTasks, selectedGoalIds, persistSelection],
   )
 
+  // Completion writes `status` with `completed` through taskCompletionPatch —
+  // the same patch goal detail uses — so the two never drift apart.
   const handleToggleTaskCompletion = useCallback(
     async (taskId: string, currentStatus: boolean) => {
-      patchTasks((prev) =>
-        prev.map((t) => (t.id === taskId ? { ...t, completed: !currentStatus } : t)),
-      )
+      const before = queryClient.getQueryData<Task[]>(tasksKey)?.find((t) => t.id === taskId)
+      if (!before) return
+      const patch = taskCompletionPatch(!currentStatus, before, todayInAppTimezone())
+      patchTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, ...patch } : t)))
       try {
-        await tasksApi.update(taskId, { completed: !currentStatus })
+        await tasksApi.update(taskId, patch)
+        void invalidateGoals()
       } catch (e) {
-        patchTasks((prev) =>
-          prev.map((t) => (t.id === taskId ? { ...t, completed: currentStatus } : t)),
-        )
+        patchTasks((prev) => prev.map((t) => (t.id === taskId ? before : t)))
         toast.error("Could not update task", {
           description: getApiErrorMessage(e, "Please try again."),
         })
       }
     },
-    [patchTasks],
+    [queryClient, tasksKey, patchTasks, invalidateGoals],
   )
 
   const handleMarkAllCompleted = useCallback(async () => {
@@ -200,9 +229,11 @@ export function useTodaysTasks() {
     if (incomplete.length === 0) return
     setIsMarkingAll(true)
     const ids = incomplete.map((t) => t.id)
+    const patch = taskCompletionPatch(true, incomplete[0], todayInAppTimezone())
     try {
-      await Promise.all(ids.map((id) => tasksApi.update(id, { completed: true })))
-      patchTasks((prev) => prev.map((t) => (ids.includes(t.id) ? { ...t, completed: true } : t)))
+      await Promise.all(ids.map((id) => tasksApi.update(id, patch)))
+      patchTasks((prev) => prev.map((t) => (ids.includes(t.id) ? { ...t, ...patch } : t)))
+      void invalidateGoals()
       setUndoneIds(ids)
       const n = ids.length
       toast.success("Tasks marked complete", {
@@ -217,21 +248,30 @@ export function useTodaysTasks() {
     } finally {
       setIsMarkingAll(false)
     }
-  }, [tasks, patchTasks])
+  }, [tasks, patchTasks, invalidateGoals])
 
   const handleUndoMarkAllCompleted = useCallback(async () => {
     if (undoneIds.length === 0) return
     const ids = undoneIds
     setUndoneIds([])
     if (undoTimer.current) clearTimeout(undoTimer.current)
-    patchTasks((prev) => prev.map((t) => (ids.includes(t.id) ? { ...t, completed: false } : t)))
+    // Re-opening derives each task's status from its own schedule.
+    const todayYmd = todayInAppTimezone()
+    const cached = queryClient.getQueryData<Task[]>(tasksKey) ?? []
+    const patches = new Map(
+      cached
+        .filter((t) => ids.includes(t.id))
+        .map((t) => [t.id, taskCompletionPatch(false, t, todayYmd)] as const),
+    )
+    patchTasks((prev) => prev.map((t) => (patches.has(t.id) ? { ...t, ...patches.get(t.id) } : t)))
     try {
-      await Promise.all(ids.map((id) => tasksApi.update(id, { completed: false })))
+      await Promise.all([...patches].map(([id, patch]) => tasksApi.update(id, patch)))
+      void invalidateGoals()
       toast.success("Undone", { description: "Tasks reverted to their previous state." })
     } catch (e) {
       toast.error("Could not undo", { description: getApiErrorMessage(e, "Please try again.") })
     }
-  }, [undoneIds, patchTasks])
+  }, [undoneIds, queryClient, tasksKey, patchTasks, invalidateGoals])
 
   const editTask = useCallback(
     async (taskId: string, title: string) => {
@@ -311,6 +351,9 @@ export function useTodaysTasks() {
     error: isError ? "Failed to load tasks." : "",
     availableGoals,
     selectedGoalIds,
+    isFiltered,
+    hiddenByFilterCount,
+    showAllGoals,
     newTaskTitle,
     setNewTaskTitle,
     newTaskGoalId,

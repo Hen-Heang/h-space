@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Plus } from "lucide-react"
+import { CalendarDays, Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
@@ -11,40 +11,41 @@ interface GoalsHubHeaderProps {
   description: string
   stats?: Array<{ label: string; value: string }>
   /**
-   * "secondary" on pages whose own primary action lives in the content
-   * (Tasks' composer), so the view keeps one filled button. New goal stays
-   * reachable either way.
+   * The one action beside the tabs. "new-goal" (default) on Goals/Overview;
+   * "upcoming-tasks" on Tasks, whose primary action is its own composer — it
+   * links to Calendar, where future-dated tasks and tasks without a goal are
+   * listed, so they stay one tap away now that Calendar isn't a tab.
    */
-  newGoalEmphasis?: "primary" | "secondary"
+  action?: "new-goal" | "upcoming-tasks"
 }
 
 /**
  * Shared header for the Planner's Goals/Tasks/Overview routes: the local tabs
- * with one primary action ("New goal") beside them, then a one-line
- * description. The page title itself lives in the shell header
- * (`Planner / Goals`), so there is no second hero repeating it. Per-tab
- * stats are opt-in (Overview only) and render as a compact inline row.
+ * with one action beside them, then a one-line description. The page title
+ * itself lives in the shell header (`Planner / Goals`), so there is no second
+ * hero repeating it. Per-tab stats are opt-in (Overview only) and render as a
+ * compact inline row.
  */
-export function GoalsHubHeader({
-  description,
-  stats,
-  newGoalEmphasis = "primary",
-}: GoalsHubHeaderProps) {
+export function GoalsHubHeader({ description, stats, action = "new-goal" }: GoalsHubHeaderProps) {
   return (
     <div className="space-y-3">
       <GoalsHubNav
         actions={
-          <Button
-            asChild
-            size="sm"
-            variant={newGoalEmphasis === "primary" ? "default" : "outline"}
-            className="h-9 rounded-md px-3"
-          >
-            <Link href="/goals/create">
-              <Plus size={16} aria-hidden="true" />
-              New goal
-            </Link>
-          </Button>
+          action === "upcoming-tasks" ? (
+            <Button asChild size="sm" variant="outline" className="h-9 rounded-md px-3">
+              <Link href="/goals/calendar?view=month">
+                <CalendarDays size={16} aria-hidden="true" />
+                Upcoming tasks
+              </Link>
+            </Button>
+          ) : (
+            <Button asChild size="sm" className="h-9 rounded-md px-3">
+              <Link href="/goals/create">
+                <Plus size={16} aria-hidden="true" />
+                New goal
+              </Link>
+            </Button>
+          )
         }
       />
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">

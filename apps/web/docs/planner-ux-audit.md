@@ -6,6 +6,16 @@ Scope: every Planner route (`/goals`, `/goals/tasks`, `/goals/overview`,
 dialogs, sheets, menus and states. Frontend only. No API, schema, RLS, route,
 calculation or reminder change is proposed.
 
+Update 2026-12-07 (`feat/simplify-daily-nav`): Planner tabs are now Tasks ·
+Goals · Inbox and the Planner lands on `/goals/tasks`. Calendar is the Tasks
+page's "Upcoming tasks" link (opens month view, so later days show on phones
+too), and `/goals/overview` stays a real route without a tab. Completing a task
+writes `status` and `completed` together (`taskCompletionPatch`); converting an
+Inbox item refreshes Today, Calendar and the goal lists. Goal rows label
+key-result progress "Outcome N%" separately from "X/Y tasks". A goal filter that
+hides every task stays visible with a "Show all goals" action. The navigation
+proposal in §3 is superseded where it differs.
+
 Method: full code read of the scoped files, plus Playwright screenshots of the
 synthetic-data sweep (`tests/e2e/ui-route-sweep.e2e.ts`) at 320, 375 and 1440
 (`test-results/ui-sweep/planner-before|after/`, gitignored). Items marked

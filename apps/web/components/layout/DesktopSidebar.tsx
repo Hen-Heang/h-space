@@ -27,9 +27,9 @@ const GROUPS: { id: string; label: string; items: NavItem[] }[] = [
 ]
 
 /**
- * The global sidebar shows six workspace destinations, including Finance, the AI
- * Assistant, and Settings from `workspaceNavItems` / `toolNavItems` in
- * `lib/navigation.ts`. A workspace's own pages (Planner's Tasks/Goals/Calendar,
+ * The global sidebar shows the everyday workspaces (Home, Planner, Finance,
+ * Learning) and Settings from `workspaceNavItems` / `toolNavItems` in
+ * `lib/navigation.ts`. A workspace's own pages (Planner's Tasks/Goals/Inbox,
  * …) are its local tabs, never extra rows here.
  *
  * Expanded it's a labelled 240px column with group headings; collapsed it's a

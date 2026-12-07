@@ -72,6 +72,9 @@ export function TodaysTasks({ className }: TodaysTasksProps) {
     error,
     availableGoals,
     selectedGoalIds,
+    isFiltered,
+    hiddenByFilterCount,
+    showAllGoals,
     newTaskTitle,
     setNewTaskTitle,
     newTaskGoalId,
@@ -417,62 +420,72 @@ export function TodaysTasks({ className }: TodaysTasksProps) {
     </div>
   )
 
+  // Bulk actions only when there is something to act on: "Mark all complete"
+  // needs visible tasks, and the goal filter needs goals. A saved filter that
+  // is hiding tasks keeps its control visible so it can be undone.
+  const showBulkAction = totalCount > 0 || canUndo
+  const showFilter = availableGoals.length > 0 && (totalCount > 0 || isFiltered)
+
   const renderActions = () => (
     <div className="flex flex-wrap items-center gap-2">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => (canUndo ? handleUndoMarkAllCompleted() : handleMarkAllCompleted())}
-        disabled={isMarkingAll || (!canUndo && completedCount === totalCount)}
-        className="gap-2"
-      >
-        {isMarkingAll ? (
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-        ) : canUndo ? (
-          <RotateCcw className="h-4 w-4" aria-hidden="true" />
-        ) : (
-          <CheckCircle className="h-4 w-4" aria-hidden="true" />
-        )}
-        {isMarkingAll ? "Marking…" : canUndo ? "Undo" : "Mark all complete"}
-      </Button>
+      {showBulkAction && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => (canUndo ? handleUndoMarkAllCompleted() : handleMarkAllCompleted())}
+          disabled={isMarkingAll || (!canUndo && completedCount === totalCount)}
+          className="gap-2"
+        >
+          {isMarkingAll ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : canUndo ? (
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <CheckCircle className="h-4 w-4" aria-hidden="true" />
+          )}
+          {isMarkingAll ? "Marking…" : canUndo ? "Undo" : "Mark all complete"}
+        </Button>
+      )}
 
-      <div className="ml-auto">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
-              Filter goals
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-60 rounded-lg p-2 shadow-lg">
-            <DropdownMenuLabel className="px-3 pt-2 text-xs font-medium text-muted-foreground">
-              Show tasks from
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator className="my-2" />
-            <DropdownMenuCheckboxItem
-              checked={allSelected}
-              onCheckedChange={() => toggleAll()}
-              onSelect={(e) => e.preventDefault()}
-              className="rounded-lg font-medium"
-            >
-              All goals
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuSeparator className="my-2" />
-            <div className="max-h-56 overflow-y-auto">
-              {availableGoals.map((g) => (
-                <DropdownMenuCheckboxItem
-                  key={g.id}
-                  checked={selectedGoalIds.includes(g.id)}
-                  onCheckedChange={() => toggleGoal(g.id)}
-                  onSelect={(e) => e.preventDefault()}
-                  className="rounded-lg font-medium"
-                >
-                  <span className="truncate">{g.title || "Untitled"}</span>
-                </DropdownMenuCheckboxItem>
-              ))}
-            </div>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      {showFilter && (
+        <div className="ml-auto">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm">
+                {isFiltered ? "Filter goals (on)" : "Filter goals"}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60 rounded-lg p-2 shadow-lg">
+              <DropdownMenuLabel className="px-3 pt-2 text-xs font-medium text-muted-foreground">
+                Show tasks from
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator className="my-2" />
+              <DropdownMenuCheckboxItem
+                checked={allSelected}
+                onCheckedChange={() => toggleAll()}
+                onSelect={(e) => e.preventDefault()}
+                className="rounded-lg font-medium"
+              >
+                All goals
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuSeparator className="my-2" />
+              <div className="max-h-56 overflow-y-auto">
+                {availableGoals.map((g) => (
+                  <DropdownMenuCheckboxItem
+                    key={g.id}
+                    checked={selectedGoalIds.includes(g.id)}
+                    onCheckedChange={() => toggleGoal(g.id)}
+                    onSelect={(e) => e.preventDefault()}
+                    className="rounded-lg font-medium"
+                  >
+                    <span className="truncate">{g.title || "Untitled"}</span>
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
     </div>
   )
 
@@ -647,7 +660,7 @@ export function TodaysTasks({ className }: TodaysTasksProps) {
       <div className="mt-3 space-y-4">
         {totalCount > 0 && renderProgress()}
         {renderQuickAdd()}
-        {renderActions()}
+        {(showBulkAction || showFilter) && renderActions()}
         {loading ? (
           <div className="space-y-3 pt-2">
             <Skeleton className="h-14 w-full rounded-md" />
@@ -658,11 +671,23 @@ export function TodaysTasks({ className }: TodaysTasksProps) {
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             Couldn&apos;t load today&apos;s tasks. Refresh the page to try again.
           </p>
+        ) : tasks.length === 0 && hiddenByFilterCount > 0 ? (
+          // A saved goal filter is hiding every task today: say so, and
+          // offer the one action that brings them back.
+          <div role="status" className="space-y-3 py-6 text-center">
+            <p className="text-sm text-muted-foreground">
+              {hiddenByFilterCount} {hiddenByFilterCount === 1 ? "task is" : "tasks are"} hidden by
+              your goal filter.
+            </p>
+            <Button type="button" variant="outline" size="sm" onClick={showAllGoals}>
+              Show all goals
+            </Button>
+          </div>
         ) : tasks.length === 0 ? (
           <EmptyState
             icon={CheckCircle}
             title="All clear"
-            description="No tasks left for today."
+            description="Nothing left for today. Add a task above; later work is under Upcoming tasks."
             className="py-8"
           />
         ) : (
