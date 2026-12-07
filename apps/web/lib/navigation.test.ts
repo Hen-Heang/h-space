@@ -384,7 +384,7 @@ describe("workspace tabs (secondary navigation)", () => {
     })
   })
 
-  it("has exactly one Finance entry, findable as Luyra or finance", () => {
+  it("has exactly one Finance entry, findable as finance or money", () => {
     const finance = allNavItems.filter(
       (i) => i.href === "/finance" || i.href.startsWith("/finance/"),
     )
@@ -392,9 +392,11 @@ describe("workspace tabs (secondary navigation)", () => {
     const terms = [finance[0].label, finance[0].description ?? "", ...(finance[0].keywords ?? [])]
       .join(" ")
       .toLowerCase()
-    for (const query of ["finance", "luyra", "money", "budget"]) {
+    for (const query of ["finance", "money", "budget"]) {
       expect(terms).toContain(query)
     }
+    // The old app name is no longer shown or searchable.
+    expect(terms).not.toContain("luyra")
     // Finance is a direct phone tab.
     expect(mobileNavItems[2].id).toBe("nav-finance")
     expect(mobileNavItems[2].href).toBe("/finance")

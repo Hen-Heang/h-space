@@ -707,14 +707,15 @@ export const navSections: NavSection[] = [
         // H-Space at /finance (docs/LUYRA_MIGRATION.md). Covers /finance/* so
         // every finance page keeps it lit. The id stays "apps-luyra" (stored
         // nav state). There is no My Apps card or external Luyra link; this
-        // item is the way into Finance.
+        // item is the way into Finance. The name "Luyra" is no longer shown
+        // to users (2026-12-07).
         id: "apps-luyra",
         href: "/finance",
         label: "Finance",
         icon: WalletCards,
         color: "text-emerald-500",
-        description: "Luyra: income, expenses, budgets, savings, and reports",
-        keywords: ["luyra", "finance", "money", "budget", "transactions", "savings"],
+        description: "Income, expenses, budgets, savings, and reports",
+        keywords: ["finance", "money", "budget", "transactions", "savings"],
       },
     ],
   },
