@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono, Noto_Sans_Khmer } from "next/font/google"
 
 import { AppProviders } from "@/components/providers/app-providers"
+import { SITE_URL } from "@/lib/site-url"
 
 import "./globals.css"
 
@@ -56,7 +57,7 @@ const description =
 // nobody else can reach. Defaults to the production origin so a deploy that
 // forgets to set the env var still emits correct absolute URLs.
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://hengo.henheang.site"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: title,
     template: "%s · H-Space",
