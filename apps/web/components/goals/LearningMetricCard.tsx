@@ -244,7 +244,7 @@ export function LearningMetricCard({
               onClick={save}
               disabled={saving || !draftTarget}
               className={cn(
-                "flex h-9 items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-mediumr text-primary-foreground transition-all hover:opacity-90 active:scale-95 disabled:opacity-40",
+                "flex h-9 items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground transition-all hover:opacity-90 active:scale-95 disabled:opacity-40",
               )}
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
@@ -253,7 +253,7 @@ export function LearningMetricCard({
             <button
               type="button"
               onClick={() => setEditing(false)}
-              className="flex h-9 items-center rounded-xl border border-border px-4 text-xs font-mediumr text-muted-foreground transition-all hover:bg-accent active:scale-95"
+              className="flex h-9 items-center rounded-xl border border-border px-4 text-xs font-medium text-muted-foreground transition-all hover:bg-accent active:scale-95"
             >
               Cancel
             </button>
@@ -268,7 +268,7 @@ export function LearningMetricCard({
           <button
             type="button"
             onClick={startEdit}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-border px-3 py-2 text-xs font-mediumr text-muted-foreground transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-95"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-border px-3 py-2 text-xs font-medium text-muted-foreground transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-95"
           >
             <BarChart3 size={14} /> Auto-track this goal
           </button>

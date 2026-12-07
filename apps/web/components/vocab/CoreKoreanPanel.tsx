@@ -61,7 +61,7 @@ export function CoreKoreanPanel({ words, loading }: CoreKoreanPanelProps) {
   return (
     <section
       aria-labelledby="core-korean-title"
-      className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm dark:bg-slate-900/50"
+      className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm dark:bg-slate-900/50"
     >
       <div className="flex flex-col gap-5 p-5 sm:p-6">
         <div className="flex items-start gap-3">

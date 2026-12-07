@@ -114,7 +114,7 @@ export function AddWordsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto rounded-3xl sm:max-w-2xl">
+      <DialogContent className="max-h-[85vh] overflow-y-auto rounded-xl sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">{TITLE}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

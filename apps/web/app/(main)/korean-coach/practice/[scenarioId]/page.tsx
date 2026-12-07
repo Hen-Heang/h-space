@@ -500,7 +500,7 @@ export default function KoreanCoachPracticePage() {
 
               {retryTarget && (
                 <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                  <p className="text-xs font-medium text-primary">
                     Say this corrected answer again
                   </p>
                   <p className="mt-2 text-xl font-semibold" lang="ko">
@@ -543,9 +543,7 @@ export default function KoreanCoachPracticePage() {
                 <div className="space-y-3 rounded-xl bg-muted/35 p-4" aria-live="polite">
                   {transcriptVisible && (
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        Korean transcript
-                      </p>
+                      <p className="text-xs font-medium text-muted-foreground">Korean transcript</p>
                       <p className="mt-2 text-xl font-semibold leading-relaxed" lang="ko">
                         {currentTurn.tutorMessage.korean}
                       </p>
@@ -572,17 +570,13 @@ export default function KoreanCoachPracticePage() {
                   )}
                   {englishVisible && (
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        English meaning
-                      </p>
+                      <p className="text-xs font-medium text-muted-foreground">English meaning</p>
                       <p className="mt-1 text-sm">{currentTurn.tutorMessage.english}</p>
                     </div>
                   )}
                   {hintVisible && (
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        Hint
-                      </p>
+                      <p className="text-xs font-medium text-muted-foreground">Hint</p>
                       <p className="mt-1 text-sm leading-6">{scenario.hint}</p>
                     </div>
                   )}

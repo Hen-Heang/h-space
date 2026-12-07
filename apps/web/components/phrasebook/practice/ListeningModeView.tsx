@@ -97,15 +97,15 @@ export function ListeningModeView({ cards, onExhausted }: ListeningModeViewProps
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-muted-foreground">
+      <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
         <span>
           {index + 1} / {cards.length}
         </span>
         <span>{situationLabel(card.situation)}</span>
       </div>
 
-      <div className="flex flex-col items-center gap-5 rounded-3xl border-2 border-b-[6px] border-border bg-card p-6 text-center dark:bg-slate-900/60 sm:p-8">
-        <span className="rounded-full bg-accent/40 px-3 py-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+      <div className="flex flex-col items-center gap-5 rounded-xl border-2 border-b-[6px] border-border bg-card p-6 text-center dark:bg-slate-900/60 sm:p-8">
+        <span className="rounded-full bg-accent/40 px-3 py-1 text-xs font-medium text-muted-foreground">
           Listen &amp; respond
         </span>
         <button
@@ -113,7 +113,7 @@ export function ListeningModeView({ cards, onExhausted }: ListeningModeViewProps
           onClick={() => void play()}
           disabled={loadingAudio}
           aria-label="Play the question in Korean"
-          className="flex h-28 w-28 items-center justify-center rounded-3xl border-b-4 border-[#1499e0] bg-[#1cb0f6] text-white shadow-lg shadow-[#1cb0f6]/30 transition-all active:translate-y-[3px] active:border-b-0 disabled:opacity-60"
+          className="flex h-28 w-28 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-colors hover:bg-primary/90 active:scale-95 disabled:opacity-60"
         >
           {loadingAudio ? <Loader2 size={40} className="animate-spin" /> : <Volume2 size={44} />}
         </button>
@@ -148,7 +148,7 @@ export function ListeningModeView({ cards, onExhausted }: ListeningModeViewProps
       {error && <p className="text-center text-xs font-semibold text-destructive">{error}</p>}
 
       <div className="space-y-2.5">
-        <p className="text-center text-xs font-bold uppercase tracking-wide text-muted-foreground">
+        <p className="text-center text-xs font-medium text-muted-foreground">
           Choose the appropriate answer
         </p>
         {options.map((option, i) => {

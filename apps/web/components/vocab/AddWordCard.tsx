@@ -88,17 +88,14 @@ export function AddWordCard({ categories, onAdd, onUpdate, embedded = false }: A
 
   return (
     <div
-      className={cn(
-        !embedded &&
-          "rounded-3xl border border-border bg-card p-5 shadow-xl dark:bg-slate-900/40 sm:rounded-3xl sm:p-8",
-      )}
+      className={cn(!embedded && "rounded-xl border border-border bg-card p-5 shadow-sm sm:p-8")}
     >
       {!embedded && (
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-              <p className="text-xs font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+              <div className="h-2 w-2 rounded-full bg-emerald-500" />
+              <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
                 Manual entry
               </p>
             </div>
@@ -174,13 +171,13 @@ export function AddWordCard({ categories, onAdd, onUpdate, embedded = false }: A
         <Button
           onClick={handleSave}
           disabled={!canSave}
-          className="h-14 w-full rounded-2xl bg-emerald-600 px-6 text-base font-bold text-white shadow-xl shadow-emerald-600/20 transition-all hover:bg-emerald-500 active:scale-95 disabled:opacity-50 sm:w-auto sm:px-8"
+          className="h-14 w-full rounded-2xl bg-emerald-600 px-6 text-base font-bold text-white shadow-sm transition-all hover:bg-emerald-500 active:scale-95 disabled:opacity-50 sm:w-auto sm:px-8"
         >
           <Plus size={20} className="mr-2 shrink-0" />
           {saving ? "Saving…" : "Add to deck"}
         </Button>
         {categories.length > 0 && (
-          <p className="text-center text-xs font-bold uppercase tracking-wide text-muted-foreground sm:text-right">
+          <p className="text-center text-xs font-medium text-muted-foreground sm:text-right">
             {categories.length} {categories.length === 1 ? "topic" : "topics"} so far
           </p>
         )}

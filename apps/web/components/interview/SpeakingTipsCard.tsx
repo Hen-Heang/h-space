@@ -35,7 +35,7 @@ export function SpeakingTipsCard({ defaultOpen = false }: { defaultOpen?: boolea
   const [open, setOpen] = useState(defaultOpen)
 
   return (
-    <Card className="rounded-[1.8rem] border-border bg-card shadow-xl dark:bg-slate-900/40 sm:rounded-[2.2rem]">
+    <Card className="rounded-xl border-border bg-card shadow-sm">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -43,7 +43,7 @@ export function SpeakingTipsCard({ defaultOpen = false }: { defaultOpen?: boolea
         className="flex w-full items-center justify-between gap-3 px-5 py-5 text-left sm:px-6"
       >
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-600">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
             <Lightbulb size={20} />
           </div>
           <div>
@@ -83,9 +83,7 @@ export function SpeakingTipsCard({ defaultOpen = false }: { defaultOpen?: boolea
                       className="rounded-2xl border border-border bg-accent/5 px-3.5 py-3"
                     >
                       <p className="font-bold leading-snug text-foreground">
-                        <span className="mr-1.5 text-violet-600 dark:text-violet-400">
-                          {i + 1}.
-                        </span>
+                        <span className="mr-1.5 text-primary">{i + 1}.</span>
                         {rule.title}
                       </p>
                       <ul className="mt-1.5 space-y-0.5">
@@ -98,7 +96,7 @@ export function SpeakingTipsCard({ defaultOpen = false }: { defaultOpen?: boolea
                           </li>
                         ))}
                       </ul>
-                      <p className="mt-2 flex items-start gap-1.5 text-xs font-bold text-violet-600 dark:text-violet-400">
+                      <p className="mt-2 flex items-start gap-1.5 text-xs font-bold text-primary">
                         <ArrowRight aria-hidden="true" className="mt-px size-3.5 shrink-0" />
                         {rule.takeaway}
                       </p>
@@ -177,7 +175,7 @@ export function SpeakingTipsCard({ defaultOpen = false }: { defaultOpen?: boolea
                             {plan.goal}
                           </span>
                         </p>
-                        <p className="text-xs font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">
+                        <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
                           {plan.frequency}
                         </p>
                       </div>
@@ -217,7 +215,7 @@ function TipsSectionLabel({
       <span
         className={cn(
           "flex h-5 w-5 items-center justify-center rounded-md",
-          color === "violet" && "bg-violet-500/10 text-violet-600",
+          color === "violet" && "bg-muted text-muted-foreground",
           color === "emerald" && "bg-emerald-500/10 text-emerald-600",
           color === "sky" && "bg-sky-500/10 text-sky-600",
           color === "amber" && "bg-amber-500/10 text-amber-600",
@@ -225,9 +223,7 @@ function TipsSectionLabel({
       >
         {icon}
       </span>
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
-        {children}
-      </p>
+      <p className="text-xs font-medium text-muted-foreground">{children}</p>
     </div>
   )
 }

@@ -120,20 +120,14 @@ export function SentenceChallenge({ cardId, term, onGetChallenge, onCheckSentenc
         className={cn(
           "flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition-all active:scale-[0.99]",
           open
-            ? "border-violet-500/30 bg-violet-500/5"
-            : "border-border bg-accent/5 hover:border-violet-500/20 hover:bg-violet-500/[0.02]",
+            ? "border-border bg-muted/40"
+            : "border-border bg-accent/5 hover:border-border hover:bg-muted/40",
         )}
       >
         <div className="flex items-center gap-2.5">
-          <PenLine
-            size={14}
-            className={open ? "text-violet-600 dark:text-violet-400" : "text-muted-foreground/50"}
-          />
+          <PenLine size={14} className={open ? "text-primary" : "text-muted-foreground/50"} />
           <span
-            className={cn(
-              "text-xs font-bold uppercase tracking-[0.18em]",
-              open ? "text-violet-600 dark:text-violet-400" : "text-muted-foreground",
-            )}
+            className={cn("text-xs font-medium", open ? "text-primary" : "text-muted-foreground")}
           >
             Practice Sentence
           </span>
@@ -165,7 +159,7 @@ export function SentenceChallenge({ cardId, term, onGetChallenge, onCheckSentenc
 
               {phase === "loading-challenge" && (
                 <div className="flex items-center gap-2.5 rounded-2xl border border-border bg-accent/5 px-4 py-4">
-                  <Loader2 size={16} className="animate-spin text-violet-500" />
+                  <Loader2 size={16} className="animate-spin text-muted-foreground" />
                   <span className="text-xs font-bold text-muted-foreground">
                     Building your challenge...
                   </span>
@@ -175,12 +169,10 @@ export function SentenceChallenge({ cardId, term, onGetChallenge, onCheckSentenc
               {(phase === "writing" || phase === "checking") && challenge && (
                 <div className="space-y-3">
                   {/* Challenge prompt */}
-                  <div className="rounded-2xl border border-violet-500/20 bg-violet-500/5 p-4 space-y-1.5">
+                  <div className="rounded-2xl border border-border bg-muted/40 p-4 space-y-1.5">
                     <div className="flex items-center gap-1.5">
-                      <BookOpen size={12} className="text-violet-600 dark:text-violet-400" />
-                      <span className="text-xs font-bold uppercase tracking-wide text-violet-600 dark:text-violet-400">
-                        Task
-                      </span>
+                      <BookOpen size={12} className="text-primary" />
+                      <span className="text-xs font-medium text-primary">Task</span>
                     </div>
                     <p className="text-sm font-bold text-foreground leading-relaxed">
                       {challenge.challengePrompt}
@@ -199,14 +191,14 @@ export function SentenceChallenge({ cardId, term, onGetChallenge, onCheckSentenc
                     disabled={phase === "checking"}
                     placeholder={`Write your Korean sentence using "${term}"…`}
                     rows={3}
-                    className="w-full resize-none rounded-2xl border border-border bg-background px-4 py-3 text-base font-medium text-foreground placeholder:text-sm placeholder:text-muted-foreground/40 focus:border-violet-500/40 focus:outline-none focus:ring-1 focus:ring-violet-500/20 disabled:opacity-60 transition-colors sm:text-sm"
+                    className="w-full resize-none rounded-2xl border border-border bg-background px-4 py-3 text-base font-medium text-foreground placeholder:text-sm placeholder:text-muted-foreground/40 focus:border-violet-500/40 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-60 transition-colors sm:text-sm"
                   />
 
                   <button
                     type="button"
                     onClick={handleCheck}
                     disabled={!attempt.trim() || phase === "checking"}
-                    className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-violet-600 text-xs font-bold uppercase tracking-[0.18em] text-white shadow-lg shadow-violet-600/20 transition-all hover:bg-violet-500 active:scale-95 disabled:opacity-40"
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-xs font-medium text-white shadow-sm transition-all hover:bg-primary/90 active:scale-95 disabled:opacity-40"
                   >
                     {phase === "checking" ? (
                       <>
@@ -242,9 +234,7 @@ export function SentenceChallenge({ cardId, term, onGetChallenge, onCheckSentenc
                         ) : (
                           <XCircle size={14} className="text-red-600 dark:text-red-400" />
                         )}
-                        <span
-                          className={cn("text-xs font-bold uppercase tracking-wide", scoreColor)}
-                        >
+                        <span className={cn("text-xs font-medium", scoreColor)}>
                           {result.correct ? "Good job" : "Keep practicing"}
                         </span>
                       </div>
@@ -257,7 +247,7 @@ export function SentenceChallenge({ cardId, term, onGetChallenge, onCheckSentenc
                   {/* Corrected / Better */}
                   {result.correctedSentence && result.correctedSentence !== attempt.trim() && (
                     <div className="rounded-2xl border border-sky-500/20 bg-sky-500/5 p-3 space-y-1">
-                      <span className="text-xs font-bold uppercase tracking-[0.18em] text-sky-600 dark:text-sky-400">
+                      <span className="text-xs font-medium text-sky-600 dark:text-sky-400">
                         Corrected
                       </span>
                       <p className="text-sm font-bold text-foreground">
@@ -270,7 +260,7 @@ export function SentenceChallenge({ cardId, term, onGetChallenge, onCheckSentenc
                     <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-3 space-y-1">
                       <div className="flex items-center gap-1.5">
                         <Star size={11} className="text-amber-600 dark:text-amber-400" />
-                        <span className="text-xs font-bold uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400">
+                        <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
                           More natural
                         </span>
                       </div>
@@ -294,14 +284,14 @@ export function SentenceChallenge({ cardId, term, onGetChallenge, onCheckSentenc
                     <button
                       type="button"
                       onClick={handleRetry}
-                      className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-border bg-background py-3 text-xs font-bold uppercase tracking-wide text-muted-foreground transition-all hover:bg-accent active:scale-95"
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-border bg-background py-3 text-xs font-medium text-muted-foreground transition-all hover:bg-accent active:scale-95"
                     >
                       <RotateCcw size={12} /> Try again
                     </button>
                     <button
                       type="button"
                       onClick={handleNewChallenge}
-                      className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-violet-600 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-md shadow-violet-600/20 transition-all hover:bg-violet-500 active:scale-95"
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-primary py-3 text-xs font-medium text-white shadow-md transition-all hover:bg-primary/90 active:scale-95"
                     >
                       <PenLine size={12} /> New challenge
                     </button>

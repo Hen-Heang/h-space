@@ -133,7 +133,7 @@ export function PersonalExamReviewCard() {
                       {isOpen ? (
                         <div className="mt-4 space-y-4">
                           <div>
-                            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            <p className="text-xs font-medium text-muted-foreground">
                               You may hear
                             </p>
                             <ul className="mt-1.5 space-y-1.5 text-sm leading-6 text-muted-foreground sm:text-base">

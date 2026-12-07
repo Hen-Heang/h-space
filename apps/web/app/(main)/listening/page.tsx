@@ -240,12 +240,9 @@ function ListeningPageContent() {
 
       <motion.div
         variants={itemVariants}
-        className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6"
+        className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6"
       >
-        <p
-          id="listening-topic-label"
-          className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground"
-        >
+        <p id="listening-topic-label" className="text-xs font-medium text-muted-foreground">
           Topic
         </p>
         <div role="group" aria-labelledby="listening-topic-label">
@@ -271,7 +268,7 @@ function ListeningPageContent() {
       {loading && (
         <motion.div
           variants={itemVariants}
-          className="rounded-3xl border border-border bg-card p-6"
+          className="rounded-xl border border-border bg-card p-6"
           aria-busy="true"
           aria-label="Generating lesson"
         >
@@ -287,7 +284,7 @@ function ListeningPageContent() {
           <motion.section
             variants={itemVariants}
             aria-labelledby="listening-lesson-title"
-            className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6"
+            className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
@@ -295,9 +292,7 @@ function ListeningPageContent() {
                   <Headphones size={20} aria-hidden />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                    {lesson.topic}
-                  </p>
+                  <p className="text-xs font-medium text-muted-foreground">{lesson.topic}</p>
                   <h2
                     id="listening-lesson-title"
                     className="text-base font-bold break-words text-foreground"
@@ -357,9 +352,7 @@ function ListeningPageContent() {
               <ol id="listening-transcript" className="mt-2 divide-y divide-border">
                 {lesson.lines.map((line, i) => (
                   <li key={i} className="py-3 first:pt-1 last:pb-0">
-                    <p className="text-xs font-bold uppercase tracking-[0.15em] text-muted-foreground">
-                      {line.speaker}
-                    </p>
+                    <p className="text-xs font-medium text-muted-foreground">{line.speaker}</p>
                     <p
                       lang="ko"
                       className="mt-1 text-lg leading-relaxed font-semibold break-keep text-foreground"
@@ -382,7 +375,7 @@ function ListeningPageContent() {
             >
               <h2
                 id="listening-quiz-heading"
-                className="px-1 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground"
+                className="px-1 text-xs font-medium text-muted-foreground"
               >
                 Comprehension quiz
               </h2>
@@ -481,7 +474,7 @@ function ListeningPageContent() {
                   tabIndex={-1}
                   aria-labelledby="listening-result-score"
                   aria-describedby="listening-result-saved"
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-border bg-card px-5 py-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/60 sm:px-6"
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card px-5 py-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/60 sm:px-6"
                 >
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">

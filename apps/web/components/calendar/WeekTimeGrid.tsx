@@ -115,7 +115,7 @@ export function WeekTimeGrid({
               >
                 <div
                   className={cn(
-                    "text-xs font-mediumr",
+                    "text-xs font-medium",
                     isHoliday ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground",
                   )}
                 >

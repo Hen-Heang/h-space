@@ -115,7 +115,7 @@ function DeckSkeleton() {
       {[1, 2, 3].map((i) => (
         <div
           key={i}
-          className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-sm dark:bg-slate-900/40"
+          className="relative overflow-hidden rounded-xl border border-border bg-card p-5 shadow-sm"
         >
           {/* top mastery bar */}
           <Skeleton className="absolute inset-x-0 top-0 h-1 rounded-none" />
@@ -283,7 +283,7 @@ export function VocabDictionary({
 
           <div className="space-y-4 p-3 sm:p-4" role="group" aria-label="Vocabulary view controls">
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              <p className="mb-2 text-xs font-medium text-muted-foreground">
                 Book · level · priority · part of speech
               </p>
               <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -366,9 +366,7 @@ export function VocabDictionary({
             </div>
 
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                Progress
-              </p>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">Progress</p>
               <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {MASTERY_FILTERS.map(({ value, label }) => (
                   <Button
@@ -487,7 +485,7 @@ export function VocabDictionary({
       </div>
 
       {!loading && words.length > 0 && !filtered.length ? (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border bg-accent/5 p-10 text-center">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-accent/5 p-10 text-center">
           <SearchX size={32} className="mb-4 text-muted-foreground/60" />
           <h3 className="text-base font-semibold text-foreground">No matching words</h3>
           <p className="mt-1 max-w-sm text-sm leading-6 text-muted-foreground">
@@ -500,8 +498,8 @@ export function VocabDictionary({
       ) : null}
 
       {!loading && !words.length ? (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border bg-accent/5 p-10 text-center sm:rounded-3xl sm:p-16">
-          <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-muted/10 text-muted-foreground/60">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-accent/5 p-10 text-center sm:p-16">
+          <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-muted/10 text-muted-foreground/60">
             <Layers3 size={40} />
           </div>
           <h3 className="text-xl font-bold text-foreground">Start Your Collection</h3>

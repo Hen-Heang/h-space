@@ -84,9 +84,7 @@ const CorrectionNotice: FC<{ correction: VoiceCorrection; onDismiss: () => void 
           <Lightbulb size={13} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-200/90">
-            더 자연스럽게
-          </p>
+          <p className="text-xs font-medium text-amber-200/90">더 자연스럽게</p>
           <p className="mt-1 text-sm font-semibold leading-snug text-white" lang="ko">
             {suggestion}
           </p>
@@ -289,7 +287,7 @@ export const RealtimeVoicePanel = memo(function RealtimeVoicePanel({
 
       <header className="relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:flex-nowrap sm:px-6 sm:pt-5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-8 items-center gap-2 rounded-full border border-white/10 bg-white/[0.07] px-3 text-xs font-bold uppercase tracking-[0.14em] text-blue-100 backdrop-blur-xl">
+          <span className="flex h-8 items-center gap-2 rounded-full border border-white/10 bg-white/[0.07] px-3 text-xs font-medium text-blue-100 backdrop-blur-xl">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
             Live Korean
           </span>
@@ -404,7 +402,7 @@ export const RealtimeVoicePanel = memo(function RealtimeVoicePanel({
           )}
 
           <div className="w-full max-w-3xl rounded-[1.5rem] border border-white/10 bg-white/[0.065] px-5 py-5 text-center shadow-2xl shadow-black/20 backdrop-blur-2xl sm:rounded-[2rem] sm:px-8 sm:py-7">
-            <div className="mb-2 flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-blue-300">
+            <div className="mb-2 flex items-center justify-center gap-2 text-xs font-medium text-blue-300">
               <Captions size={13} />
               Hengo · live subtitle
             </div>
@@ -432,7 +430,7 @@ export const RealtimeVoicePanel = memo(function RealtimeVoicePanel({
                 lang="en"
                 aria-live="polite"
               >
-                <span className="mr-1.5 rounded bg-blue-400/15 px-1 py-px align-[1px] text-xs font-bold uppercase tracking-wider text-blue-200">
+                <span className="mr-1.5 rounded bg-blue-400/15 px-1 py-px align-[1px] text-xs font-medium text-blue-200">
                   EN
                 </span>
                 {assistantEnglish}
@@ -452,9 +450,7 @@ export const RealtimeVoicePanel = memo(function RealtimeVoicePanel({
 
           {showKorean && (
             <div className="mt-3 min-h-16 w-full max-w-2xl rounded-2xl border border-white/[0.07] bg-black/15 px-4 py-3 text-center">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-300/80">
-                You · live subtitle
-              </p>
+              <p className="text-xs font-medium text-emerald-300/80">You · live subtitle</p>
               <p
                 className="mt-1 text-sm font-medium leading-relaxed text-slate-200 sm:text-base"
                 lang="ko"
@@ -480,9 +476,7 @@ export const RealtimeVoicePanel = memo(function RealtimeVoicePanel({
 
           {turns.length > 1 && (
             <div className="mt-4 w-full max-w-2xl rounded-2xl border border-white/[0.07] bg-white/[0.035] p-3 text-left">
-              <p className="px-1 pb-2 text-xs font-bold uppercase tracking-[0.15em] text-slate-500">
-                Recent transcript
-              </p>
+              <p className="px-1 pb-2 text-xs font-medium text-slate-500">Recent transcript</p>
               <div className="max-h-28 space-y-2 overflow-y-auto pr-1">
                 {turns.slice(-4).map((turn) => (
                   <div key={turn.id} className="flex gap-2 text-xs leading-relaxed sm:text-xs">

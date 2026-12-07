@@ -196,7 +196,7 @@ function FilterPanel({
         <div role="group" aria-labelledby="filter-difficulty-label">
           <p
             id="filter-difficulty-label"
-            className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+            className="mb-2 text-xs font-medium text-muted-foreground"
           >
             Difficulty
           </p>
@@ -211,10 +211,7 @@ function FilterPanel({
 
       {situations.length > 1 && (
         <div role="group" aria-labelledby="filter-situation-label">
-          <p
-            id="filter-situation-label"
-            className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-          >
+          <p id="filter-situation-label" className="mb-2 text-xs font-medium text-muted-foreground">
             Situation
           </p>
           <Input
