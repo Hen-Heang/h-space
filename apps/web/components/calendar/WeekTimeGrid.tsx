@@ -83,7 +83,7 @@ export function WeekTimeGrid({
   return (
     <div className="flex h-full flex-col overflow-hidden">
       {/* Sticky day-header row */}
-      <div className="flex border-b border-border/60 bg-card/60 backdrop-blur-md">
+      <div className="flex border-b border-border bg-card">
         <div
           className="flex w-14 shrink-0 items-end justify-end pb-2 pr-1.5 text-xs font-medium text-muted-foreground sm:w-16"
           title="Times use your local time zone"
@@ -115,7 +115,7 @@ export function WeekTimeGrid({
               >
                 <div
                   className={cn(
-                    "text-xs font-semibold uppercase tracking-wider",
+                    "text-xs font-mediumr",
                     isHoliday ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground",
                   )}
                 >

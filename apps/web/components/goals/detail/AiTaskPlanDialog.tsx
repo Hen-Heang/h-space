@@ -103,7 +103,7 @@ export function AiTaskPlanDialog({
       <DialogContent className="flex max-h-[90dvh] w-[calc(100vw-2rem)] max-w-[560px] flex-col gap-0 overflow-hidden rounded-2xl p-0">
         <div className="border-b border-border/60 px-5 py-4">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-            <Sparkles className="h-4 w-4 text-violet-500" /> Draft a task plan
+            <Sparkles className="h-4 w-4 text-muted-foreground" /> Draft a task plan
           </DialogTitle>
           <DialogDescription className="mt-1 text-xs">
             Review and edit the draft before anything is saved. Nothing is created until you apply.

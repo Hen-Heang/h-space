@@ -63,7 +63,7 @@ export function ShareGoalCard({ goalId, shareCode, onRegenerated }: ShareGoalCar
 
   return (
     <Card className="border-border bg-card/50 p-5 shadow-sm sm:p-6">
-      <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+      <h3 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
         <Link2 size={14} /> Share link
       </h3>
       <p className="mt-2 mb-5 text-sm font-medium leading-relaxed text-muted-foreground">

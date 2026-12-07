@@ -259,7 +259,7 @@ export function TodaysTasks({ className }: TodaysTasksProps) {
                     <ChevronDown className="h-3 w-3 opacity-60" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-60 rounded-lg p-2 shadow-lg">
+                <DropdownMenuContent align="start" className="w-60 rounded-lg p-2 shadow-md">
                   <DropdownMenuLabel className="px-3 pt-2 text-xs font-medium text-muted-foreground">
                     Assign to
                   </DropdownMenuLabel>
@@ -455,7 +455,7 @@ export function TodaysTasks({ className }: TodaysTasksProps) {
                 {isFiltered ? "Filter goals (on)" : "Filter goals"}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-60 rounded-lg p-2 shadow-lg">
+            <DropdownMenuContent align="end" className="w-60 rounded-lg p-2 shadow-md">
               <DropdownMenuLabel className="px-3 pt-2 text-xs font-medium text-muted-foreground">
                 Show tasks from
               </DropdownMenuLabel>
