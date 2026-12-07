@@ -163,11 +163,11 @@ export default function AchievementsPage() {
           {/* Level progress */}
           <motion.div
             variants={itemVariants}
-            className="rounded-lg border border-border bg-card p-5 shadow-sm dark:bg-slate-900/40"
+            className="rounded-lg border border-border bg-card p-5 shadow-sm"
           >
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
+                <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-muted text-foreground">
                   <Trophy size={22} />
                 </div>
                 <div>
@@ -187,7 +187,7 @@ export default function AchievementsPage() {
             <div className="mt-5">
               <div className="h-3 w-full overflow-hidden rounded-full bg-muted">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all"
+                  className="h-full rounded-full bg-success transition-all"
                   style={{ width: `${nextPct}%` }}
                 />
               </div>

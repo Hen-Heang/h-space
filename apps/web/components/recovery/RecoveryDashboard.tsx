@@ -161,7 +161,7 @@ export function RecoveryDashboard({
       label: "Recovery Plan",
       description: "When–Then plans and environment protection",
       icon: ListChecks,
-      color: "bg-violet-500/10 text-violet-600 dark:bg-violet-400/10 dark:text-violet-400",
+      color: "bg-muted text-muted-foreground",
     },
     {
       href: "/growth/recovery/triggers",
@@ -207,9 +207,7 @@ export function RecoveryDashboard({
         <div className="relative">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-blue-300">
-                Recovery workspace
-              </p>
+              <p className="text-xs font-medium text-blue-300">Recovery workspace</p>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-[1.75rem]">
                 {greeting()}
                 {displayName ? `, ${displayName.split(" ")[0]}` : ""}
