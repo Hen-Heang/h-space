@@ -115,7 +115,7 @@ export function ContinueCard({
   return (
     <section
       aria-labelledby="continue-heading"
-      className="app-surface border-primary/30 bg-linear-to-br from-primary/[0.06] to-card p-5 sm:p-6"
+      className="app-surface border-primary/30 p-5 sm:p-6"
     >
       <p className="app-kicker">
         Continue · Step {position} of {total}

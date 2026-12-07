@@ -200,7 +200,7 @@ function NewPhraseCardInner() {
     return (
       <div className="space-y-4 pb-12">
         <Skeleton className="h-8 w-32 rounded-xl" />
-        <Skeleton className="h-96 w-full rounded-3xl" />
+        <Skeleton className="h-96 w-full rounded-xl" />
       </div>
     )
   }
@@ -283,9 +283,7 @@ function NewPhraseCardInner() {
         </div>
 
         <div className="space-y-3 rounded-2xl border border-border p-4">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            Main question
-          </p>
+          <p className="text-xs font-medium text-muted-foreground">Main question</p>
           <div>
             <FieldLabel>Korean</FieldLabel>
             <Input
@@ -342,9 +340,7 @@ function NewPhraseCardInner() {
 
         <div className="space-y-3 rounded-2xl border border-border p-4">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Answers
-            </p>
+            <p className="text-xs font-medium text-muted-foreground">Answers</p>
             <Button
               type="button"
               variant="outline"
@@ -456,9 +452,7 @@ function NewPhraseCardInner() {
         </div>
 
         <div className="rounded-2xl border border-border p-4">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            Vocabulary (optional)
-          </p>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Vocabulary (optional)</p>
           <VocabularyEditor values={vocabulary} onChange={setVocabulary} />
         </div>
 
@@ -471,7 +465,7 @@ function NewPhraseCardInner() {
           />
         </div>
 
-        <div className="sticky bottom-[calc(var(--shell-bottom-nav-h,0px)+1rem)] z-10 rounded-2xl border border-border bg-card/95 p-3 shadow-xl backdrop-blur-xl dark:bg-slate-900/90">
+        <div className="sticky bottom-[calc(var(--shell-bottom-nav-h,0px)+1rem)] z-10 rounded-2xl border border-border bg-card/95 p-3 shadow-sm backdrop-blur-xl dark:bg-slate-900/90">
           <Button type="submit" disabled={saving} className="h-12 w-full">
             {saving ? "Saving..." : isEdit ? "Save changes" : "Create card"}
           </Button>

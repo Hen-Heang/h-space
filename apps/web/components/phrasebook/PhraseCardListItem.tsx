@@ -36,7 +36,7 @@ export function PhraseCardListItem({
   const romanizationVisible = romanizationPreference === "always"
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 shadow-sm dark:bg-slate-900/40 sm:p-5">
+    <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="mb-1.5 flex flex-wrap items-center gap-1.5">

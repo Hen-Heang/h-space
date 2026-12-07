@@ -34,9 +34,7 @@ export default function KoreanCoachScenariosPage() {
             Korean Coach
           </Link>
         </Button>
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
-          Scenario practice
-        </p>
+        <p className="text-xs font-medium text-primary">Scenario practice</p>
         <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
           What do you need to say?
         </h2>
@@ -105,7 +103,7 @@ export default function KoreanCoachScenariosPage() {
               </CardHeader>
               <CardContent className="mt-auto space-y-4">
                 <div>
-                  <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
                     <Target className="size-3.5" aria-hidden="true" />
                     You will practise
                   </p>

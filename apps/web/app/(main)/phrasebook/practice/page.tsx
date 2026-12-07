@@ -106,7 +106,7 @@ function PhrasebookPracticeInner() {
     return (
       <div className="space-y-4 pb-12">
         <Skeleton className="h-8 w-32 rounded-xl" />
-        <Skeleton className="h-96 w-full rounded-3xl" />
+        <Skeleton className="h-96 w-full rounded-xl" />
       </div>
     )
   }
@@ -184,9 +184,7 @@ function PhrasebookPracticeInner() {
     <div className="space-y-5 pb-12">
       <div className="flex items-center justify-between">
         <BackLink href={exitHref} label="Back" />
-        <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
-          {MODE_TITLE[mode]}
-        </h2>
+        <h2 className="text-sm font-semibold text-muted-foreground">{MODE_TITLE[mode]}</h2>
       </div>
 
       {mode === "learn" && (

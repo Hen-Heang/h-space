@@ -36,7 +36,7 @@ export function StickyActionBar({
           "fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:static sm:z-auto sm:px-0",
       )}
     >
-      <div className="flex flex-col gap-2 rounded-2xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur sm:flex-row sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
+      <div className="flex flex-col gap-2 rounded-2xl border border-border bg-background/95 p-2 shadow-sm backdrop-blur sm:flex-row sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
         {children}
       </div>
     </div>

@@ -106,7 +106,7 @@ function PracticeSession() {
     return (
       <div className="mx-auto max-w-2xl space-y-4 px-4 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 sm:pt-6">
         <Skeleton className="h-8 w-40 rounded-lg" />
-        <Skeleton className="h-80 w-full rounded-3xl" />
+        <Skeleton className="h-80 w-full rounded-xl" />
       </div>
     )
   }
@@ -211,15 +211,13 @@ function StepCard({ item }: { item: MissionItem }) {
   const done = item.status === "completed"
 
   return (
-    <div className="rounded-3xl border border-border bg-card p-6 shadow-sm dark:bg-slate-900/40 sm:p-8">
+    <div className="rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
       <div className="flex items-center gap-2.5">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/15">
           <MissionItemIcon type={item.type} size={17} />
         </span>
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
-            {missionItemLabel(item.type)}
-          </p>
+          <p className="text-xs font-medium text-primary">{missionItemLabel(item.type)}</p>
           <p className="text-sm font-medium text-muted-foreground">{missionItemSummary(item)}</p>
         </div>
       </div>
@@ -378,7 +376,7 @@ function CompletionSummary({
       {mission.items.length > 0 && (
         <motion.ul
           variants={itemVariants}
-          className="space-y-2 rounded-3xl border border-border bg-card p-5 dark:bg-slate-900/40"
+          className="space-y-2 rounded-xl border border-border bg-card p-5"
         >
           {mission.items.map((item) => (
             <li key={item.id} className="flex items-center gap-2 text-sm text-foreground">
@@ -411,9 +409,9 @@ function CompletionSummary({
           already banked either way. */}
       <motion.div variants={itemVariants}>
         {dueLoading ? (
-          <Skeleton className="h-44 w-full rounded-3xl" />
+          <Skeleton className="h-44 w-full rounded-xl" />
         ) : nextBatch > 0 ? (
-          <div className="rounded-3xl border border-primary/20 bg-primary/[0.04] p-5">
+          <div className="rounded-xl border border-primary/20 bg-primary/[0.04] p-5">
             <p className="text-sm font-bold text-foreground">Want to keep going?</p>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
               {dueCount.toLocaleString()} {dueCount === 1 ? "word is" : "words are"} still due for
@@ -433,7 +431,7 @@ function CompletionSummary({
             </Link>
           </div>
         ) : (
-          <div className="rounded-3xl border border-border bg-card p-5 dark:bg-slate-900/40">
+          <div className="rounded-xl border border-border bg-card p-5">
             <p className="text-sm font-bold text-foreground">You&apos;re all caught up</p>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
               Nothing else is due for review right now. Your next words come back around as they

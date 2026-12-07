@@ -209,9 +209,7 @@ export default function KoreanCoachListeningPage() {
               <Headphones className="size-7" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
-                Listening focus
-              </p>
+              <p className="text-xs font-medium text-primary">Listening focus</p>
               <h2 className="mt-2 text-3xl font-semibold tracking-tight">Listen before you read</h2>
               <p className="mt-3 leading-7 text-muted-foreground">
                 Hear a short Korean sentence, type what you understood, then reveal the transcript
@@ -337,9 +335,7 @@ export default function KoreanCoachListeningPage() {
           ) : (
             <div className="space-y-5">
               <div className="rounded-xl border border-border/70 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  You understood
-                </p>
+                <p className="text-xs font-medium text-muted-foreground">You understood</p>
                 <p className="mt-2 text-sm">{answer}</p>
               </div>
 
@@ -387,9 +383,7 @@ export default function KoreanCoachListeningPage() {
 
               {englishVisible ? (
                 <div className="rounded-xl bg-muted/35 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    English meaning
-                  </p>
+                  <p className="text-xs font-medium text-muted-foreground">English meaning</p>
                   <p className="mt-2">{challenge.phrase.english}</p>
                 </div>
               ) : (

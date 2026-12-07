@@ -137,7 +137,7 @@ export function MessageGenerator({ initialCategory }: { initialCategory?: string
 
       <motion.div
         variants={itemVariants}
-        className="rounded-lg border border-border bg-card p-5 shadow-sm dark:bg-slate-900/40"
+        className="rounded-lg border border-border bg-card p-5 shadow-sm"
       >
         <label className="text-sm font-semibold text-foreground">Category</label>
         <ChipSelect options={categories} value={category} onChange={setCategory} className="mt-3" />
@@ -182,10 +182,7 @@ export function MessageGenerator({ initialCategory }: { initialCategory?: string
       {loading && (
         <motion.div variants={itemVariants} className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="rounded-lg border border-border bg-card p-4 dark:bg-slate-900/40"
-            >
+            <div key={i} className="rounded-lg border border-border bg-card p-4">
               <Skeleton className="h-4 w-24" />
               <Skeleton className="mt-3 h-6 w-2/3" />
               <Skeleton className="mt-2 h-4 w-1/2" />

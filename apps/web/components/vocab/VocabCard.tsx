@@ -209,7 +209,7 @@ export function VocabCard({ item, onReview, onUpdate, onDelete }: VocabCardProps
         : "bg-red-500/10 text-red-600 ring-red-500/20 dark:text-red-400"
 
   return (
-    <div className="group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-card p-4 shadow-sm transition-all dark:bg-slate-900/40 dark:backdrop-blur-md sm:p-5 sm:hover:-translate-y-1 sm:hover:shadow-xl">
+    <div className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card p-4 shadow-sm transition-all dark:backdrop-blur-md sm:p-5 sm:hover:-translate-y-1 sm:hover:shadow-xl">
       {/* Mastery Progress Bar (Top) */}
       <div
         className="absolute inset-x-0 top-0 h-1 bg-accent/10"
@@ -296,7 +296,7 @@ export function VocabCard({ item, onReview, onUpdate, onDelete }: VocabCardProps
                         <Trash2 size={14} />
                       </Button>
                     </AlertDialogTrigger>
-                    <AlertDialogContent className="rounded-3xl">
+                    <AlertDialogContent className="rounded-xl">
                       <AlertDialogHeader>
                         <AlertDialogTitle>Delete “{item.term}”?</AlertDialogTitle>
                         <AlertDialogDescription>
@@ -323,7 +323,7 @@ export function VocabCard({ item, onReview, onUpdate, onDelete }: VocabCardProps
                 )}
                 <div
                   className={cn(
-                    "shrink-0 rounded-2xl px-3 py-1.5 text-xs font-bold uppercase tracking-wide ring-1",
+                    "shrink-0 rounded-2xl px-3 py-1.5 text-xs font-medium ring-1",
                     masteryBg,
                   )}
                 >
@@ -333,7 +333,7 @@ export function VocabCard({ item, onReview, onUpdate, onDelete }: VocabCardProps
               {item.difficultyLevel && (
                 <span
                   className={cn(
-                    "rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wider",
+                    "rounded-full px-2 py-0.5 text-xs font-medium",
                     item.difficultyLevel === "Easy"
                       ? "bg-emerald-500/10 text-emerald-600"
                       : item.difficultyLevel === "Medium"
@@ -352,9 +352,7 @@ export function VocabCard({ item, onReview, onUpdate, onDelete }: VocabCardProps
             <div className="mt-6 rounded-2xl border border-border bg-accent/5 p-4 dark:bg-white/5">
               <div className="flex items-center gap-2 mb-2">
                 <BookOpen size={12} className="text-muted-foreground/40" />
-                <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  Usage Context
-                </span>
+                <span className="text-xs font-medium text-muted-foreground">Usage Context</span>
               </div>
               <p className="text-sm font-bold leading-relaxed text-foreground/80 [overflow-wrap:anywhere] sm:text-base">
                 {item.example}
@@ -376,7 +374,7 @@ export function VocabCard({ item, onReview, onUpdate, onDelete }: VocabCardProps
             item.tags.map((tag) => (
               <span
                 key={tag}
-                className="flex items-center gap-1 rounded-full bg-accent/30 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-muted-foreground/70"
+                className="flex items-center gap-1 rounded-full bg-accent/30 px-2.5 py-1 text-xs font-medium text-muted-foreground/70"
               >
                 <Tag size={10} />
                 {tag}

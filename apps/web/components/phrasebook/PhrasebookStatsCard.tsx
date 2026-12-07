@@ -63,9 +63,7 @@ export function PhrasebookStatsCard() {
               {stats[tile.key]}
               {tile.suffix ?? ""}
             </p>
-            <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {tile.label}
-            </p>
+            <p className="mt-1 text-xs font-medium text-muted-foreground">{tile.label}</p>
           </div>
         ))}
       </div>
@@ -85,9 +83,7 @@ export function PhrasebookStatsCard() {
 
       {stats.mostDifficultSituations.length > 0 && (
         <div>
-          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Toughest situations
-          </p>
+          <p className="mb-1.5 text-xs font-medium text-muted-foreground">Toughest situations</p>
           <div className="flex flex-wrap gap-1.5">
             {stats.mostDifficultSituations.map((s) => (
               <span

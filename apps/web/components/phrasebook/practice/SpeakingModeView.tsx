@@ -94,15 +94,15 @@ export function SpeakingModeView({ cards, onExhausted }: SpeakingModeViewProps) 
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-muted-foreground">
+      <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
         <span>
           {index + 1} / {cards.length}
         </span>
         <span>{situationLabel(card.situation)}</span>
       </div>
 
-      <div className="flex flex-col items-center gap-3 rounded-3xl border border-border bg-card p-6 text-center dark:bg-slate-900/40 sm:p-8">
-        <span className="rounded-full bg-accent/40 px-3 py-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-6 text-center sm:p-8">
+        <span className="rounded-full bg-accent/40 px-3 py-1 text-xs font-medium text-muted-foreground">
           Answer aloud
         </span>
         <p className="break-keep text-2xl font-bold leading-snug text-foreground [overflow-wrap:anywhere]">
@@ -135,10 +135,10 @@ export function SpeakingModeView({ cards, onExhausted }: SpeakingModeViewProps) 
             onClick={status === "listening" ? handleStop : start}
             aria-label={status === "listening" ? "Stop recording" : "Record your spoken answer"}
             className={cn(
-              "flex h-24 w-24 items-center justify-center rounded-full text-white shadow-lg transition-all active:scale-95 disabled:opacity-50",
+              "flex h-24 w-24 items-center justify-center rounded-full text-white shadow-sm transition-all active:scale-95 disabled:opacity-50",
               status === "listening"
-                ? "animate-pulse bg-red-600 shadow-red-600/30"
-                : "bg-violet-600 shadow-violet-600/30 hover:bg-violet-500",
+                ? "animate-pulse bg-red-600"
+                : "bg-primary hover:bg-primary/90",
             )}
           >
             {evaluating ? (
@@ -200,9 +200,7 @@ export function SpeakingModeView({ cards, onExhausted }: SpeakingModeViewProps) 
           <div className="rounded-2xl border border-sky-500/20 bg-sky-500/5 p-3">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wide text-sky-600 dark:text-sky-400">
-                  Corrected
-                </p>
+                <p className="text-xs font-medium text-sky-600 dark:text-sky-400">Corrected</p>
                 <p className="break-keep text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
                   {feedback.correctedSentence}
                 </p>
@@ -220,7 +218,7 @@ export function SpeakingModeView({ cards, onExhausted }: SpeakingModeViewProps) 
               <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">
+                    <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
                       More natural
                     </p>
                     <p className="break-keep text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
@@ -251,9 +249,7 @@ export function SpeakingModeView({ cards, onExhausted }: SpeakingModeViewProps) 
 
           {feedback.retryWords.length > 0 && (
             <div>
-              <p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground/70">
-                Worth retrying
-              </p>
+              <p className="mb-1 text-xs font-medium text-muted-foreground/70">Worth retrying</p>
               <div className="flex flex-wrap gap-2">
                 {feedback.retryWords.map((w) => (
                   <span

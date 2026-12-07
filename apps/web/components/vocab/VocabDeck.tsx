@@ -79,7 +79,7 @@ function DeckAddForm({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center justify-center gap-2 border-t border-border/60 px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-muted-foreground transition-colors hover:bg-accent/5 hover:text-foreground"
+        className="flex w-full items-center justify-center gap-2 border-t border-border/60 px-4 py-3.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/5 hover:text-foreground"
       >
         <Plus size={14} />
         Add word to this deck
@@ -93,7 +93,7 @@ function DeckAddForm({
   return (
     <div className="space-y-2 border-t border-border/60 bg-accent/[0.03] p-3 sm:p-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="truncate text-xs font-bold uppercase tracking-wide text-muted-foreground">
+        <p className="truncate text-xs font-medium text-muted-foreground">
           New word in “{category}”
         </p>
         <button
@@ -194,7 +194,7 @@ export function VocabDeck({
   return (
     <div
       data-open={isOpen}
-      className="h-full overflow-hidden rounded-[1.8rem] border border-border bg-card shadow-sm dark:bg-slate-900/40"
+      className="h-full overflow-hidden rounded-xl border border-border bg-card shadow-sm"
     >
       {/* Deck header — compact vertical card when the deck sits in the grid, full row otherwise */}
       {viewMode === "grid" && !isOpen ? (
@@ -319,7 +319,7 @@ export function VocabDeck({
                       <button
                         type="button"
                         onClick={() => setExpandedId(null)}
-                        className="mt-2 w-full rounded-xl py-2 text-xs font-bold uppercase tracking-wide text-muted-foreground transition-colors hover:bg-accent/30 hover:text-foreground"
+                        className="mt-2 w-full rounded-xl py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/30 hover:text-foreground"
                       >
                         Collapse
                       </button>

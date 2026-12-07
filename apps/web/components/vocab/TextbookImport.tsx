@@ -79,19 +79,14 @@ export function TextbookImport({ existingTerms, onImport, embedded = false }: Te
 
   return (
     <div
-      className={cn(
-        !embedded &&
-          "rounded-3xl border border-border bg-card p-5 shadow-xl dark:bg-slate-900/40 sm:rounded-3xl sm:p-8",
-      )}
+      className={cn(!embedded && "rounded-xl border border-border bg-card p-5 shadow-sm sm:p-8")}
     >
       {!embedded && (
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-violet-500 shadow-[0_0_8px_rgba(139,92,246,0.5)]" />
-              <p className="text-xs font-bold uppercase tracking-wide text-violet-600 dark:text-violet-400">
-                Textbook Import
-              </p>
+              <div className="h-2 w-2 rounded-full bg-primary" />
+              <p className="text-xs font-medium text-primary">Textbook Import</p>
             </div>
             <h3 className="mt-3 text-xl font-bold text-foreground sm:mt-4 sm:text-2xl">
               Paste Your Lesson
@@ -101,7 +96,7 @@ export function TextbookImport({ existingTerms, onImport, embedded = false }: Te
               it here. AI turns it into flashcards — your translations are kept exactly as written.
             </p>
           </div>
-          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-600 sm:flex">
+          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground sm:flex">
             <ClipboardPaste size={24} />
           </div>
         </div>
@@ -114,7 +109,7 @@ export function TextbookImport({ existingTerms, onImport, embedded = false }: Te
           onChange={(e) => setDeckName(e.target.value)}
           placeholder='Deck name, e.g. "사회통합 1과 — 대인 관계"'
           maxLength={100}
-          className="w-full rounded-2xl border border-border bg-background px-4 py-3 text-base font-bold text-foreground placeholder:text-sm placeholder:text-muted-foreground/40 focus:border-violet-500/40 focus:outline-none focus:ring-1 focus:ring-violet-500/20 transition-colors sm:text-sm"
+          className="w-full rounded-2xl border border-border bg-background px-4 py-3 text-base font-bold text-foreground placeholder:text-sm placeholder:text-muted-foreground/40 focus:border-violet-500/40 focus:outline-none focus:ring-1 focus:ring-ring transition-colors sm:text-sm"
         />
         <textarea
           value={text}
@@ -124,15 +119,11 @@ export function TextbookImport({ existingTerms, onImport, embedded = false }: Te
           }
           rows={6}
           maxLength={8000}
-          className="w-full resize-none rounded-2xl border border-border bg-background px-4 py-3 text-base font-medium text-foreground placeholder:text-sm placeholder:text-muted-foreground/40 focus:border-violet-500/40 focus:outline-none focus:ring-1 focus:ring-violet-500/20 transition-colors sm:resize-y sm:text-sm"
+          className="w-full resize-none rounded-2xl border border-border bg-background px-4 py-3 text-base font-medium text-foreground placeholder:text-sm placeholder:text-muted-foreground/40 focus:border-violet-500/40 focus:outline-none focus:ring-1 focus:ring-ring transition-colors sm:resize-y sm:text-sm"
         />
         {text.trim() && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs font-bold">
-            <span
-              className={
-                entries.length ? "text-violet-600 dark:text-violet-400" : "text-destructive"
-              }
-            >
+            <span className={entries.length ? "text-primary" : "text-destructive"}>
               {entries.length
                 ? `${entries.length} word${entries.length === 1 ? "" : "s"} ready to import`
                 : "No vocabulary entries detected"}
@@ -170,13 +161,13 @@ export function TextbookImport({ existingTerms, onImport, embedded = false }: Te
                       if (e.key === "Enter") saveEditing()
                       if (e.key === "Escape") setEditingIndex(null)
                     }}
-                    className="flex-1 rounded-lg border border-violet-500/40 bg-card px-2 py-1 text-sm font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-violet-500/20"
+                    className="flex-1 rounded-lg border border-border bg-card px-2 py-1 text-sm font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                   />
                 ) : (
                   <button
                     type="button"
                     onClick={() => startEditing(index)}
-                    className="flex-1 truncate text-left transition-colors hover:text-violet-600 dark:hover:text-violet-400"
+                    className="flex-1 truncate text-left transition-colors hover:text-primary"
                   >
                     {entry}
                   </button>
@@ -203,7 +194,7 @@ export function TextbookImport({ existingTerms, onImport, embedded = false }: Te
         )}
         <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
           <Button
-            className="h-12 w-full rounded-2xl bg-violet-600 px-7 text-sm font-bold text-white shadow-xl shadow-violet-600/20 transition-all hover:bg-violet-500 active:scale-95 sm:w-auto"
+            className="h-12 w-full rounded-2xl bg-primary px-7 text-sm font-bold text-white shadow-sm transition-all hover:bg-primary/90 active:scale-95 sm:w-auto"
             onClick={handleImport}
             disabled={!deckName.trim() || !entries.length || importing}
           >
@@ -218,7 +209,7 @@ export function TextbookImport({ existingTerms, onImport, embedded = false }: Te
             )}
           </Button>
           {message && (
-            <span className="text-center text-xs font-bold text-violet-600 dark:text-violet-400 sm:text-left">
+            <span className="text-center text-xs font-bold text-primary sm:text-left">
               {message}
             </span>
           )}
