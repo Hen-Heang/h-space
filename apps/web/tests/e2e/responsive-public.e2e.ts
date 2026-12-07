@@ -104,10 +104,9 @@ test.describe("public responsive shell", () => {
   test("all landing sections reveal during real scrolling", async ({ page }) => {
     await page.goto("/")
     for (const name of [
+      "Four everyday workspaces",
       "Hengo Learning stays focused on workplace Korean.",
-      "One loop, from real work to fluency.",
-      "Made for engineers, not tourists.",
-      "Ready to speak Korean at work?",
+      "One space for your projects.",
     ]) {
       const heading = page.getByRole("heading", { name })
       await heading.scrollIntoViewIfNeeded()

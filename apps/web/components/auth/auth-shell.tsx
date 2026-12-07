@@ -40,8 +40,8 @@ const SPACE_APPS: Array<{ icon: LucideIcon; label: string; area: string; tile: s
   },
   {
     icon: WalletCards,
-    label: "Luyra",
-    area: "Personal finance",
+    label: "Finance",
+    area: "Money & budgets",
     tile: "bg-muted text-foreground",
   },
   {

@@ -18,7 +18,7 @@ function wrapEmail(title: string, bodyHtml: string): string {
     <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;padding:24px;">
       <h1 style="margin:0 0 16px;font-size:18px;">${escapeHtml(title)}</h1>
       ${bodyHtml}
-      <p style="margin:24px 0 0;font-size:12px;color:#71717a;">Sent by Luyra.</p>
+      <p style="margin:24px 0 0;font-size:12px;color:#71717a;">Sent by H-Space Finance.</p>
     </div>
   </body>
 </html>`
@@ -105,7 +105,7 @@ export async function sendWeeklySummaryEmail(
   const summary = await getWeeklySummary(userId)
   const result = await sendEmail({
     to,
-    subject: "Weekly summary — Luyra",
+    subject: "Weekly summary — H-Space Finance",
     html: formatWeeklyEmail(summary),
   })
   return result.ok ? { sent: true } : { sent: false, reason: "send_failed" }
@@ -125,7 +125,7 @@ export async function sendMonthlyReportEmail(
   const report = await getMonthlyReport(userId, month)
   const result = await sendEmail({
     to,
-    subject: `${monthLabel} report — Luyra`,
+    subject: `${monthLabel} report — H-Space Finance`,
     html: formatMonthlyEmail(report, monthLabel),
   })
   return result.ok ? { sent: true } : { sent: false, reason: "send_failed" }
