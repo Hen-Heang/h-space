@@ -12,6 +12,7 @@ import type { Habit } from "@/lib/types"
 import { CATEGORY_COLORS, CATEGORY_ICONS, CATEGORY_LABELS } from "./categoryMeta"
 import { MilestoneBadge } from "./MilestoneBadge"
 import { WeekStrip } from "./WeekStrip"
+import { siteUrl } from "@/lib/site-url"
 
 export function HabitCard({ habit }: { habit: Habit }) {
   const { checkins, currentStreak, milestone, loading, pendingDates, toggleCheckin } =
@@ -99,7 +100,7 @@ export function HabitCard({ habit }: { habit: Habit }) {
             <ReminderButton
               entityType="habit"
               entityId={habit.id}
-              deepLink="https://hengo.henheang.site/growth/habits"
+              deepLink={siteUrl("/growth/habits")}
               defaultTitle={`Check in: ${habit.label}`}
             />
           </div>

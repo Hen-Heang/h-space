@@ -18,6 +18,7 @@ import { useSessionTimer } from "@/hooks/useSessionTimer"
 import { filterJournalEntries, sortJournalEntries } from "@/lib/journal"
 import { containerVariants, itemVariants } from "@/lib/motion"
 import { getApiErrorMessage } from "@/lib/api"
+import { siteUrl } from "@/lib/site-url"
 
 function JournalLoadingState() {
   return (
@@ -83,7 +84,7 @@ export default function JournalPage() {
             <span className="text-xs font-medium text-muted-foreground">Daily reminder</span>
             <ReminderButton
               entityType="journal_prompt"
-              deepLink="https://hengo.henheang.site/growth/journal"
+              deepLink={siteUrl("/growth/journal")}
               defaultTitle="Time to journal"
             />
           </div>

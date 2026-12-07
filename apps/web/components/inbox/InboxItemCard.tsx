@@ -38,6 +38,7 @@ import { getApiErrorMessage } from "@/lib/api"
 import { useInboxMutations } from "@/hooks/useInbox"
 import type { InboxItem } from "@/lib/inbox"
 import { cn } from "@/lib/utils"
+import { siteUrl } from "@/lib/site-url"
 
 const TYPE_LABEL: Record<InboxItem["itemType"], string> = {
   idea: "Idea",
@@ -190,7 +191,7 @@ export function InboxItemCard({ item }: { item: InboxItem }) {
           <ReminderButton
             entityType="inbox_item"
             entityId={item.id}
-            deepLink="https://hengo.henheang.site/inbox"
+            deepLink={siteUrl("/inbox")}
             defaultTitle={item.title?.trim() || item.content.slice(0, 60)}
           />
 
