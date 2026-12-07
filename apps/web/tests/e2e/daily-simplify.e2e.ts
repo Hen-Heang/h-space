@@ -369,8 +369,10 @@ async function shot(page: Page, name: string) {
 test.use({ screenshot: "off", trace: "off" })
 
 const VIEWPORTS = [
-  { name: "375", width: 375, height: 812, mobile: true },
-  { name: "1440", width: 1440, height: 900, mobile: false },
+  { name: "375", width: 375, height: 812, mobile: true, scale: 2 },
+  // iPhone 15 Pro Max (430x932 CSS px, 3x).
+  { name: "430", width: 430, height: 932, mobile: true, scale: 3 },
+  { name: "1440", width: 1440, height: 900, mobile: false, scale: 1 },
 ] as const
 
 for (const vp of VIEWPORTS) {
@@ -380,7 +382,7 @@ for (const vp of VIEWPORTS) {
       viewport: { width: vp.width, height: vp.height },
       isMobile: vp.mobile,
       hasTouch: vp.mobile,
-      deviceScaleFactor: vp.mobile ? 2 : 1,
+      deviceScaleFactor: vp.scale,
     })
     test.setTimeout(300_000)
 
@@ -713,6 +715,38 @@ for (const vp of VIEWPORTS) {
       })
       expect(ring.outline !== "none" || ring.shadow !== "none").toBe(true)
       await shot(page, `${vp.name}-keyboard-focus`)
+    })
+
+    test("scrolled to the end, the last item clears the bottom bar", async ({ page }) => {
+      test.skip(shotsOnly || !vp.mobile)
+      for (const [path, last] of [
+        [
+          "/home",
+          page.getByRole("navigation", { name: "Daily shortcuts" }).getByRole("link").last(),
+        ],
+        ["/goals/tasks", page.getByRole("button", { name: /^Mark ".*" complete$/ }).last()],
+        ["/goals", page.getByRole("button", { name: /^Actions for / }).last()],
+      ] as const) {
+        await page.goto(path)
+        await expect(last).toBeVisible({ timeout: 90_000 })
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+        await page.waitForTimeout(400)
+        const nav = await page.getByRole("navigation", { name: "Primary" }).last().boundingBox()
+        const box = (await last.boundingBox())!
+        expect(
+          box.y + box.height,
+          `${path}: last item ends above the bottom bar`,
+        ).toBeLessThanOrEqual(nav!.y)
+        // Nothing else is drawn over its centre (the tap lands on it).
+        const hit = await last.evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+          return !!top && (el === top || el.contains(top))
+        })
+        expect(hit, `${path}: last item is tappable`).toBe(true)
+        await hideDevOverlay(page)
+        await page.screenshot({ path: `${shotDir}/${vp.name}-${path.replace(/\//g, "_")}-end.png` })
+      }
     })
   })
 }
