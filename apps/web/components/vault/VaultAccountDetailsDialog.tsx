@@ -21,9 +21,7 @@ const REVEAL_MS = 30_000
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid gap-1 py-2.5 sm:grid-cols-[8rem_1fr] sm:gap-3">
-      <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-[0.06em]">
-        {label}
-      </dt>
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
       <dd className="min-w-0 text-sm text-foreground">{children}</dd>
     </div>
   )
@@ -194,7 +192,7 @@ export function VaultAccountDetailsDialog({
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary bg-linear-to-br from-primary-navy to-primary-accent px-4 text-sm font-semibold text-primary-action-foreground shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/60"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 outline-none focus-visible:ring-3 focus-visible:ring-ring/60"
                 >
                   <ExternalLink className="size-4" aria-hidden="true" />
                   Open website

@@ -43,9 +43,7 @@ export default function EmojiIconPicker({
       <PopoverContent align={align} className="w-72">
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Pick an icon
-            </span>
+            <span className="text-xs font-medium text-muted-foreground">Pick an icon</span>
             {value && (
               <Button variant="ghost" size="xs" onClick={() => pick(null)}>
                 Clear
@@ -55,9 +53,7 @@ export default function EmojiIconPicker({
           <div className="max-h-64 space-y-3 overflow-y-auto">
             {EMOJI_GROUPS.map((group) => (
               <div key={group.label}>
-                <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  {group.label}
-                </p>
+                <p className="mb-1.5 text-xs font-medium text-muted-foreground">{group.label}</p>
                 <div className="grid grid-cols-8 gap-1">
                   {group.emojis.map((emoji) => (
                     <button

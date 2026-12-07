@@ -95,7 +95,7 @@ export function SpeakButton({
       {loading ? (
         <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
       ) : (
-        <Volume2 aria-hidden="true" className={`size-3.5 ${playing ? "text-indigo-500" : ""}`} />
+        <Volume2 aria-hidden="true" className={`size-3.5 ${playing ? "text-primary" : ""}`} />
       )}
     </button>
   )
