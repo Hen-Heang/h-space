@@ -79,7 +79,7 @@ export function MonthView({
             <div
               key={day}
               className={cn(
-                "py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground",
+                "py-3 text-xs font-medium text-muted-foreground",
                 i === 0 || i === 6 ? "text-muted-foreground" : "text-muted-foreground",
               )}
             >

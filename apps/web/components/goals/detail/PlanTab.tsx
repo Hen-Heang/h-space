@@ -148,9 +148,7 @@ export function PlanTab({
     <div className="space-y-4">
       {/* Outcome line — what every phase and task is in service of. */}
       <Card className="rounded-xl border-border p-4 sm:p-5">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Outcome
-        </h2>
+        <h2 className="text-xs font-medium text-muted-foreground">Outcome</h2>
         <p
           className={cn(
             "mt-2 text-sm leading-relaxed",
@@ -175,7 +173,7 @@ export function PlanTab({
       )}
 
       <div className="flex items-center justify-between gap-3 px-1">
-        <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <h2 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
           <Flag size={13} /> Phases
           {phasesLoading && <Loader2 size={12} className="animate-spin" />}
         </h2>

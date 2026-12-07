@@ -169,9 +169,7 @@ export function ScheduleTab({
       {/* Capacity */}
       <Card className="rounded-xl border-border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Weekly capacity
-          </h3>
+          <h3 className="text-xs font-medium text-muted-foreground">Weekly capacity</h3>
           <span
             className={cn(
               "rounded-full px-2 py-0.5 text-xs font-medium",
@@ -246,7 +244,7 @@ export function ScheduleTab({
 
       {/* Backlog */}
       <Card className="rounded-xl border-border p-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <h3 className="text-xs font-medium text-muted-foreground">
           Unscheduled backlog
           <span className="ml-2 tabular-nums text-foreground">{backlog.length}</span>
         </h3>
@@ -272,7 +270,7 @@ export function ScheduleTab({
       {/* Recurring rules */}
       <Card className="rounded-xl border-border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <h3 className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
             <Repeat size={13} /> Routines
             {rulesLoading && <Loader2 size={12} className="animate-spin" />}
           </h3>
