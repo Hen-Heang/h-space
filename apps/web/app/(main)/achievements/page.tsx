@@ -23,7 +23,6 @@ import { ErrorBanner } from "@/components/ui/error-banner"
 import { Skeleton } from "@/components/ui/skeleton"
 import { AnimatedCircularProgressBar } from "@/components/ui/animated-circular-progress-bar"
 import { BlurFade } from "@/components/ui/blur-fade"
-import { BorderBeam } from "@/components/ui/border-beam"
 import { Confetti, type ConfettiRef } from "@/components/ui/confetti"
 import { achievementsApi, getApiErrorMessage } from "@/lib/api"
 import { staggerContainer, itemVariants } from "@/lib/motion"
@@ -217,11 +216,9 @@ export default function AchievementsPage() {
                         a.unlocked
                           ? "border-emerald-500/30 bg-emerald-500/5 shadow-sm"
                           : "border-border bg-card/40 dark:bg-slate-900/20",
+                        a.code === newestUnlocked?.code && "ring-1 ring-emerald-500/40",
                       )}
                     >
-                      {a.code === newestUnlocked?.code ? (
-                        <BorderBeam size={70} duration={7} colorFrom="#10b981" colorTo="#3b82f6" />
-                      ) : null}
                       <div className="flex items-start justify-between gap-3">
                         <div
                           className={cn(

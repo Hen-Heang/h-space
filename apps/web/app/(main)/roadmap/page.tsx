@@ -26,7 +26,6 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { AnimatedCircularProgressBar } from "@/components/ui/animated-circular-progress-bar"
-import { BorderBeam } from "@/components/ui/border-beam"
 import { Skeleton } from "@/components/ui/skeleton"
 
 type Topic = { id: string; text: string }
@@ -434,9 +433,6 @@ function PhaseCard({
         isCurrent ? "border-primary/40" : "border-border",
       )}
     >
-      {isCurrent && !isComplete ? (
-        <BorderBeam size={72} duration={7} colorFrom="#3b82f6" colorTo="#8b5cf6" />
-      ) : null}
       <button
         type="button"
         onClick={onToggleOpen}
