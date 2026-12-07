@@ -98,7 +98,7 @@ export function DailyCheckInForm({
 
   if (saved)
     return (
-      <div className="mx-auto max-w-lg rounded-3xl border border-border bg-card p-8 text-center shadow-sm">
+      <div className="mx-auto max-w-lg rounded-xl border border-border bg-card p-8 text-center shadow-sm">
         <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Check size={24} />
         </span>
@@ -115,7 +115,7 @@ export function DailyCheckInForm({
   return (
     <form
       onSubmit={submit}
-      className="mx-auto max-w-lg overflow-hidden rounded-3xl border border-border bg-card shadow-sm"
+      className="mx-auto max-w-lg overflow-hidden rounded-xl border border-border bg-card shadow-sm"
     >
       <div className="border-b border-border px-5 py-5 sm:px-7">
         <p className="app-kicker">Under 30 seconds</p>
