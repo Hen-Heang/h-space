@@ -155,9 +155,7 @@ export function overLimitLabel(count: number): string {
 /** Savings rate shown as "Too early to tell" until it means something. */
 export const MIN_SAVINGS_RATE_DAY = 7
 
-export type SavingsRateReadout =
-  | { kind: "too_early" }
-  | { kind: "rate"; text: string }
+export type SavingsRateReadout = { kind: "too_early" } | { kind: "rate"; text: string }
 
 /**
  * `dayOfMonth` is today's day for the month in progress, null for a finished

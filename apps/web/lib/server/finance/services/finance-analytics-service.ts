@@ -198,13 +198,13 @@ export async function getAnalyticsSummary(
 
   const [totalsRaw, prevTotalsRaw, prevToDateRaw, categories, paymentMethods, dailyRows] =
     await Promise.all([
-    sumTotalsForRange(userId, start, end),
-    sumTotalsForRange(userId, prevStart, prevEnd),
-    elapsedDays !== null ? sumTotalsForRange(userId, prevStart, prevToDateEnd) : null,
-    sumExpenseByCategoryForRange(userId, start, end),
-    sumExpenseByPaymentMethodForRange(userId, start, end),
-    sumByDayForRange(userId, start, end),
-  ])
+      sumTotalsForRange(userId, start, end),
+      sumTotalsForRange(userId, prevStart, prevEnd),
+      elapsedDays !== null ? sumTotalsForRange(userId, prevStart, prevToDateEnd) : null,
+      sumExpenseByCategoryForRange(userId, start, end),
+      sumExpenseByPaymentMethodForRange(userId, start, end),
+      sumByDayForRange(userId, start, end),
+    ])
 
   return {
     month,

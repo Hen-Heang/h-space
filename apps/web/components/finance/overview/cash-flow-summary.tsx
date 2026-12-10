@@ -85,21 +85,21 @@ export function CashFlowSummary({
           </span>
         </p>
         {verdict && (
-        <p
-          className={cn(
-            "flex items-center gap-1.5 text-sm",
-            verdict.tone === "warning" && "font-medium text-warning",
-            verdict.tone === "positive" && "font-medium text-success",
-            verdict.tone === "neutral" && "text-muted-foreground",
-          )}
-        >
-          {verdict.tone === "warning" ? (
-            <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-          ) : verdict.tone === "positive" ? (
-            <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-          ) : null}
-          {verdict.text}
-        </p>
+          <p
+            className={cn(
+              "flex items-center gap-1.5 text-sm",
+              verdict.tone === "warning" && "font-medium text-warning",
+              verdict.tone === "positive" && "font-medium text-success",
+              verdict.tone === "neutral" && "text-muted-foreground",
+            )}
+          >
+            {verdict.tone === "warning" ? (
+              <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+            ) : verdict.tone === "positive" ? (
+              <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+            ) : null}
+            {verdict.text}
+          </p>
         )}
       </div>
     </section>
