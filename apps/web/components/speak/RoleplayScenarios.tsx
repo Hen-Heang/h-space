@@ -35,7 +35,7 @@ export function RoleplayScenarios() {
   const [category, setCategory] = useState("All")
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [customTopic, setCustomTopic] = useState("")
-  // Practising a scenario opens the AI chat. While AI is off (SEC-01A) the
+  // Practicing a scenario opens the AI chat. While AI is off (SEC-01A) the
   // list and previews stay, without the practice buttons.
   const aiEnabled = useAiEnabled()
   const customTopicInputRef = useRef<HTMLInputElement>(null)

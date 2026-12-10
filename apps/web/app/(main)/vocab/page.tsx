@@ -24,6 +24,7 @@ import { VocabDictionary } from "@/components/vocab/VocabDictionary"
 import { useLogActivity } from "@/hooks/useLogActivity"
 import { useSessionTimer } from "@/hooks/useSessionTimer"
 import { useVocab } from "@/hooks/useVocab"
+import { useVocabQueue } from "@/hooks/useVocabQueue"
 import {
   LIBRARY_SEARCH_PLACEHOLDER,
   LIBRARY_TYPE_LABELS,
@@ -81,6 +82,7 @@ function VocabPageContent() {
     deleteWord,
   } = useVocab()
   const { logActivity } = useLogActivity("vocab")
+  const queue = useVocabQueue(dueCount)
   useSessionTimer("vocab")
   const [query, setQuery] = useState("")
   const [addOpen, setAddOpen] = useState(false)
@@ -89,6 +91,10 @@ function VocabPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const type = parseLibraryType(searchParams)
+  // Catch-up lifts the daily cap for this visit only.
+  const [catchUp, setCatchUp] = useState(() => searchParams.get("catchup") === "1")
+  const sessionDueToday = catchUp ? dueToday : dueToday.slice(0, queue.todayCount)
+  const sessionDueCount = catchUp ? dueCount : queue.todayCount
   // Set by a deck's "Review this deck" button; consumed by ReviewSession to
   // jump straight into a scoped Memory Lab session for that category.
   const [focusCategory, setFocusCategory] = useState<string | null>(null)
@@ -149,8 +155,8 @@ function VocabPageContent() {
       {/* The one due queue leads the page; the full session opens in a focused overlay. */}
       <motion.div variants={itemVariants} className="space-y-6">
         <ReviewSession
-          dueToday={dueToday}
-          dueCount={dueCount}
+          dueToday={sessionDueToday}
+          dueCount={sessionDueCount}
           allWords={words}
           loading={loading}
           onRate={rateWord}
@@ -166,6 +172,30 @@ function VocabPageContent() {
             window.history.replaceState(null, "", `${url.pathname}${url.search}`)
           }}
         />
+
+        {queue.catchUpCount > 0 && !catchUp ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
+            <p className="text-sm text-muted-foreground">
+              {queue.capReached
+                ? "Today's reviews are done."
+                : `Today: ${queue.todayCount} ${queue.todayCount === 1 ? "review" : "reviews"}.`}{" "}
+              The rest of your due words can wait.
+            </p>
+            <Button type="button" variant="outline" onClick={() => setCatchUp(true)}>
+              Catch up ({queue.catchUpCount.toLocaleString()})
+            </Button>
+          </div>
+        ) : null}
+        {catchUp ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
+            <p className="text-sm text-muted-foreground">
+              Catching up: all {dueCount.toLocaleString()} due words are in the queue.
+            </p>
+            <Button type="button" variant="ghost" onClick={() => setCatchUp(false)}>
+              Back to today
+            </Button>
+          </div>
+        ) : null}
 
         {error ? <ErrorBanner>{error}</ErrorBanner> : null}
       </motion.div>

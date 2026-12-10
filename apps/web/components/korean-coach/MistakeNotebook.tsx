@@ -242,7 +242,7 @@ export function MistakeNotebook({
                           }
                         >
                           <RotateCcw aria-hidden="true" />
-                          Practise Again
+                          Practice Again
                         </Link>
                       </Button>
                       <Button

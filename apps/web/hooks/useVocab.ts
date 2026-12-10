@@ -7,6 +7,7 @@ import { getUserId } from "@/lib/auth-store"
 import { useLogActivity } from "@/hooks/useLogActivity"
 import { isDue, type ReviewRating } from "@/lib/srs"
 import type { VocabItem } from "@/lib/types"
+import { recordReviewedToday } from "@/lib/vocab-queue"
 
 function normalizeWord(raw: unknown): VocabItem {
   const source = (raw ?? {}) as Record<string, unknown>
@@ -126,6 +127,8 @@ export function useVocab() {
   // refetch to load the next batch.
   const rateWord = async (id: string, rating: ReviewRating) => {
     const updated = normalizeWord(await vocabApi.rate(id, rating))
+    // Counts toward the daily review cap (see lib/vocab-queue.ts).
+    recordReviewedToday()
     let batchDone = false
     queryClient.setQueryData<VocabData>(key, (prev) => {
       if (!prev) return prev

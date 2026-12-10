@@ -16,6 +16,7 @@ import { useDailyPhrase } from "@/hooks/useDailyPhrase"
 import { useSessionTimer } from "@/hooks/useSessionTimer"
 import { useStreak } from "@/hooks/useStreak"
 import { useVocab } from "@/hooks/useVocab"
+import { useVocabQueue } from "@/hooks/useVocabQueue"
 import {
   chatApi,
   getApiErrorMessage,
@@ -52,6 +53,8 @@ export function PracticeSession() {
   // Same cache VocabPreview below already reads — the completion screen needs
   // the backlog size so it can offer another batch instead of dead-ending.
   const { dueCount, loading: vocabLoading } = useVocab()
+  // Due words split by the daily review cap (lib/vocab-queue.ts).
+  const queue = useVocabQueue(dueCount)
 
   const items = mission?.items ?? []
   const completedCount = items.filter((i) => i.status === "completed").length
@@ -122,7 +125,8 @@ export function PracticeSession() {
         <CompletionSummary
           mission={mission}
           streakDays={streakDays}
-          dueCount={dueCount}
+          todayCount={queue.todayCount}
+          catchUpCount={queue.catchUpCount}
           dueLoading={vocabLoading}
         />
       </div>
@@ -346,15 +350,28 @@ function DailyPhrasePreview() {
 function CompletionSummary({
   mission,
   streakDays,
-  dueCount,
+  todayCount,
+  catchUpCount,
   dueLoading,
 }: {
   mission: DailyMission
   streakDays: number | null
-  dueCount: number
+  /** Due words left under the daily review cap. */
+  todayCount: number
+  /** Due words past the cap; they can wait. */
+  catchUpCount: number
   dueLoading: boolean
 }) {
-  const nextBatch = nextReviewBatchSize(dueCount)
+  const nextBatch = nextReviewBatchSize(todayCount)
+  const catchUpLink =
+    catchUpCount > 0 ? (
+      <Link
+        href="/vocab?review=session&catchup=1"
+        className="mt-2 flex h-12 w-full items-center justify-center rounded-xl border border-border bg-background text-sm font-bold text-foreground transition-colors hover:bg-accent"
+      >
+        Catch up ({catchUpCount.toLocaleString()})
+      </Link>
+    ) : null
   return (
     <motion.div
       initial="hidden"
@@ -415,8 +432,8 @@ function CompletionSummary({
           <div className="rounded-xl border border-primary/20 bg-primary/[0.04] p-5">
             <p className="text-sm font-bold text-foreground">Want to keep going?</p>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-              {dueCount.toLocaleString()} {dueCount === 1 ? "word is" : "words are"} still due for
-              review. Anything past here is optional — today&apos;s goal is already met.
+              Today: {todayCount.toLocaleString()} {todayCount === 1 ? "review" : "reviews"}.
+              Anything past here is optional — today&apos;s goal is already met.
             </p>
             <Link
               href="/vocab?review=session"
@@ -430,14 +447,17 @@ function CompletionSummary({
             >
               Choose a longer session
             </Link>
+            {catchUpLink}
           </div>
         ) : (
           <div className="rounded-xl border border-border bg-card p-5">
             <p className="text-sm font-bold text-foreground">You&apos;re all caught up</p>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-              Nothing else is due for review right now. Your next words come back around as they
-              come due.
+              {catchUpCount > 0
+                ? "Today's reviews are done. The rest of your due words can wait."
+                : "Nothing else is due for review right now. Your next words come back around as they come due."}
             </p>
+            {catchUpLink}
           </div>
         )}
       </motion.div>
