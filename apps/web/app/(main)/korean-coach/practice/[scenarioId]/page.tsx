@@ -15,6 +15,8 @@ import {
   ShieldCheck,
 } from "lucide-react"
 
+import { AiOffNotice } from "@/components/ai/AiOffNotice"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { AudioRecorder } from "@/components/korean-coach/AudioRecorder"
 import { CoachAudioPlayer } from "@/components/korean-coach/CoachAudioPlayer"
 import { CoachFeedback } from "@/components/korean-coach/CoachFeedback"
@@ -46,7 +48,27 @@ import { useSessionTimer } from "@/hooks/useSessionTimer"
 const MAX_TURNS = 5
 type PracticePhase = "setup" | "prompt" | "feedback" | "summary"
 
+// While API-powered AI is off (SEC-01A), speaking practice has nothing to work with: a
+// notice replaces it before any session starts. The Korean Coach hub,
+// history and mistakes stay available.
 export default function KoreanCoachPracticePage() {
+  const aiEnabled = useAiEnabled()
+  if (!aiEnabled) {
+    return (
+      <div className="mx-auto max-w-md py-10">
+        <AiOffNotice
+          title="This practice uses AI"
+          description="Voice practice needs AI for speech and feedback, which is switched off for now. Your history and saved mistakes are still in Korean Coach."
+          backHref="/korean-coach"
+          backLabel="Back to Korean Coach"
+        />
+      </div>
+    )
+  }
+  return <KoreanCoachPracticePageContent />
+}
+
+function KoreanCoachPracticePageContent() {
   useSessionTimer("korean_coach")
   const params = useParams<{ scenarioId: string }>()
   const scenario = getKoreanCoachScenario(params.scenarioId)
@@ -111,7 +133,7 @@ export default function KoreanCoachPracticePage() {
       <div className="space-y-4">
         <ErrorBanner>That Korean Coach scenario does not exist.</ErrorBanner>
         <Button asChild variant="outline">
-          <Link href="/korean-coach/scenarios">Return to scenarios</Link>
+          <Link href="/korean-coach?section=scenarios">Return to scenarios</Link>
         </Button>
       </div>
     )
@@ -327,7 +349,7 @@ export default function KoreanCoachPracticePage() {
             Try again
           </Button>
           <Button asChild variant="ghost">
-            <Link href="/korean-coach/scenarios">Return to scenarios</Link>
+            <Link href="/korean-coach?section=scenarios">Return to scenarios</Link>
           </Button>
         </div>
       </div>
@@ -350,7 +372,7 @@ export default function KoreanCoachPracticePage() {
     return (
       <div className="mx-auto max-w-2xl space-y-5 pb-14">
         <Button asChild variant="ghost" className="-ml-3">
-          <Link href="/korean-coach/scenarios">
+          <Link href="/korean-coach?section=scenarios">
             <ArrowLeft aria-hidden="true" />
             Scenarios
           </Link>
@@ -500,7 +522,7 @@ export default function KoreanCoachPracticePage() {
 
               {retryTarget && (
                 <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                  <p className="text-xs font-medium text-primary">
                     Say this corrected answer again
                   </p>
                   <p className="mt-2 text-xl font-semibold" lang="ko">
@@ -543,9 +565,7 @@ export default function KoreanCoachPracticePage() {
                 <div className="space-y-3 rounded-xl bg-muted/35 p-4" aria-live="polite">
                   {transcriptVisible && (
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        Korean transcript
-                      </p>
+                      <p className="text-xs font-medium text-muted-foreground">Korean transcript</p>
                       <p className="mt-2 text-xl font-semibold leading-relaxed" lang="ko">
                         {currentTurn.tutorMessage.korean}
                       </p>
@@ -572,17 +592,13 @@ export default function KoreanCoachPracticePage() {
                   )}
                   {englishVisible && (
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        English meaning
-                      </p>
+                      <p className="text-xs font-medium text-muted-foreground">English meaning</p>
                       <p className="mt-1 text-sm">{currentTurn.tutorMessage.english}</p>
                     </div>
                   )}
                   {hintVisible && (
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        Hint
-                      </p>
+                      <p className="text-xs font-medium text-muted-foreground">Hint</p>
                       <p className="mt-1 text-sm leading-6">{scenario.hint}</p>
                     </div>
                   )}

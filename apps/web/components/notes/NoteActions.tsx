@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
+import { siteUrl } from "@/lib/site-url"
 
 interface NoteActionsProps {
   pinned?: boolean
@@ -105,7 +106,7 @@ export function NoteActions({
         <ReminderButton
           entityType="note"
           entityId={noteId}
-          deepLink={noteSlug ? `https://hengo.henheang.site/notes/${noteSlug}` : undefined}
+          deepLink={noteSlug ? siteUrl(`/notes/${noteSlug}`) : undefined}
           defaultTitle={`Revisit: ${noteTitle ?? "note"}`}
         />
       )}

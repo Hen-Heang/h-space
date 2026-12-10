@@ -36,24 +36,15 @@ export function goalTaskProgress(
   }
 }
 
+/** Where Home's flashcard link goes: Vocabulary, straight into the next due batch. */
+export const FLASHCARD_REVIEW_HREF = "/vocab?review=session"
+
 /**
- * Maps the Quick Switcher's recent nav ids to known destinations, dropping
- * ids that no longer exist, duplicates, and the page currently open.
+ * Label for Home's flashcard link. The due count is shown only when it is
+ * actually known (loaded without error) and positive — a failed or pending
+ * count is never presented as "0 due" or as a number at all.
  */
-export function resolveRecentDestinations<T extends { id: string }>(
-  recentIds: string[],
-  itemsById: ReadonlyMap<string, T>,
-  { excludeIds = [], limit = 4 }: { excludeIds?: string[]; limit?: number } = {},
-): T[] {
-  const seen = new Set(excludeIds)
-  const out: T[] = []
-  for (const id of recentIds) {
-    if (seen.has(id)) continue
-    const item = itemsById.get(id)
-    if (!item) continue
-    seen.add(id)
-    out.push(item)
-    if (out.length >= limit) break
-  }
-  return out
+export function flashcardReviewLabel(dueCount: number, known: boolean): string {
+  if (!known || !Number.isFinite(dueCount) || dueCount <= 0) return "Review flashcards"
+  return `Review flashcards · ${dueCount} due`
 }

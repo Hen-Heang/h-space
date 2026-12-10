@@ -10,8 +10,10 @@ import {
 import { BUDGET_STATUS_META, BUDGET_STATUS_TEXT_CLASS } from "@/components/finance/ui/budget-status"
 import { krw } from "@/lib/finance-format"
 import {
-  attentionCountLabel,
+  budgetHeadlineStatus,
   DAILY_GUIDE_LABEL,
+  dailyGuideFigures,
+  overLimitLabel,
   shareOfExpenses,
 } from "@/lib/finance/overview-display"
 import { cn } from "@/lib/utils"
@@ -22,7 +24,8 @@ import type {
   DailyBudgetGuide,
 } from "@/types/finance"
 
-const TOP_CATEGORIES = 6
+// A short summary; every category (and its chart) is one link away in Analytics.
+const TOP_CATEGORIES = 4
 
 const GUIDE_TONE_CLASS: Record<DailyBudgetGuide["status"], string> = {
   healthy: "text-success",
@@ -65,7 +68,7 @@ export function BudgetSpending({
     >
       <div className="app-surface min-w-0 overflow-hidden">
         {budgetHealth ? (
-          <BudgetHeadline health={budgetHealth} />
+          <BudgetHeadline health={budgetHealth} budgets={budgets} />
         ) : (
           <div className="px-4 py-4 sm:px-6">
             <p className="text-base font-medium">No category budgets yet</p>
@@ -86,7 +89,7 @@ export function BudgetSpending({
         )}
 
         {dailyBudget ? (
-          <DailyGuide guide={dailyBudget} />
+          <DailyGuide guide={dailyBudget} budgetRemainingKrw={budgetHealth?.remainingKrw ?? null} />
         ) : budgetHealth && !isCurrentMonth ? (
           <p className="border-t border-border px-4 py-3 text-sm text-muted-foreground sm:px-6">
             The daily spending guide covers the current month only.
@@ -99,19 +102,23 @@ export function BudgetSpending({
   )
 }
 
-function BudgetHeadline({ health }: { health: BudgetHealth }) {
-  const status = BUDGET_STATUS_META[health.status]
+function BudgetHeadline({
+  health,
+  budgets,
+}: {
+  health: BudgetHealth
+  budgets: BudgetPerformance[]
+}) {
+  // Colour follows the total. A category over its own limit is red in its own
+  // row and counted here as plain text, not as the headline's mood.
+  const headlineStatus = budgetHeadlineStatus(health.totalSpentKrw, health.totalBudgetKrw)
+  const status = BUDGET_STATUS_META[headlineStatus]
   const StatusIcon = status.icon
+  const overCount = budgets.filter((budget) => budget.status === "exceeded").length
   const left =
     health.remainingKrw >= 0
       ? `${krw.format(health.remainingKrw)} left`
       : `${krw.format(Math.abs(health.remainingKrw))} over`
-  const statusText =
-    health.attentionCount === 0 ? status.label : attentionCountLabel(health.attentionCount)
-  const statusClass = cn(
-    "inline-flex min-h-6 items-center gap-1.5 text-sm font-medium",
-    BUDGET_STATUS_TEXT_CLASS[health.status],
-  )
 
   return (
     <div className="px-4 py-4 sm:px-6">
@@ -119,25 +126,20 @@ function BudgetHeadline({ health }: { health: BudgetHealth }) {
         <p
           className={cn(
             "[overflow-wrap:anywhere] text-xl font-semibold tracking-tight tabular-nums",
-            health.status === "exceeded" && "text-destructive",
+            headlineStatus === "exceeded" && "text-destructive",
           )}
         >
           <AmountText value={left} />
         </p>
-        {health.attentionCount > 0 ? (
-          <a
-            href="#finance-attention"
-            className={cn(statusClass, "underline-offset-4 hover:underline")}
-          >
-            <StatusIcon className="size-4 shrink-0" aria-hidden="true" />
-            {statusText}
-          </a>
-        ) : (
-          <p className={statusClass}>
-            <StatusIcon className="size-4 shrink-0" aria-hidden="true" />
-            {statusText}
-          </p>
-        )}
+        <p
+          className={cn(
+            "inline-flex min-h-6 items-center gap-1.5 text-sm font-medium",
+            BUDGET_STATUS_TEXT_CLASS[headlineStatus],
+          )}
+        >
+          <StatusIcon className="size-4 shrink-0" aria-hidden="true" />
+          {status.label}
+        </p>
       </div>
       <div className="mt-3">
         <FinanceProgress
@@ -147,14 +149,28 @@ function BudgetHeadline({ health }: { health: BudgetHealth }) {
         />
       </div>
       <p className="mt-2 text-sm text-muted-foreground tabular-nums">
-        {krw.format(health.totalSpentKrw)} of {krw.format(health.totalBudgetKrw)} used ·{" "}
-        {health.usagePct}%
+        Left in category budgets · {krw.format(health.totalSpentKrw)} of{" "}
+        {krw.format(health.totalBudgetKrw)} used ({health.usagePct}%)
       </p>
+      {overCount > 0 && (
+        <a
+          href="#finance-attention"
+          className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-foreground underline underline-offset-4 hover:text-primary"
+        >
+          {overLimitLabel(overCount)}
+        </a>
+      )}
     </div>
   )
 }
 
-function DailyGuide({ guide }: { guide: DailyBudgetGuide }) {
+function DailyGuide({
+  guide,
+  budgetRemainingKrw,
+}: {
+  guide: DailyBudgetGuide
+  budgetRemainingKrw: number | null
+}) {
   return (
     <div className="border-t border-border px-4 py-4 sm:px-6">
       <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
@@ -165,9 +181,9 @@ function DailyGuide({ guide }: { guide: DailyBudgetGuide }) {
         <span className="text-muted-foreground">· {guide.daysRemaining} days including today</span>
       </p>
       <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 xs:grid-cols-3">
-        <GuideFigure label="Per day" value={krw.format(guide.availablePerDayKrw)} />
-        <GuideFigure label="Spent today" value={krw.format(guide.spentTodayKrw)} />
-        <GuideFigure label="Remaining" value={krw.format(guide.monthlyRemainingKrw)} />
+        {dailyGuideFigures(guide, budgetRemainingKrw).map((figure) => (
+          <GuideFigure key={figure.label} label={figure.label} value={figure.value} />
+        ))}
       </dl>
     </div>
   )
@@ -240,10 +256,11 @@ function CategoryRows({
                         {" · "}
                         <span
                           className={cn(
-                            budget.status !== "ok" && BUDGET_STATUS_TEXT_CLASS[budget.status],
+                            budget.status === "exceeded" && "font-medium text-destructive",
                           )}
                         >
                           {budget.usagePct}% of budget
+                          {budget.status === "exceeded" ? " (over)" : ""}
                         </span>
                       </>
                     ) : (
@@ -266,9 +283,10 @@ function CategoryRows({
       {categories.length > TOP_CATEGORIES && (
         <Link
           href="/finance/analytics"
-          className="flex min-h-11 items-center justify-between gap-2 border-t border-border px-4 text-sm font-medium text-primary hover:bg-accent/60 sm:px-6"
+          className="flex min-h-11 items-center justify-between gap-2 border-t border-border px-4 text-sm font-medium text-primary hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-6"
         >
-          All {categories.length} categories in Analytics
+          {categories.length - TOP_CATEGORIES} more · all {categories.length} categories in
+          Analytics
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       )}

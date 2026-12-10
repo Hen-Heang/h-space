@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 // Route-level tests for the analyzer stream: the real route (auth → rate
 // limit → validation → prompt → stream) with Supabase and the model faked.
@@ -40,6 +40,11 @@ vi.mock("ai", () => ({ streamObject: (args: unknown) => streamObject(args) }))
 vi.mock("@ai-sdk/openai", () => ({ openai: (model: string) => ({ model }) }))
 
 import { POST } from "./route"
+
+// SEC-01A: AI is off unless AI_FEATURES_ENABLED is exactly "true"; these tests
+// exercise live AI behaviour, so they turn the switch on.
+beforeEach(() => vi.stubEnv("AI_FEATURES_ENABLED", "true"))
+afterEach(() => vi.unstubAllEnvs())
 
 const USER = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" }
 

@@ -9,7 +9,8 @@ import {
 import { createMockTutorFeedback, isKoreanCoachMockMode } from "@/lib/korean-coach/mock"
 import { buildKoreanTutorPrompt, KOREAN_TUTOR_SYSTEM_PROMPT } from "@/lib/korean-coach/tutor-prompt"
 import { KOREAN_COACH_FEEDBACK_TIMEOUT_MS, KOREAN_COACH_TEXT_MODEL } from "./config"
-import { CoachServiceError, sanitizeProviderError } from "./errors"
+import { isAiEnabled } from "@/lib/server/ai-switch"
+import { aiDisabledCoachError, CoachServiceError, sanitizeProviderError } from "./errors"
 
 export interface TutorFeedbackResult {
   feedback: KoreanTutorFeedback
@@ -37,6 +38,7 @@ export async function generateKoreanTutorFeedback(rawInput: unknown): Promise<Tu
     }
   }
 
+  if (!isAiEnabled()) throw aiDisabledCoachError()
   if (!process.env.OPENAI_API_KEY) {
     throw new CoachServiceError({
       code: "AI_NOT_CONFIGURED",

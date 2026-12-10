@@ -5,7 +5,6 @@ import { NotificationBell } from "@/components/notifications/NotificationBell"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { type NavSearchParams } from "@/lib/navigation"
 
-import { AskHengoButton } from "./AskHengoButton"
 import { getHeaderTrail } from "./header-trail"
 import { BreadcrumbTrail } from "./PageHeader"
 
@@ -43,7 +42,6 @@ export function DesktopHeader({
 
       <div className="flex shrink-0 items-center gap-1.5">
         <QuickSwitcher />
-        <AskHengoButton />
         <ThemeToggle className="size-9 rounded-md border-border bg-transparent shadow-none" />
         <NotificationBell className="size-9 rounded-md border-transparent bg-transparent shadow-none hover:bg-accent" />
       </div>

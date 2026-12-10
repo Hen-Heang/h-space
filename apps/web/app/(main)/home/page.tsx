@@ -1,21 +1,21 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowUpRight, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 
 import { ActiveGoalsCard } from "@/components/home/ActiveGoalsCard"
-import { ContinueCard } from "@/components/home/ContinueCard"
-import { HOME_LINK } from "@/components/home/home-primitives"
-import { LearningWidget } from "@/components/home/LearningWidget"
-import { QuickAccess } from "@/components/home/QuickAccess"
-import { TodayHabitCheckins } from "@/components/home/TodayHabitCheckins"
+import { AppShortcut, HOME_LINK } from "@/components/home/home-primitives"
 import { TodayTasksCard } from "@/components/home/TodayTasksCard"
 import { Button } from "@/components/ui/button"
 import { PageSection } from "@/components/ui/page-section"
-import { useDailyMission } from "@/hooks/useDailyMission"
 import { useProfileImage } from "@/hooks/useProfileImage"
-import { useStreak } from "@/hooks/useStreak"
+import { useVocabDueCount } from "@/hooks/useVocab"
+import { FLASHCARD_REVIEW_HREF, flashcardReviewLabel } from "@/lib/home-dashboard"
+import { navItem } from "@/lib/navigation"
 import { openQuickCapture } from "@/lib/quick-capture-bus"
+
+const financeItem = navItem("apps-luyra")
+const vocabItem = navItem("learn-vocab")
 
 function getGreeting() {
   const hour = new Date().getHours()
@@ -34,15 +34,16 @@ function getTodayLabel() {
 
 // ─── Page ──────────────────────────────────────────────────────────────────────
 //
-// Home leads with the day's work, then compact progress, a few app shortcuts,
-// and recent destinations. Widgets read existing query caches; there is no
-// dashboard-specific endpoint or table.
+// Home answers "what needs my attention today?": Quick capture (undated, to
+// the Inbox) and today's tasks first, then goals, then two compact links to
+// the other daily destinations — Finance and flashcard review. Widgets read
+// existing query caches; there is no dashboard-specific endpoint or table.
 
 export default function HomePage() {
-  const { mission, loading: missionLoading, error: missionError } = useDailyMission()
-  const { streakDays } = useStreak()
   // Shares the avatar's cached profile fetch; no name yet → plain greeting.
   const { firstName } = useProfileImage()
+  // Same cached count Vocabulary uses; shown only once it is known and > 0.
+  const { dueCount, known: dueKnown } = useVocabDueCount()
 
   return (
     <div className="space-y-8">
@@ -54,8 +55,8 @@ export default function HomePage() {
             {firstName ? `${getGreeting()}, ${firstName}` : getGreeting()}
           </h2>
         </div>
-        {/* Home's own actions. Ask Hengo lives in the top bar, not here; this
-            row is kept for creation shortcuts. */}
+        {/* Quick capture saves an undated item to the Inbox; a task for today
+            is added in the Today section's Tasks page instead. */}
         <div className="flex flex-wrap gap-2">
           <Button type="button" onClick={openQuickCapture} className="gap-1.5">
             <Plus size={16} aria-hidden="true" />
@@ -75,36 +76,20 @@ export default function HomePage() {
         <TodayTasksCard />
       </PageSection>
 
-      <PageSection title="Progress">
-        <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2">
-          <ActiveGoalsCard />
-          <TodayHabitCheckins />
-          <div className="min-w-0 border-t border-border pt-4 md:col-span-2">
-            <LearningWidget
-              mission={mission}
-              loading={missionLoading}
-              error={missionError}
-              streakDays={streakDays}
-            />
-          </div>
-        </div>
-      </PageSection>
+      <ActiveGoalsCard />
 
-      <PageSection
-        title="My Apps"
-        action={
-          <Link href="/apps" className={HOME_LINK}>
-            Browse apps
-            <ArrowUpRight size={15} aria-hidden="true" />
-          </Link>
-        }
-      >
-        <QuickAccess />
-      </PageSection>
-
-      {/* Last on purpose: it reads localStorage, so it can only appear after
-          hydration. At the bottom it never pushes other content down. */}
-      <ContinueCard />
+      {/* Two real destinations, no catalog: Finance's own landing page and
+          Vocabulary opened straight into the next due flashcard batch. */}
+      <nav aria-label="Daily shortcuts">
+        <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+          <AppShortcut href={financeItem.href} title="Finance" icon={financeItem.icon} />
+          <AppShortcut
+            href={FLASHCARD_REVIEW_HREF}
+            title={flashcardReviewLabel(dueCount, dueKnown)}
+            icon={vocabItem.icon}
+          />
+        </ul>
+      </nav>
     </div>
   )
 }

@@ -101,8 +101,75 @@ export function shortTransactionDate(date: string): string {
   return parsed.toLocaleDateString("en-US", { month: "short", day: "numeric" })
 }
 
+/**
+ * The daily guide's figures. The Overview shows two "left" amounts that are
+ * computed differently on the server: the budget headline is category budgets
+ * minus spending *in budgeted categories*; the guide's remainder is the total
+ * budget minus *all* expenses. Each gets a label that says which it is, and the
+ * guide's one is dropped when it matches the headline, so the same number
+ * never appears twice. Display only — no amount is recalculated here.
+ */
+export function dailyGuideFigures(
+  guide: Pick<DailyBudgetGuide, "availablePerDayKrw" | "spentTodayKrw" | "monthlyRemainingKrw">,
+  budgetRemainingKrw: number | null,
+): { label: string; value: string }[] {
+  const figures = [
+    { label: "Per day", value: krw.format(guide.availablePerDayKrw) },
+    { label: "Spent today", value: krw.format(guide.spentTodayKrw) },
+  ]
+  if (budgetRemainingKrw === null || guide.monthlyRemainingKrw !== budgetRemainingKrw) {
+    figures.push({ label: "Left after all spending", value: krw.format(guide.monthlyRemainingKrw) })
+  }
+  return figures
+}
+
 /** Share of the month's expenses, as a whole percent; 0 when there are none. */
 export function shareOfExpenses(amountKrw: number, totalExpenseKrw: number): number {
   if (!(totalExpenseKrw > 0) || !Number.isFinite(amountKrw)) return 0
   return (amountKrw / totalExpenseKrw) * 100
+}
+
+export type BudgetHeadlineStatus = "ok" | "near_limit" | "exceeded"
+
+/**
+ * The status colour of the budget headline comes from the TOTAL: red only when
+ * everything spent is past everything budgeted, amber from 90% of it. One
+ * category over its own limit doesn't turn the whole headline red; that
+ * category is red in its own row.
+ */
+export function budgetHeadlineStatus(
+  totalSpentKrw: number,
+  totalBudgetKrw: number,
+): BudgetHeadlineStatus {
+  if (!(totalBudgetKrw > 0)) return "ok"
+  if (totalSpentKrw > totalBudgetKrw) return "exceeded"
+  if (totalSpentKrw / totalBudgetKrw >= 0.9) return "near_limit"
+  return "ok"
+}
+
+/** "2 categories over" / "1 category over": a neutral count of over-limit categories. */
+export function overLimitLabel(count: number): string {
+  return `${count} ${count === 1 ? "category" : "categories"} over`
+}
+
+/** Savings rate shown as "Too early to tell" until it means something. */
+export const MIN_SAVINGS_RATE_DAY = 7
+
+export type SavingsRateReadout = { kind: "too_early" } | { kind: "rate"; text: string }
+
+/**
+ * `dayOfMonth` is today's day for the month in progress, null for a finished
+ * month. Before day 7, or while the month has no income, a negative or
+ * jumpy percentage is noise, so say so instead of showing it.
+ */
+export function savingsRateReadout(
+  totalIncomeKrw: number,
+  savingsRatePct: number,
+  dayOfMonth: number | null,
+): SavingsRateReadout {
+  const tooEarly = dayOfMonth !== null && dayOfMonth < MIN_SAVINGS_RATE_DAY
+  if (tooEarly || !(totalIncomeKrw > 0) || !Number.isFinite(savingsRatePct)) {
+    return { kind: "too_early" }
+  }
+  return { kind: "rate", text: `${savingsRatePct}%` }
 }

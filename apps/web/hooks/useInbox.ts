@@ -122,6 +122,13 @@ export function useInboxMutations() {
     onSuccess: (_res, { item }) => {
       invalidateList()
       invalidateItem(item.id)
+      // The new task must show up at once wherever tasks are listed: Today
+      // (Home + Tasks, ["tasks", …]), Calendar, the goals list's task counts,
+      // and the linked goal's own page.
+      void queryClient.invalidateQueries({ queryKey: ["tasks"] })
+      void queryClient.invalidateQueries({ queryKey: ["calendar-tasks"] })
+      void queryClient.invalidateQueries({ queryKey: ["goals"] })
+      if (item.goalId) void queryClient.invalidateQueries({ queryKey: ["goal", item.goalId] })
     },
   })
 

@@ -9,9 +9,11 @@ import { RowList } from "@/components/ui/row-list"
 import { useTodaysTasks } from "@/hooks/useTodaysTasks"
 
 import { DashboardNote } from "./dashboard-card"
-import { HOME_ROW } from "./home-primitives"
+import { HOME_LINK, HOME_ROW } from "./home-primitives"
 
-const VISIBLE_LIMIT = 3
+// Today's tasks are Home's main content, so they get more room than the
+// compact sections below them; the rest are one link away.
+const VISIBLE_LIMIT = 5
 
 /** Where a task row leads: its goal (focused on the task), or the calendar. */
 function taskHref(task: { id: string; goal_id?: string | null }) {
@@ -29,7 +31,8 @@ function taskHref(task: { id: string; goal_id?: string | null }) {
  * task — never a button nested inside a clickable row.
  */
 export function TodayTasksCard() {
-  const { groups, totalCount, loading, error, handleToggleTaskCompletion } = useTodaysTasks()
+  const { groups, totalCount, hiddenByFilterCount, loading, error, handleToggleTaskCompletion } =
+    useTodaysTasks()
 
   const pending = [...groups.overdue, ...groups.scheduled, ...groups.anytime]
   const visible = pending.slice(0, VISIBLE_LIMIT)
@@ -45,11 +48,19 @@ export function TodayTasksCard() {
         </div>
       ) : error ? (
         <DashboardNote tone="error">Couldn&apos;t load today&apos;s tasks.</DashboardNote>
+      ) : totalCount === 0 && hiddenByFilterCount > 0 ? (
+        <DashboardNote>
+          {hiddenByFilterCount} {hiddenByFilterCount === 1 ? "task is" : "tasks are"} hidden by your
+          goal filter.{" "}
+          <Link href="/goals/tasks" className="font-medium text-primary hover:underline">
+            Change it in Tasks
+          </Link>
+        </DashboardNote>
       ) : totalCount === 0 ? (
         <DashboardNote>
           No tasks for today.{" "}
           <Link href="/goals/tasks" className="font-medium text-primary hover:underline">
-            Add one
+            Add a task for today
           </Link>
         </DashboardNote>
       ) : allDone ? (
@@ -113,9 +124,9 @@ export function TodayTasksCard() {
             </AnimatePresence>
           </RowList>
           {remaining > 0 && (
-            <p className="pt-2 text-sm text-muted-foreground">
+            <Link href="/goals/tasks" className={`${HOME_LINK} mt-1`}>
               +{remaining} more task{remaining === 1 ? "" : "s"} today
-            </p>
+            </Link>
           )}
         </>
       )}

@@ -54,7 +54,7 @@ export function RecoveryLockGate({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="fixed inset-0 z-[65] flex min-h-[100dvh] items-center justify-center bg-background px-5">
-      <div className="w-full max-w-sm rounded-3xl border border-border bg-card p-6 text-center shadow-xl">
+      <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 text-center shadow-sm">
         <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
           {hasCredential ? <LockKeyhole size={24} /> : <ShieldCheck size={24} />}
         </span>

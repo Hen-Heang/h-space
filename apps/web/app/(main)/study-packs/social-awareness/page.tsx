@@ -86,7 +86,7 @@ export default function SocialAwarenessStudyPackPage() {
         {levelCards.map((level) => (
           <div
             key={level.key}
-            className="rounded-3xl border border-border/70 bg-card p-5 shadow-sm dark:bg-slate-900/50"
+            className="rounded-xl border border-border/70 bg-card p-5 shadow-sm dark:bg-slate-900/50"
           >
             <div className="flex items-center gap-3">
               <div className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -104,7 +104,7 @@ export default function SocialAwarenessStudyPackPage() {
         ))}
       </section>
 
-      <section className="rounded-3xl border border-border/70 bg-card p-5 shadow-sm sm:p-6 dark:bg-slate-900/50">
+      <section className="rounded-xl border border-border/70 bg-card p-5 shadow-sm sm:p-6 dark:bg-slate-900/50">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-3">
             <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
@@ -129,7 +129,7 @@ export default function SocialAwarenessStudyPackPage() {
         </div>
       </section>
 
-      <section className="rounded-3xl border border-primary/20 bg-primary/5 p-5 sm:p-6">
+      <section className="rounded-xl border border-primary/20 bg-primary/5 p-5 sm:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">

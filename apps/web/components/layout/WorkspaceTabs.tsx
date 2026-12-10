@@ -4,7 +4,14 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ArrowUpRight } from "lucide-react"
 
-import { getActiveTab, workspaceTabs, type NavSectionId } from "@/lib/navigation"
+import { useAiEnabled } from "@/components/providers/ai-features"
+import {
+  getActiveTab,
+  isAiOnlyHref,
+  linkPath,
+  workspaceTabs,
+  type NavSectionId,
+} from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 
 /**
@@ -26,7 +33,12 @@ export function WorkspaceTabs({
   className?: string
 }) {
   const pathname = usePathname()
-  const tabs = workspaceTabs[sectionId] ?? []
+  const aiEnabled = useAiEnabled()
+  // While AI is off, AI-only tabs (Listening) are hidden — except on that
+  // page itself, so the row still shows where you are.
+  const tabs = (workspaceTabs[sectionId] ?? []).filter(
+    (tab) => aiEnabled || !isAiOnlyHref(tab.href) || linkPath(tab.href) === pathname,
+  )
   const active = getActiveTab(tabs, pathname)
 
   return (

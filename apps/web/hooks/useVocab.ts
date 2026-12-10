@@ -7,6 +7,7 @@ import { getUserId } from "@/lib/auth-store"
 import { useLogActivity } from "@/hooks/useLogActivity"
 import { isDue, type ReviewRating } from "@/lib/srs"
 import type { VocabItem } from "@/lib/types"
+import { recordReviewedToday } from "@/lib/vocab-queue"
 
 function normalizeWord(raw: unknown): VocabItem {
   const source = (raw ?? {}) as Record<string, unknown>
@@ -79,12 +80,15 @@ export const vocabDueCountQueryKey = (userId?: string | null) =>
  */
 export function useVocabDueCount() {
   const userId = getUserId()
-  const { data, isPending } = useQuery({
+  const { data, isPending, isSuccess } = useQuery({
     queryKey: vocabDueCountQueryKey(userId),
     queryFn: vocabApi.getDueCount,
     enabled: userId != null,
+    staleTime: 60_000,
   })
-  return { dueCount: data ?? 0, loading: isPending }
+  // `known` is false while loading and after an error, when `dueCount` is a
+  // placeholder 0 — callers that show a number should check it first.
+  return { dueCount: data ?? 0, loading: isPending, known: isSuccess }
 }
 
 export function useVocab() {
@@ -124,6 +128,8 @@ export function useVocab() {
   // refetch to load the next batch.
   const rateWord = async (id: string, rating: ReviewRating) => {
     const updated = normalizeWord(await vocabApi.rate(id, rating))
+    // Counts toward the daily review cap (see lib/vocab-queue.ts).
+    recordReviewedToday()
     let batchDone = false
     queryClient.setQueryData<VocabData>(key, (prev) => {
       if (!prev) return prev

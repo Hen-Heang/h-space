@@ -39,7 +39,7 @@ export function QuestionBankBrowser({
   const [category, setCategory] = useState("all")
   const [priority, setPriority] = useState<QuestionPriority | "all">("all")
   const [status, setStatus] = useState<QuestionProgressStatus | "all">("all")
-  const [practiceState, setPracticeState] = useState<"all" | "practised" | "unpractised">("all")
+  const [practiceState, setPracticeState] = useState<"all" | "practiced" | "unpracticed">("all")
   const [selected, setSelected] = useState<string[]>([])
 
   const categories = useMemo(
@@ -51,7 +51,7 @@ export function QuestionBankBrowser({
       questions.filter((question) => {
         const itemProgress = progress[question.id]
         const itemStatus = itemProgress?.timesPracticed ? itemProgress.status : "new"
-        const practised = (itemProgress?.timesPracticed ?? 0) > 0
+        const practiced = (itemProgress?.timesPracticed ?? 0) > 0
         const haystack = [question.questionKo, question.questionEn, ...question.keywords]
           .filter(Boolean)
           .join(" ")
@@ -61,7 +61,7 @@ export function QuestionBankBrowser({
           (category === "all" || question.category === category) &&
           (priority === "all" || question.priority === priority) &&
           (status === "all" || itemStatus === status) &&
-          (practiceState === "all" || (practiceState === "practised" ? practised : !practised)) &&
+          (practiceState === "all" || (practiceState === "practiced" ? practiced : !practiced)) &&
           (!deferredSearch || haystack.includes(deferredSearch))
         )
       }),
@@ -151,7 +151,7 @@ export function QuestionBankBrowser({
                 className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-2 text-sm text-foreground"
               >
                 <option value="all">All</option>
-                <option value="must_practice">Must practise</option>
+                <option value="must_practice">Must practice</option>
                 <option value="recommended">Recommended</option>
                 <option value="optional">Optional</option>
               </select>
@@ -167,7 +167,7 @@ export function QuestionBankBrowser({
               >
                 <option value="all">All</option>
                 <option value="new">New</option>
-                <option value="practicing">Practising</option>
+                <option value="practicing">Practicing</option>
                 <option value="improving">Improving</option>
                 <option value="strong">Strong</option>
               </select>
@@ -180,8 +180,8 @@ export function QuestionBankBrowser({
                 className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-2 text-sm text-foreground"
               >
                 <option value="all">All</option>
-                <option value="practised">Practised</option>
-                <option value="unpractised">Unpractised</option>
+                <option value="practiced">Practiced</option>
+                <option value="unpracticed">Unpracticed</option>
               </select>
             </label>
           </div>
@@ -242,7 +242,7 @@ export function QuestionBankBrowser({
                       <Badge variant="outline">{titleCase(itemStatus)}</Badge>
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:flex sm:flex-wrap sm:gap-5">
-                      <span>Practised: {itemProgress?.timesPracticed ?? 0}</span>
+                      <span>Practiced: {itemProgress?.timesPracticed ?? 0}</span>
                       <span>Average: {itemProgress?.avgScore?.toFixed(1) ?? "\u2014"}</span>
                       <span>
                         Last:{" "}
@@ -270,7 +270,7 @@ export function QuestionBankBrowser({
                     onClick={() => onPractice([question])}
                     className="hidden shrink-0 rounded-xl sm:inline-flex"
                   >
-                    Practise
+                    Practice
                   </Button>
                 </div>
                 <Button
@@ -279,7 +279,7 @@ export function QuestionBankBrowser({
                   onClick={() => onPractice([question])}
                   className="mt-4 h-10 w-full rounded-xl sm:hidden"
                 >
-                  Practise this question
+                  Practice this question
                 </Button>
               </CardContent>
             </Card>
@@ -298,7 +298,7 @@ export function QuestionBankBrowser({
         <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 pl-[max(1rem,env(safe-area-inset-left))] pr-[calc(5rem+env(safe-area-inset-right))] sm:hidden">
           <Button
             onClick={() => onPractice(selectedQuestions)}
-            className="h-12 w-full rounded-xl bg-blue-600 text-white shadow-lg"
+            className="h-12 w-full rounded-xl bg-blue-600 text-white shadow-sm"
           >
             Practice selected ({selectedQuestions.length})
           </Button>

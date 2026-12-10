@@ -13,6 +13,7 @@ import {
 import { DEFAULT_ALLOWED_MODEL, resolveAllowedModel } from "@/lib/server/models"
 import { KOREAN_LEARNING_GOAL_PROMPT, type KoreanLearningGoal } from "@/lib/korean-coach/schemas"
 import { checkRateLimit, recordUsage, RATE_LIMIT_BUCKETS } from "@/lib/server/ai-limits"
+import { assertAiEnabled } from "@/lib/server/ai-switch"
 
 // Thrown by a buildPrompt function to signal "this is bad input" (400)
 // rather than "the AI call itself failed" (500).
@@ -23,7 +24,10 @@ export const DEFAULT_MODEL = DEFAULT_ALLOWED_MODEL
 // Call with no argument for the configured default (that is every caller
 // today). The optional name still resolves through the allowlist so an
 // arbitrary string can never reach the OpenAI model factory.
+// Throws AiDisabledError unless AI_FEATURES_ENABLED is exactly "true" (SEC-01A,
+// lib/server/ai-switch.ts): no model is constructed while AI is off.
 export function aiModel(name?: string | null) {
+  assertAiEnabled()
   return openai(resolveAllowedModel(name))
 }
 

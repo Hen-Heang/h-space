@@ -9,15 +9,21 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/finance/base/dropdown-menu"
-import { AmountText, CategoryIcon } from "@/components/finance/ui/finance-primitives"
-import { shortTransactionDate, transactionAmountLabel } from "@/lib/finance/overview-display"
+import {
+  AmountText,
+  CategoryIcon,
+  ROW_AMOUNT,
+  ROW_LINE,
+  ROW_TITLE,
+} from "@/components/finance/ui/finance-primitives"
+import { transactionAmountLabel } from "@/lib/finance/overview-display"
 import { transactionCategoryLabel, transactionDetails } from "@/lib/finance/transactions-display"
 import { cn } from "@/lib/utils"
 import type { Transaction } from "@/types/finance"
 
 /**
  * One transaction as a plain row inside a day group's list: title and amount
- * on the first line, category · date on the second. The row opens the editor
+ * on the first line, category on the second (the day header above carries the date). The row opens the editor
  * (or toggles it in selection mode). Payment method, USD original and rate,
  * note and the time it was added sit in the row's "⋯" menu above Edit and
  * Delete, and all of them are in the editor.
@@ -64,23 +70,16 @@ export function TransactionRow({
         <span className="min-w-0 flex-1">
           {/* Title and amount share the first line; the metadata gets the full
               width below, so it stays one line on a phone. */}
-          <span className="flex min-w-0 items-start justify-between gap-3">
-            <span className="line-clamp-2 min-w-0 flex-1 break-words text-base font-medium leading-snug">
+          <span className={ROW_LINE}>
+            <span className={cn(ROW_TITLE, "line-clamp-2 text-base font-medium leading-snug")}>
               {title}
             </span>
-            <span
-              className={cn(
-                // Capped so a huge amount wraps between digit groups instead of
-                // squeezing the title to nothing.
-                "max-w-[55%] shrink-0 text-right text-base font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] tabular-nums",
-                isIncome ? "text-success" : "text-foreground",
-              )}
-            >
+            <span className={cn(ROW_AMOUNT, isIncome ? "text-success" : "text-foreground")}>
               <AmountText value={transactionAmountLabel(transaction)} />
             </span>
           </span>
           <span className="mt-0.5 block truncate text-sm text-muted-foreground">
-            {transactionCategoryLabel(transaction)} · {shortTransactionDate(transaction.date)}
+            {transactionCategoryLabel(transaction)}
           </span>
         </span>
         {selection && (

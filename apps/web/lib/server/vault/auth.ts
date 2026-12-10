@@ -1,6 +1,7 @@
 import "server-only"
 
 import { requireUser } from "@/lib/server/ai"
+import { accessTokenAal, hasVerifiedFactor, latestTotpAt } from "@/lib/server/session-mfa"
 import { isVaultDatabaseConfigured } from "@/lib/server/vault/db"
 import { vaultErrors } from "@/lib/server/vault/http"
 
@@ -17,26 +18,12 @@ import { vaultErrors } from "@/lib/server/vault/http"
 // The user id comes only from the verified session; nothing in the request
 // can choose it. Every query must be scoped by the returned id.
 
+// Stricter than finance's mfaRequirementMet: the vault needs an authenticator
+// even on an account that has none. Re-exported for existing callers/tests.
+export { accessTokenAal, hasVerifiedFactor }
+
 interface FactorLike {
   status?: string
-}
-
-/** The `aal` claim of an already-verified access token. */
-export function accessTokenAal(token: string): string | null {
-  const payload = token.split(".")[1]
-  if (!payload) return null
-  try {
-    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
-      aal?: unknown
-    }
-    return typeof claims.aal === "string" ? claims.aal : null
-  } catch {
-    return null
-  }
-}
-
-export function hasVerifiedFactor(factors: FactorLike[] | null | undefined): boolean {
-  return (factors ?? []).some((f) => f.status === "verified")
 }
 
 /** The verified H-Space user id, or throws a VaultError (401 / 403 / 503). */
@@ -59,4 +46,32 @@ export async function requireVaultUser(req: Request): Promise<string> {
     throw vaultErrors.notConfigured()
   }
   return authed.user.id
+}
+
+/** How recent the authenticator code must be for a destructive vault action. */
+export const STEP_UP_MAX_AGE_SECONDS = 5 * 60
+// A token minted a moment "in the future" by a slightly fast clock is fine;
+// anything beyond this is not a timestamp to trust.
+const CLOCK_SKEW_SECONDS = 60
+
+/**
+ * Step-up for actions that can make every item unreadable — reset, and
+ * replacing the keyset (master-password change, recovery). An aal2 session
+ * can be days old, so these also need an authenticator code checked in the
+ * last five minutes: the browser runs `mfa.challengeAndVerify` on its own
+ * session (Supabase checks the code, its lockouts and replays), then sends
+ * the refreshed token. Call only after requireVaultUser has verified that
+ * token. Throws 403 VAULT_STEP_UP_REQUIRED.
+ */
+export function requireRecentMfa(req: Request, nowMs: number = Date.now()): void {
+  const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? ""
+  const verifiedAt = latestTotpAt(token)
+  const now = nowMs / 1000
+  if (
+    verifiedAt === null ||
+    now - verifiedAt > STEP_UP_MAX_AGE_SECONDS ||
+    verifiedAt - now > CLOCK_SKEW_SECONDS
+  ) {
+    throw vaultErrors.stepUpRequired()
+  }
 }

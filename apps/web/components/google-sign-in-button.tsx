@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
+import { useTheme } from "next-themes"
 
 import { handleGoogleCredential, loadGoogleScript, makeNonce } from "@/lib/google-auth"
 
@@ -32,6 +33,8 @@ export function GoogleSignInButton({
   redirectTo?: string
 }) {
   const router = useRouter()
+  const { resolvedTheme } = useTheme()
+  const theme = resolvedTheme === "dark" ? "filled_black" : "outline"
   const containerRef = useRef<HTMLDivElement>(null)
   // Read at callback time, so an inline handler doesn't re-initialize Google
   // Identity Services on every render.
@@ -76,12 +79,18 @@ export function GoogleSignInButton({
           },
         })
 
+        // Match the form width (GSI accepts 200-400px); redo on theme change.
+        const width = Math.min(
+          400,
+          Math.max(200, Math.round(containerRef.current.clientWidth || 360)),
+        )
+        containerRef.current.replaceChildren()
         window.google.accounts.id.renderButton(containerRef.current, {
-          theme: "outline",
+          theme,
           size: "large",
           text: "continue_with",
           shape: "pill",
-          width: 360,
+          width,
         })
       } catch (error) {
         onError?.(error instanceof Error ? error.message : "Could not load Google sign-in.")
@@ -91,7 +100,9 @@ export function GoogleSignInButton({
     return () => {
       cancelled = true
     }
-  }, [router, onError, redirectTo])
+  }, [router, onError, redirectTo, theme])
 
-  return <div ref={containerRef} className="flex justify-center" />
+  // Fixed height (GSI large button = 40px) so the page doesn't shift when the
+  // script finishes loading; same width as the form column.
+  return <div ref={containerRef} className="flex h-10 w-full justify-center" />
 }

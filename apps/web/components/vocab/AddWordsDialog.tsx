@@ -2,6 +2,7 @@
 
 import { ClipboardPaste, PencilLine, Sparkles } from "lucide-react"
 
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { useIsMobile } from "@/hooks/useMobile"
 import {
   Dialog,
@@ -18,6 +19,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { cn } from "@/lib/utils"
 import { AddWordCard } from "@/components/vocab/AddWordCard"
 import { DeckBuilder } from "@/components/vocab/DeckBuilder"
 import { TextbookImport } from "@/components/vocab/TextbookImport"
@@ -66,19 +68,28 @@ export function AddWordsDialog({
   onImport,
 }: AddWordsDialogProps) {
   const isMobile = useIsMobile()
-  const description = `${totalCount} words saved${dueCount > 0 ? ` · ${dueCount} due now` : ""}. Add one word, generate a focused deck, or paste a list.`
+  // "Build deck" generates words with AI; hidden while it is off (SEC-01A).
+  const aiEnabled = useAiEnabled()
+  const description = `${totalCount} words saved${dueCount > 0 ? ` · ${dueCount} due now` : ""}. ${aiEnabled ? "Add one word, generate a focused deck, or paste a list." : "Add one word or paste a list."}`
 
   const tabs = (
     <Tabs defaultValue="manual">
-      <TabsList className="grid h-12 w-full grid-cols-3 rounded-2xl border border-border/70 bg-muted/60 p-1">
+      <TabsList
+        className={cn(
+          "grid h-12 w-full rounded-2xl border border-border/70 bg-muted/60 p-1",
+          aiEnabled ? "grid-cols-3" : "grid-cols-2",
+        )}
+      >
         <TabsTrigger value="manual" className="gap-1.5 rounded-xl px-2 text-xs font-semibold">
           <PencilLine size={14} />
           Add one
         </TabsTrigger>
-        <TabsTrigger value="ai" className="gap-1.5 rounded-xl px-2 text-xs font-semibold">
-          <Sparkles size={14} />
-          Build deck
-        </TabsTrigger>
+        {aiEnabled && (
+          <TabsTrigger value="ai" className="gap-1.5 rounded-xl px-2 text-xs font-semibold">
+            <Sparkles size={14} />
+            Build deck
+          </TabsTrigger>
+        )}
         <TabsTrigger value="import" className="gap-1.5 rounded-xl px-2 text-xs font-semibold">
           <ClipboardPaste size={14} />
           Paste list
@@ -87,9 +98,16 @@ export function AddWordsDialog({
       <TabsContent value="manual" className="pt-2">
         <AddWordCard embedded categories={topics} onAdd={onAdd} onUpdate={onUpdate} />
       </TabsContent>
-      <TabsContent value="ai" className="pt-2">
-        <DeckBuilder embedded dueCount={dueCount} totalCount={totalCount} onGenerate={onGenerate} />
-      </TabsContent>
+      {aiEnabled && (
+        <TabsContent value="ai" className="pt-2">
+          <DeckBuilder
+            embedded
+            dueCount={dueCount}
+            totalCount={totalCount}
+            onGenerate={onGenerate}
+          />
+        </TabsContent>
+      )}
       <TabsContent value="import" className="pt-2">
         <TextbookImport embedded existingTerms={existingTerms} onImport={onImport} />
       </TabsContent>
@@ -114,7 +132,7 @@ export function AddWordsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto rounded-3xl sm:max-w-2xl">
+      <DialogContent className="max-h-[85vh] overflow-y-auto rounded-xl sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">{TITLE}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

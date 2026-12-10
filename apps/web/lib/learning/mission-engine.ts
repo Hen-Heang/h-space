@@ -64,6 +64,12 @@ export interface WorkMessageCandidate {
 
 export interface MissionContext {
   dateKey: string
+  /**
+   * Whether API-powered AI is on (the server's AI_FEATURES_ENABLED switch).
+   * When false the plan has no AI-only items (speaking scenarios, listening,
+   * work messages); their minutes go to due reviews instead.
+   */
+  aiEnabled: boolean
   koreanLevel: string
   /** The single goal setting (kori_korean_coach_preferences.main_goal). */
   learningGoal: KoreanLearningGoal | null
@@ -405,6 +411,82 @@ function buildVarietyCandidate(
  *  work, measured weak skills, the learner's stated goal/exam, and variety
  *  across recently-neglected features. Same input → same output, always. */
 export function buildDailyMission(ctx: MissionContext): DailyMissionPlan {
+  if (ctx.aiEnabled) return assembleMission(ctx)
+
+  // AI off: plan without anything that needs AI, then hand the minutes the
+  // AI-only items would have used to the due reviews (as far as there are
+  // cards left to review) so the daily total stays what it would have been.
+  const aiFree: MissionContext = {
+    ...ctx,
+    availableScenarios: [],
+    availableListeningTopics: [],
+    workMessageCandidates: [],
+  }
+  const plan = assembleMission(aiFree)
+  const targetMinutes = assembleMission({ ...ctx, aiEnabled: true }).estimatedMinutes
+  return topUpReviews(plan, ctx, targetMinutes)
+}
+
+/** Cards a due-review item can show, by type (same caps as the builders). */
+function reviewCardCap(ctx: MissionContext, type: MissionItemType): number {
+  if (type === "vocab_review") return Math.min(ctx.dueVocabularyCount, 20)
+  if (type === "correction_review") return Math.min(ctx.dueCorrectionsCount, 20)
+  return Math.min(ctx.duePhrasesCount, 10)
+}
+
+function reviewIds(ctx: MissionContext, type: MissionItemType): string[] {
+  if (type === "vocab_review") return ctx.dueVocabulary.map((v) => v.id)
+  if (type === "correction_review") return ctx.dueCorrections.map((c) => c.id)
+  return ctx.duePhrases.map((p) => p.id)
+}
+
+function topUpReviews(
+  plan: DailyMissionPlan,
+  ctx: MissionContext,
+  targetMinutes: number,
+): DailyMissionPlan {
+  let missing = targetMinutes - plan.estimatedMinutes
+  if (missing === 0) return plan
+  const items = plan.items.map((i) => ({ ...i }))
+  const reviews = items.filter((i) => REVIEW_TYPES.has(i.type))
+  // Without AI items the reviews can come out larger than the AI-on plan
+  // would have made them; trim them back so the total is the same.
+  while (missing < 0) {
+    const biggest = reviews.reduce<DailyMissionItemPlan | null>(
+      (max, r) =>
+        r.estimatedMinutes > MIN_FOCUSED_REVIEW_MINUTES &&
+        (!max || r.estimatedMinutes > max.estimatedMinutes)
+          ? r
+          : max,
+      null,
+    )
+    if (!biggest) break
+    const trimmed = trimReview(biggest, biggest.estimatedMinutes - 1)
+    Object.assign(biggest, trimmed)
+    missing += 1
+  }
+  let grew = true
+  while (missing > 0 && grew) {
+    grew = false
+    for (const review of reviews) {
+      if (missing <= 0) break
+      const cap = reviewCardCap(ctx, review.type)
+      if (review.estimatedMinutes >= 15 || review.targetCount >= cap) continue
+      review.estimatedMinutes += 1
+      review.targetCount = Math.min(cap, review.targetCount + REVIEW_CARDS_PER_MINUTE)
+      review.referenceIds = reviewIds(ctx, review.type).slice(0, review.targetCount)
+      missing -= 1
+      grew = true
+    }
+  }
+  return {
+    ...plan,
+    items,
+    estimatedMinutes: items.reduce((sum, i) => sum + i.estimatedMinutes, 0),
+  }
+}
+
+function assembleMission(ctx: MissionContext): DailyMissionPlan {
   const candidates: Candidate[] = []
   const totalDue = ctx.dueVocabularyCount + ctx.dueCorrectionsCount + ctx.duePhrasesCount
   const vocabCandidate = buildVocabCandidate(
@@ -503,7 +585,9 @@ export function buildDailyMission(ctx: MissionContext): DailyMissionPlan {
     minutesUsed += 3
   }
 
-  if (items.length === 0) {
+  // Free practice is a speaking scenario, so it needs AI too; without AI an
+  // empty plan is the honest "nothing due" state the page already handles.
+  if (items.length === 0 && ctx.aiEnabled) {
     items.push({
       type: "scenario",
       title: "Free practice",
@@ -518,8 +602,16 @@ export function buildDailyMission(ctx: MissionContext): DailyMissionPlan {
   const focusSkillCodes = [...new Set(items.flatMap((i) => i.skillCodes))].slice(0, 4)
   const primary = items[0]
   const secondaryReason = items[1]?.reason
-  const title = items.length > 1 ? `${primary.title} + ${items.length - 1} more` : primary.title
-  const reason = secondaryReason ? `${primary.reason} ${secondaryReason}` : primary.reason
+  const title = !primary
+    ? "Nothing due today"
+    : items.length > 1
+      ? `${primary.title} + ${items.length - 1} more`
+      : primary.title
+  const reason = !primary
+    ? "No reviews are due today."
+    : secondaryReason
+      ? `${primary.reason} ${secondaryReason}`
+      : primary.reason
 
   return {
     dateKey: ctx.dateKey,
@@ -530,6 +622,13 @@ export function buildDailyMission(ctx: MissionContext): DailyMissionPlan {
     items,
   }
 }
+
+/** Mission item types that only work while API-powered AI is on. */
+export const AI_ONLY_MISSION_TYPES: ReadonlySet<MissionItemType> = new Set<MissionItemType>([
+  "scenario",
+  "listening",
+  "work_message",
+])
 
 // Skill-category → activity-type mapping used by weak-skill selection,
 // exported for tests and any caller that needs to know how a skill maps to

@@ -49,9 +49,7 @@ function Stat({ icon, value, label }: { icon: React.ReactNode; value: string; la
     <div className="flex flex-1 flex-col items-center gap-1 rounded-2xl border border-border/60 bg-muted/30 px-2 py-3 text-center">
       <span className="text-muted-foreground">{icon}</span>
       <span className="text-lg font-bold leading-none text-foreground">{value}</span>
-      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {label}
-      </span>
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
     </div>
   )
 }
@@ -70,7 +68,7 @@ export function VoiceSessionReport({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-1.5rem)] max-w-lg flex-col gap-0 overflow-hidden p-0 sm:w-full">
-        <DialogHeader className="space-y-1 border-b border-border/50 bg-gradient-to-b from-blue-500/[0.06] to-transparent px-5 pt-5 pb-4 text-left">
+        <DialogHeader className="space-y-1 border-b border-border px-5 pt-5 pb-4 text-left">
           <div className="flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-500/12 text-blue-600 dark:text-blue-400">
               <Sparkles size={16} />
@@ -122,9 +120,7 @@ export function VoiceSessionReport({
 
           {report.strengths.length > 0 && (
             <section className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                What went well
-              </h4>
+              <h4 className="text-xs font-medium text-muted-foreground">What went well</h4>
               <ul className="space-y-1.5">
                 {report.strengths.map((strength, i) => (
                   <li
@@ -141,7 +137,7 @@ export function VoiceSessionReport({
 
           {report.corrections.length > 0 && (
             <section className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <h4 className="text-xs font-medium text-muted-foreground">
                 Key corrections ({report.corrections.length})
               </h4>
               <div className="space-y-2">
@@ -176,9 +172,7 @@ export function VoiceSessionReport({
           {report.vocabulary.length > 0 && (
             <section className="space-y-2">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  Useful expressions
-                </h4>
+                <h4 className="text-xs font-medium text-muted-foreground">Useful expressions</h4>
                 <Button
                   type="button"
                   variant="ghost"
@@ -214,7 +208,7 @@ export function VoiceSessionReport({
           )}
 
           <section className="rounded-2xl border border-blue-500/25 bg-blue-500/[0.07] px-4 py-3">
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-blue-700 dark:text-blue-300">
               <Lightbulb size={13} />
               Recommended next
             </div>

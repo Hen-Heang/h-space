@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest"
 
 import {
   attentionCountLabel,
+  budgetHeadlineStatus,
   budgetsNeedingAttention,
   cashFlowPosition,
+  dailyGuideFigures,
   entryCountLabel,
   flowBarWidths,
+  overLimitLabel,
+  savingsRateReadout,
   savingsRateVerdict,
   shareOfExpenses,
   shortTransactionDate,
@@ -136,5 +140,63 @@ describe("shareOfExpenses", () => {
   it("is 0 when there are no expenses or the amount is invalid", () => {
     expect(shareOfExpenses(50, 0)).toBe(0)
     expect(shareOfExpenses(Number.NaN, 100)).toBe(0)
+  })
+})
+
+describe("dailyGuideFigures", () => {
+  const guide = { availablePerDayKrw: 8_325, spentTodayKrw: 28_000, monthlyRemainingKrw: 166_500 }
+  const labels = (figures: { label: string }[]) => figures.map((f) => f.label)
+
+  it("drops the remainder when it equals the budget headline's amount", () => {
+    expect(labels(dailyGuideFigures(guide, 166_500))).toEqual(["Per day", "Spent today"])
+  })
+
+  it("labels a different remainder as left after all spending", () => {
+    const figures = dailyGuideFigures({ ...guide, monthlyRemainingKrw: -737_500 }, 166_500)
+    expect(labels(figures)).toEqual(["Per day", "Spent today", "Left after all spending"])
+    expect(figures[2]!.value).toContain("737,500")
+  })
+
+  it("keeps the remainder when there is no budget headline", () => {
+    expect(labels(dailyGuideFigures(guide, null))).toHaveLength(3)
+  })
+})
+
+describe("budgetHeadlineStatus", () => {
+  it("is red only when the total spent is past the total budget", () => {
+    expect(budgetHeadlineStatus(1_000_001, 1_000_000)).toBe("exceeded")
+    expect(budgetHeadlineStatus(1_000_000, 1_000_000)).toBe("near_limit")
+  })
+
+  it("goes amber from 90% of the total", () => {
+    expect(budgetHeadlineStatus(900_000, 1_000_000)).toBe("near_limit")
+    expect(budgetHeadlineStatus(899_999, 1_000_000)).toBe("ok")
+  })
+
+  it("stays healthy with no budget or no spending", () => {
+    expect(budgetHeadlineStatus(0, 1_000_000)).toBe("ok")
+    expect(budgetHeadlineStatus(50_000, 0)).toBe("ok")
+  })
+})
+
+describe("overLimitLabel", () => {
+  it("counts over-limit categories as neutral text", () => {
+    expect(overLimitLabel(1)).toBe("1 category over")
+    expect(overLimitLabel(2)).toBe("2 categories over")
+  })
+})
+
+describe("savingsRateReadout", () => {
+  it("is too early before day 7 of the month in progress", () => {
+    expect(savingsRateReadout(3_000_000, -40, 6)).toEqual({ kind: "too_early" })
+    expect(savingsRateReadout(3_000_000, 12, 7)).toEqual({ kind: "rate", text: "12%" })
+  })
+
+  it("is too early while the month has no income", () => {
+    expect(savingsRateReadout(0, -100, null)).toEqual({ kind: "too_early" })
+  })
+
+  it("shows the rate for a finished month with income", () => {
+    expect(savingsRateReadout(3_000_000, -5, null)).toEqual({ kind: "rate", text: "-5%" })
   })
 })

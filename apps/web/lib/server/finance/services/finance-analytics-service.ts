@@ -185,19 +185,34 @@ export async function getAnalyticsSummary(
   const prevMonth = previousMonth(month)
   const { start: prevStart, end: prevEnd } = monthBounds(prevMonth)
 
-  const [totalsRaw, prevTotalsRaw, categories, paymentMethods, dailyRows] = await Promise.all([
-    sumTotalsForRange(userId, start, end),
-    sumTotalsForRange(userId, prevStart, prevEnd),
-    sumExpenseByCategoryForRange(userId, start, end),
-    sumExpenseByPaymentMethodForRange(userId, start, end),
-    sumByDayForRange(userId, start, end),
-  ])
+  // For the month in progress, also total the previous month over the same
+  // number of days, so "vs last month" doesn't compare 9 days with 30.
+  const today = currentSeoulDate()
+  const elapsedDays = today.month === month ? today.day : null
+  const [prevYear, prevM] = prevMonth.split("-").map(Number)
+  const prevDays = new Date(Date.UTC(prevYear, prevM, 0)).getUTCDate()
+  const prevToDateEnd =
+    elapsedDays !== null && elapsedDays < prevDays
+      ? `${prevMonth}-${String(elapsedDays + 1).padStart(2, "0")}`
+      : prevEnd
+
+  const [totalsRaw, prevTotalsRaw, prevToDateRaw, categories, paymentMethods, dailyRows] =
+    await Promise.all([
+      sumTotalsForRange(userId, start, end),
+      sumTotalsForRange(userId, prevStart, prevEnd),
+      elapsedDays !== null ? sumTotalsForRange(userId, prevStart, prevToDateEnd) : null,
+      sumExpenseByCategoryForRange(userId, start, end),
+      sumExpenseByPaymentMethodForRange(userId, start, end),
+      sumByDayForRange(userId, start, end),
+    ])
 
   return {
     month,
     totals: toMonthTotals(totalsRaw),
     previousMonth: prevMonth,
     previousTotals: toMonthTotals(prevTotalsRaw),
+    previousToDate: prevToDateRaw ? toMonthTotals(prevToDateRaw) : null,
+    elapsedDays,
     categories,
     paymentMethods,
     dailyTrend: fillDailyFlow(month, dailyRows),

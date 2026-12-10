@@ -21,6 +21,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { PhraseCardListItem } from "@/components/phrasebook/PhraseCardListItem"
 import { phrasebookApi, getApiErrorMessage } from "@/lib/api"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { useRomanizationPreference } from "@/hooks/useRomanizationPreference"
 import { containerVariants, itemVariants } from "@/lib/motion"
 import type { PhraseCardWithProgress, PhraseCollection } from "@/lib/types"
@@ -38,6 +39,8 @@ export default function PhraseCollectionPage() {
   const router = useRouter()
   const params = useParams<{ collectionId: string }>()
   const collectionId = params.collectionId
+  // Speak is scored by AI; not offered while it is off (SEC-01A).
+  const aiEnabled = useAiEnabled()
   const romanizationPreference = useRomanizationPreference()
 
   const [collection, setCollection] = useState<PhraseCollection | null>(null)
@@ -109,7 +112,7 @@ export default function PhraseCollectionPage() {
   if (loading) {
     return (
       <div className="space-y-6 pb-12">
-        <Skeleton className="h-32 w-full rounded-3xl" />
+        <Skeleton className="h-32 w-full rounded-xl" />
         <Skeleton className="h-16 w-full rounded-2xl" />
         <Skeleton className="h-64 w-full rounded-2xl" />
       </div>
@@ -119,7 +122,7 @@ export default function PhraseCollectionPage() {
   if (error || !collection) {
     return (
       <div className="space-y-4 pb-12">
-        <BackLink href="/phrasebook" label="Phrasebook" />
+        <BackLink href="/vocab?type=phrases" label="Phrasebook" />
         <ErrorBanner>{error || "Collection not found."}</ErrorBanner>
       </div>
     )
@@ -133,12 +136,12 @@ export default function PhraseCollectionPage() {
       className="space-y-6 pb-12"
     >
       <motion.div variants={itemVariants}>
-        <BackLink href="/phrasebook" label="Phrasebook" />
+        <BackLink href="/vocab?type=phrases" label="Phrasebook" />
       </motion.div>
 
       <motion.div
         variants={itemVariants}
-        className="rounded-3xl border border-border bg-card p-5 shadow-sm dark:bg-slate-900/40 sm:p-6"
+        className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6"
       >
         <Badge variant="outline" className="mb-2 uppercase">
           {collection.category}
@@ -166,21 +169,21 @@ export default function PhraseCollectionPage() {
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {MODE_ACTIONS.filter(({ mode }) => mode !== "review" || dueCount > 0).map(
-            ({ mode, label, icon: Icon }, index) => (
-              <Button
-                key={mode}
-                variant={index === 0 ? "default" : "outline"}
-                disabled={cards.length === 0}
-                onClick={() =>
-                  router.push(`/phrasebook/practice?mode=${mode}&collectionId=${collectionId}`)
-                }
-              >
-                <Icon aria-hidden="true" /> {label}
-                {mode === "review" && ` (${dueCount})`}
-              </Button>
-            ),
-          )}
+          {MODE_ACTIONS.filter(
+            ({ mode }) => (mode !== "review" || dueCount > 0) && (mode !== "speak" || aiEnabled),
+          ).map(({ mode, label, icon: Icon }, index) => (
+            <Button
+              key={mode}
+              variant={index === 0 ? "default" : "outline"}
+              disabled={cards.length === 0}
+              onClick={() =>
+                router.push(`/phrasebook/practice?mode=${mode}&collectionId=${collectionId}`)
+              }
+            >
+              <Icon aria-hidden="true" /> {label}
+              {mode === "review" && ` (${dueCount})`}
+            </Button>
+          ))}
         </div>
       </motion.div>
 

@@ -14,14 +14,18 @@ const RULES: { keywords: string[]; href: string; label: string }[] = [
   { keywords: ["vocab", "flashcard", "word list"], href: "/vocab", label: "Practice vocab" },
   {
     keywords: ["scenario", "roleplay", "role-play", "meeting practice"],
-    href: "/scenarios",
+    href: "/korean-coach?section=scenarios",
     label: "Practice scenario",
   },
-  { keywords: ["listening", "transcript"], href: "/listening", label: "Practice listening" },
-  { keywords: ["reading", "passage"], href: "/phrasebook?mode=reading", label: "Practice reading" },
+  {
+    keywords: ["listening", "transcript"],
+    href: "/korean-coach?section=listening",
+    label: "Practice listening",
+  },
+  { keywords: ["reading", "passage"], href: "/vocab?type=reading", label: "Practice reading" },
   {
     keywords: ["daily phrase", "phrase of the day"],
-    href: "/practice",
+    href: "/learn",
     label: "Open today's phrase",
   },
   {
@@ -31,12 +35,12 @@ const RULES: { keywords: string[]; href: string; label: string }[] = [
   },
   {
     keywords: ["interview", "exam prep", "mock interview"],
-    href: "/interview",
+    href: "/korean-coach?section=exam",
     label: "Open exam prep",
   },
   {
     keywords: ["hangul", "alphabet", "foundations", "survival korean"],
-    href: "/phrasebook?mode=foundations",
+    href: "/vocab?type=grammar",
     label: "Open foundations",
   },
   {

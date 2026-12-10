@@ -5,16 +5,23 @@
 // decrypted data being sent anywhere but the services listed here — and keeps
 // third-party script origins to Google sign-in alone.
 //
-// Next.js's inline bootstrap scripts need 'unsafe-inline' unless every page
-// is rendered with a per-request nonce; that's a bigger change, tracked
-// separately. Framework-free and tested (lib/csp.test.ts).
+// Scripts are allowed by a per-request nonce (generated in proxy.ts, which
+// Next.js reads back to stamp its own bootstrap scripts), so 'unsafe-inline'
+// is not needed for script-src. Framework-free and tested (lib/csp.test.ts).
 
 export type CspEnv = {
   supabaseUrl?: string
+  /**
+   * h-space-api, only while the Auth V2 Inbox pilot is switched on
+   * (lib/auth-v2.ts resolveHubApiConfig). Absent = not allowed.
+   */
+  hubApiUrl?: string
   /** `next dev`: React needs eval and the dev server a websocket. */
   development?: boolean
   /** Vercel preview deployments inject the Vercel toolbar. */
   vercelPreview?: boolean
+  /** Per-request nonce for inline/bootstrap scripts (see proxy.ts). */
+  nonce?: string
 }
 
 function origin(url: string | undefined): string | null {
@@ -36,7 +43,7 @@ export function buildContentSecurityPolicy(env: CspEnv): string {
     "default-src": ["'self'"],
     "script-src": [
       "'self'",
-      "'unsafe-inline'",
+      env.nonce && `'nonce-${env.nonce}'`,
       env.development && "'unsafe-eval'",
       `${GOOGLE_SIGN_IN}client`,
       ...preview,
@@ -48,6 +55,7 @@ export function buildContentSecurityPolicy(env: CspEnv): string {
       "'self'",
       supabase,
       supabase && supabase.replace(/^https:/, "wss:"),
+      origin(env.hubApiUrl),
       GOOGLE_SIGN_IN,
       // Voice coach (WebRTC session set-up) and the calendar's weather badge.
       "https://api.openai.com",

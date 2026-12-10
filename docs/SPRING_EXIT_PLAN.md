@@ -1,17 +1,36 @@
 # Leaving h-space-api (Spring) — plan
 
+> **Superseded for direction — 2026-12-03.** Kept as history. Current
+> direction: Supabase Auth is the only identity provider, registration will be
+> public with one private workspace per user, and h-space-api is the planned
+> Spring Security resource server for APIs migrated one domain at a time. The
+> facts below (outage, removed clients, current data owners) still hold; the
+> plan to retire Spring does not. See the Obsidian notes *16 SEC-01* and
+> *17 Public Registration and Multi-user Security Architecture*.
+
 Owner decision, 2026-11-21: retire the Spring service `h-space-api` and its VPS.
 H-Space runs only on **Vercel + Supabase + Neon**: no server of our own to
 patch, pay for or keep awake.
+
+> **Update 2026-11-25 (owner):** h-space-api is kept as a learning sandbox on
+> Railway instead of being archived. It has its own database and no
+> `SUPABASE_*` secrets, and nothing in H-Space calls it; everything below
+> about H-Space's own architecture still holds.
 
 ## Why
 
 - **Outage, 2026-11-19.** The Neon project `h-space-api` (free plan) used up
   its monthly compute (~110 of 100 CU-hours) and Neon suspended it until
-  2026-12-01. Spring's Hikari pool held connections open 24/7
-  (`api-core` sets no `minimum-idle`, so it kept up to 20 open), so the
-  database never scaled to zero. With no database, sign-in, refresh, H-Vault,
-  the Spring inbox and `/finance` (same Neon project) all failed.
+  2026-12-01. Spring's Hikari pools kept the database awake 24/7: each prod
+  module's `application-prod.yml` kept one idle connection (`minimum-idle: 1`)
+  and HikariCP pings an idle connection every 2 minutes, so Neon's 5-minute
+  suspend never triggered (Neon's operation log shows no suspend from
+  2026-11-09 18:41 to the 11-19 cut-off). Fixed in h-space-api #39
+  (`minimum-idle: 0`, 60 s idle timeout). An earlier version of this line
+  blamed `api-core`'s pool settings; each module's own file overrides those.
+  With no database, sign-in, refresh, H-Vault, the Spring inbox and
+  `/finance` (same Neon project) all failed. The project is back on Neon's
+  paid Launch plan since 2026-11-25.
 - **Security.** The token bridge (`POST /api/auth/supabase-token`) means the
   VPS holds the Supabase JWT secret and the service-role key. Anyone who
   breaks into the VPS can forge a session for any user of the Supabase project,
@@ -98,6 +117,8 @@ not yet against Neon itself. In production the vault answers 503 until
      grant usage on schema public to vault_app;
      grant select, insert, update, delete on vault_keysets, vault_items to vault_app;
      grant insert on audit_logs to vault_app;
+     -- the hourly reset/keyset limit counts the caller's own rows:
+     grant select (user_id, event_type, created_at) on audit_logs to vault_app;
      ```
   2. Set `VAULT_DATABASE_URL` (that role's pooled connection string) in Vercel
      Production and Preview: server-only, never `NEXT_PUBLIC_`.
@@ -106,9 +127,14 @@ not yet against Neon itself. In production the vault answers 503 until
      409, reset. Then try it on the preview: unlock, list, and confirm the
      items decrypt. That proves the Supabase user id equals the id the
      envelopes are bound to.
-- **Known gaps:** the step-up code for keyset replace and reset (design §8)
-  is still not required; no rate limit on the routes (hub-api had none
-  either); vault rows reference the Spring-era `users` table (a new
+- **Step-up and rate limit (2026-11-25):** reset and keyset replacement now
+  need an authenticator code from the last 5 minutes (the token's `amr`) and
+  are capped at 5 per user per hour (`apps/web/docs/h-vault.md`, Security
+  controls). The cap needs the column-level `audit_logs` grant above; without
+  it those two routes fail with a permission error, every other vault route
+  is unaffected. (hub-api limited these two routes to 5 a minute per client,
+  in memory; its step-up was off by default.)
+- **Known gaps:** vault rows reference the Spring-era `users` table (a new
   Supabase-only account gets a clear 409).
 
 ## Supabase settings for step 1 (owner, dashboard)

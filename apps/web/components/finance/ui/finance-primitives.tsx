@@ -26,6 +26,20 @@ const TONE_STYLES: Record<FinanceTone, { value: string }> = {
  * very large amount can't fit its column it wraps between digit groups
  * ("₩1,234,567,/890,000") instead of mid-group, and never clips.
  */
+/**
+ * The first line of a Finance list row: title, then amount. On a narrow row
+ * the amount moves to its own line (right-aligned) rather than squeezing the
+ * title to a word or splitting the number; the title keeps at least 8rem.
+ * Only an amount wider than the whole row still wraps, between digit groups.
+ * Used by Transactions, Recent activity, Budgets, Subscriptions and Analytics.
+ */
+export const ROW_LINE = "flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
+/** Pair with `ROW_LINE`; add the title's own text classes. */
+export const ROW_TITLE = "min-w-0 flex-1 basis-32 break-words"
+/** Pair with `ROW_LINE`; add the amount's colour. */
+export const ROW_AMOUNT =
+  "ml-auto max-w-full text-right text-base font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] tabular-nums"
+
 export function AmountText({ value }: { value: string }) {
   const parts = splitCurrency(value)
   if (!parts) return <>{value}</>

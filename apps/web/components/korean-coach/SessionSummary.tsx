@@ -34,9 +34,7 @@ export function SessionSummary({
         <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
           <CheckCircle2 className="size-7" aria-hidden="true" />
         </div>
-        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.12em] text-primary">
-          Session complete
-        </p>
+        <p className="mt-4 text-xs font-medium text-primary">Session complete</p>
         <h2 id="session-summary" className="mt-2 text-3xl font-semibold tracking-tight">
           Useful progress, kept simple
         </h2>
@@ -53,24 +51,24 @@ export function SessionSummary({
           <p className="mt-2 font-mono text-lg font-semibold">
             {Math.max(1, Math.round(summary.durationSeconds / 60))}
           </p>
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">minutes</p>
+          <p className="text-xs text-muted-foreground">minutes</p>
         </div>
         <div className="rounded-xl border border-border/70 bg-card p-3 text-center">
           <Mic className="mx-auto size-4 text-primary" aria-hidden="true" />
           <p className="mt-2 font-mono text-lg font-semibold">{summary.speakingAttempts}</p>
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">attempts</p>
+          <p className="text-xs text-muted-foreground">attempts</p>
         </div>
         <div className="rounded-xl border border-border/70 bg-card p-3 text-center">
           <MessageSquare className="mx-auto size-4 text-primary" aria-hidden="true" />
           <p className="mt-2 font-mono text-lg font-semibold">{summary.completedTurns}</p>
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">turns</p>
+          <p className="text-xs text-muted-foreground">turns</p>
         </div>
       </div>
 
       <Card>
         <CardContent className="space-y-5">
           <div>
-            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+            <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
               <Target className="size-4 text-primary" aria-hidden="true" />
               Main correction
             </p>
@@ -79,7 +77,7 @@ export function SessionSummary({
             </p>
           </div>
           <div>
-            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+            <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
               <Sparkles className="size-4 text-primary" aria-hidden="true" />
               Strong point
             </p>
@@ -88,7 +86,7 @@ export function SessionSummary({
             </p>
           </div>
           <div>
-            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+            <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
               <Lightbulb className="size-4 text-primary" aria-hidden="true" />
               Recommended improvement
             </p>
@@ -147,7 +145,7 @@ export function SessionSummary({
 
       <div className="grid gap-2 sm:grid-cols-2">
         <Button asChild size="lg" variant="outline">
-          <Link href="/korean-coach/mistakes">Review mistakes</Link>
+          <Link href="/vocab?type=mistakes">Review mistakes</Link>
         </Button>
         <Button asChild size="lg">
           <Link href="/korean-coach">Back to Korean Coach</Link>

@@ -16,6 +16,7 @@ import { BudgetSummary } from "@/components/finance/budgets/budget-summary"
 import { BudgetSheet } from "@/components/finance/budgets/budget-sheet"
 import { DeleteBudgetDialog } from "@/components/finance/budgets/delete-budget-dialog"
 import { monthBounds, monthLabel } from "@/lib/finance-month"
+import { notUsedYetLabel, splitBudgetsByUse } from "@/lib/finance/budgets-display"
 import { deleteBudget, upsertBudget } from "@/lib/api/finance"
 import { budgetsQuery, useInvalidateAfter } from "@/lib/query/finance-queries"
 import type { BudgetPerformance, Category } from "@/types/finance"
@@ -52,6 +53,7 @@ export function BudgetList() {
   const loadError = budgets.isError && !budgets.data
   const categories = useMemo(() => budgets.data?.categories ?? [], [budgets.data])
   const performance = budgets.data?.performance ?? []
+  const { used, unused } = splitBudgetsByUse(performance)
   const [sheetTarget, setSheetTarget] = useState<
     | { mode: "create"; unbudgetedCategories: Category[] }
     | { mode: "edit"; budget: BudgetPerformance }
@@ -160,15 +162,35 @@ export function BudgetList() {
                 }
               />
             ) : (
-              <RowList surface>
-                {performance.map((budget) => (
-                  <BudgetRow
-                    key={budget.categoryId}
-                    budget={budget}
-                    onOpen={(target) => setSheetTarget({ mode: "edit", budget: target })}
-                  />
-                ))}
-              </RowList>
+              <div className="space-y-3">
+                {used.length > 0 && (
+                  <RowList surface>
+                    {used.map((budget) => (
+                      <BudgetRow
+                        key={budget.categoryId}
+                        budget={budget}
+                        onOpen={(target) => setSheetTarget({ mode: "edit", budget: target })}
+                      />
+                    ))}
+                  </RowList>
+                )}
+                {unused.length > 0 && (
+                  <details open={used.length === 0}>
+                    <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-muted-foreground">
+                      {notUsedYetLabel(unused.length)}
+                    </summary>
+                    <RowList surface>
+                      {unused.map((budget) => (
+                        <BudgetRow
+                          key={budget.categoryId}
+                          budget={budget}
+                          onOpen={(target) => setSheetTarget({ mode: "edit", budget: target })}
+                        />
+                      ))}
+                    </RowList>
+                  </details>
+                )}
+              </div>
             )}
           </FinanceSection>
         </>

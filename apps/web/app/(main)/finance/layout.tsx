@@ -10,11 +10,12 @@ import "./luyra-theme.css"
 // app/api/finance/*, which reads the finance database for the linked account
 // only.
 //
-// pb-16 keeps the last row of every Finance page scrollable clear of the
+// The bottom padding (button 3rem + gap, plus the device safe-area inset)
+// keeps the last row of every Finance page scrollable clear of the
 // floating "Add transaction" button.
 export default function FinanceLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="luyra mx-auto flex w-full max-w-4xl flex-col gap-6 pb-16">
+    <div className="luyra mx-auto flex w-full max-w-4xl flex-col gap-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-20">
       <FinanceSessionBoundary>
         <FinanceNav />
         {children}

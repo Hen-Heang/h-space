@@ -58,8 +58,9 @@ import { MobileHeader, isDetailRoute } from "./MobileHeader"
 import { MoreSheet } from "./MoreSheet"
 import { TabletNavigationRail } from "./TabletNavigationRail"
 import { WorkspaceTabs } from "./WorkspaceTabs"
+import { AiFeaturesProvider } from "@/components/providers/ai-features"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { browseSections, moreNavItems, toolNavItems, workspaceNavItems } from "@/lib/navigation"
+import { moreNavItems, toolNavItems, workspaceNavItems } from "@/lib/navigation"
 
 // Radix needs these in jsdom.
 beforeAll(() => {
@@ -99,22 +100,22 @@ describe("MobileBottomNav", () => {
     render(<MobileBottomNav pathname={pathname} searchParams={searchParams} />)
   }
 
-  // Notes is retired by default (NEXT_PUBLIC_FEATURE_NOTES unset): the third
-  // tab is Learn again. lib/navigation.test.ts covers the flag-on bar.
-  it("renders Home · Plan · Learn · Finance plus a More trigger", () => {
+  // Notes is retired by default (NEXT_PUBLIC_FEATURE_NOTES unset): the last
+  // tab is Learn. lib/navigation.test.ts covers the flag-on bar.
+  it("renders Home · Planner · Finance · Learning plus a More trigger", () => {
     setup("/home")
     const nav = screen.getByRole("navigation", { name: "Primary" })
     expect(within(nav).getAllByRole("listitem")).toHaveLength(5)
-    for (const label of ["Home", "Plan", "Learn", "Finance", "More"]) {
+    for (const label of ["Home", "Planner", "Finance", "Learning", "More"]) {
       expect(within(nav).getByText(label)).toBeTruthy()
     }
     expect(within(nav).getByRole("button", { name: "More" })).toBeTruthy()
   })
 
-  it("uses the workspace route mapping, in order", () => {
+  it("uses the workspace route mapping, in the sidebar's order", () => {
     setup("/home")
     const hrefs = screen.getAllByRole("link").map((el) => el.getAttribute("href"))
-    expect(hrefs).toEqual(["/home", "/goals", "/learn", "/finance"])
+    expect(hrefs).toEqual(["/home", "/goals/tasks", "/finance", "/vocab"])
   })
 
   it("marks the current destination with aria-current", () => {
@@ -149,7 +150,9 @@ describe("MobileBottomNav", () => {
   it("lights the Learn tab on every Learning route, not just /learn", () => {
     for (const route of ["/learn", "/vocab", "/practice", "/korean-coach", "/history"]) {
       setup(route)
-      expect(screen.getByRole("link", { name: "Learn" }).getAttribute("aria-current")).toBe("page")
+      expect(screen.getByRole("link", { name: "Learning" }).getAttribute("aria-current")).toBe(
+        "page",
+      )
       cleanup()
     }
   })
@@ -157,7 +160,9 @@ describe("MobileBottomNav", () => {
   it("lights the Plan tab across the Planner (Calendar, Tasks, Inbox)", () => {
     for (const route of ["/goals", "/goals/calendar", "/goals/tasks", "/inbox"]) {
       setup(route)
-      expect(screen.getByRole("link", { name: "Plan" }).getAttribute("aria-current")).toBe("page")
+      expect(screen.getByRole("link", { name: "Planner" }).getAttribute("aria-current")).toBe(
+        "page",
+      )
       cleanup()
     }
   })
@@ -178,14 +183,21 @@ describe("MobileBottomNav", () => {
 // ─── More sheet ───────────────────────────────────────────────────────────────
 
 describe("MoreSheet", () => {
-  function setup(open: boolean, onOpenChange = vi.fn(), pathname = "/growth/recovery") {
+  function setup(
+    open: boolean,
+    onOpenChange = vi.fn(),
+    pathname = "/growth/recovery",
+    aiEnabled = true,
+  ) {
     render(
-      <MoreSheet
-        open={open}
-        onOpenChange={onOpenChange}
-        pathname={pathname}
-        searchParams={undefined}
-      />,
+      <AiFeaturesProvider enabled={aiEnabled}>
+        <MoreSheet
+          open={open}
+          onOpenChange={onOpenChange}
+          pathname={pathname}
+          searchParams={undefined}
+        />
+      </AiFeaturesProvider>,
     )
     return onOpenChange
   }
@@ -201,48 +213,38 @@ describe("MoreSheet", () => {
     expect(within(dialog).getByRole("button", { name: "Toggle theme" })).toBeTruthy()
   })
 
-  it("leads with Memory, Growth and Settings", () => {
-    setup(true)
-    const lead = screen.getByRole("navigation", { name: "More destinations" })
-    expect(
-      within(lead)
-        .getAllByRole("link")
-        .map((el) => el.getAttribute("href")),
-    ).toEqual(moreNavItems.map((item) => item.href))
-    expect(
-      within(lead)
-        .getByRole("link", { name: /^Memory/ })
-        .getAttribute("href"),
-    ).toBe("/ask-hengo/memories")
-    expect(
-      within(lead)
-        .getByRole("link", { name: /^Settings/ })
-        .getAttribute("href"),
-    ).toBe("/settings")
-  })
-
-  it("lists every page grouped by workspace", () => {
+  it("shows one row per workspace without a tab, then Settings, and nothing else", () => {
     setup(true)
     const dialog = screen.getByRole("dialog")
-    for (const section of browseSections) {
-      const group = within(dialog).getByRole("navigation", { name: section.label })
-      expect(within(group).getAllByRole("link")).toHaveLength(section.items.length)
-    }
-    for (const [label, href] of [
-      ["Recovery", "/growth/recovery"],
-      ["Search my workspace", "/chat?mode=memory"],
-      ["Calendar", "/goals/calendar"],
-      ["Exam Prep", "/interview"],
-    ]) {
-      expect(within(dialog).getByRole("link", { name: label }).getAttribute("href")).toBe(href)
-    }
+    const lead = within(dialog).getByRole("navigation", { name: "More destinations" })
+    const hrefs = within(lead)
+      .getAllByRole("link")
+      .map((el) => el.getAttribute("href"))
+    expect(hrefs).toEqual(moreNavItems.map((item) => item.href))
+    expect(hrefs).toEqual(["/ask-hengo/memories", "/growth/habits", "/apps", "/chat", "/settings"])
+    // The sheet is the short list only: no per-page rows, no second nav.
+    expect(within(dialog).getAllByRole("link")).toHaveLength(hrefs.length)
+    expect(within(dialog).getAllByRole("navigation")).toHaveLength(1)
+    expect(within(dialog).getByText(/Use Search at the top/)).toBeTruthy()
   })
 
-  it("marks the current route and closes on navigation", () => {
-    const onOpenChange = setup(true, vi.fn(), "/history")
-    const history = screen.getByRole("link", { name: "History" })
-    expect(history.getAttribute("aria-current")).toBe("page")
-    fireEvent.click(history)
+  it("leaves out Ask Hengo while AI is off", () => {
+    setup(true, vi.fn(), "/growth", false)
+    const lead = within(screen.getByRole("dialog")).getByRole("navigation", {
+      name: "More destinations",
+    })
+    const hrefs = within(lead)
+      .getAllByRole("link")
+      .map((el) => el.getAttribute("href"))
+    expect(hrefs).toEqual(["/ask-hengo/memories", "/growth/habits", "/apps", "/settings"])
+  })
+
+  it("marks the current workspace and closes on navigation", () => {
+    const onOpenChange = setup(true, vi.fn(), "/growth/habits")
+    const growth = screen.getByRole("link", { name: /^Growth/ })
+    expect(growth.getAttribute("aria-current")).toBe("page")
+    expect(screen.getByRole("link", { name: /^Settings/ }).getAttribute("aria-current")).toBeNull()
+    fireEvent.click(growth)
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
@@ -252,10 +254,10 @@ describe("MoreSheet", () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
   })
 
-  it("keeps Coming Soon features to a single muted line, not dead rows", () => {
+  it("lists no Coming Soon placeholders", () => {
     setup(true)
     const dialog = screen.getByRole("dialog")
-    expect(within(dialog).getByText(/Coming soon:/)).toBeTruthy()
+    expect(within(dialog).queryByText(/Coming soon/)).toBeNull()
     expect(within(dialog).queryByRole("link", { name: /deep work/i })).toBeNull()
   })
 })
@@ -282,12 +284,13 @@ describe("MobileHeader", () => {
     expect(screen.queryByRole("button", { name: "Toggle theme" })).toBeNull()
   })
 
-  it("shows a labelled Ask Hengo link to General chat on root and detail pages", () => {
+  it("has no Ask Hengo link on root or detail pages", () => {
     for (const pathname of ["/home", "/goals/abc-123"]) {
       render(<MobileHeader pathname={pathname} searchParams={undefined} onOpenSearch={vi.fn()} />)
-      const link = screen.getByRole("link", { name: "Ask Hengo" })
-      expect(link.textContent).toContain("Ask Hengo")
-      expect(link.getAttribute("href")).toBe("/chat")
+      expect(screen.queryByRole("link", { name: "Ask Hengo" })).toBeNull()
+      expect(screen.queryAllByRole("link").some((el) => el.getAttribute("href") === "/chat")).toBe(
+        false,
+      )
       cleanup()
     }
   })
@@ -399,8 +402,11 @@ describe("DesktopSidebar", () => {
   it("lights the owning workspace for a child route", () => {
     setup("/practice", false)
     expect(screen.getByRole("link", { name: "Learning" }).getAttribute("aria-current")).toBe("page")
-    for (const label of ["Overview", "Planner", "Memory"]) {
+    for (const label of ["Overview", "Planner", "Finance"]) {
       expect(screen.getByRole("link", { name: label }).getAttribute("aria-current")).toBeNull()
+    }
+    for (const label of ["Memory", "Growth"]) {
+      expect(screen.queryByRole("link", { name: label })).toBeNull()
     }
   })
 
@@ -458,11 +464,12 @@ describe("DesktopHeader", () => {
     expect(screen.queryByRole("button", { name: "Account menu" })).toBeNull()
   })
 
-  it("shows one labelled Ask Hengo link that opens General chat", () => {
+  it("has no Ask Hengo link — /chat stays reachable from the Quick Switcher", () => {
     renderWithTooltips(<DesktopHeader pathname="/finance" searchParams={undefined} />)
-    const links = screen.getAllByRole("link", { name: "Ask Hengo" })
-    expect(links).toHaveLength(1)
-    expect(links[0].getAttribute("href")).toBe("/chat")
+    expect(screen.queryByRole("link", { name: "Ask Hengo" })).toBeNull()
+    expect(screen.queryAllByRole("link").some((el) => el.getAttribute("href") === "/chat")).toBe(
+      false,
+    )
     expect(screen.queryByRole("button", { name: /AI Assistant/ })).toBeNull()
   })
 })
@@ -494,7 +501,7 @@ describe("WorkspaceTabs", () => {
       within(nav)
         .getAllByRole("link")
         .map((el) => el.textContent),
-    ).toEqual(["Tasks", "Goals", "Calendar", "Overview", "Inbox"])
+    ).toEqual(["Tasks", "Goals", "Calendar", "Inbox"])
     const current = within(nav)
       .getAllByRole("link")
       .filter((el) => el.getAttribute("aria-current") === "page")
@@ -502,26 +509,97 @@ describe("WorkspaceTabs", () => {
   })
 
   it("renders actions beside the tabs", () => {
-    mockPathname.value = "/timeline"
-    render(
-      <WorkspaceTabs sectionId="memory" actions={<button type="button">Log activity</button>} />,
-    )
-    expect(screen.getByRole("button", { name: "Log activity" })).toBeTruthy()
-    expect(screen.getByRole("link", { name: "Timeline" }).getAttribute("aria-current")).toBe("page")
+    mockPathname.value = "/ask-hengo/memories"
+    render(<WorkspaceTabs sectionId="memory" actions={<button type="button">New memory</button>} />)
+    expect(screen.getByRole("button", { name: "New memory" })).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Memories" }).getAttribute("aria-current")).toBe("page")
     expect(screen.queryByRole("link", { name: "Notes" })).toBeNull()
+  })
+
+  it("shows Growth as Habits · Reflect · Recovery · Progress", () => {
+    mockPathname.value = "/growth/habits"
+    render(<WorkspaceTabs sectionId="grow" />)
+    const nav = screen.getByRole("navigation")
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((el) => el.textContent),
+    ).toEqual(["Habits", "Reflect", "Recovery", "Progress"])
+  })
+
+  it("keeps Recovery current on its Plan and Insights screens", () => {
+    for (const pathname of ["/growth/recovery/plan", "/growth/recovery/insights"]) {
+      mockPathname.value = pathname
+      const { unmount } = render(<WorkspaceTabs sectionId="grow" />)
+      const current = within(screen.getByRole("navigation"))
+        .getAllByRole("link")
+        .filter((el) => el.getAttribute("aria-current") === "page")
+      expect(
+        current.map((el) => el.textContent),
+        pathname,
+      ).toEqual(["Recovery"])
+      unmount()
+    }
+  })
+
+  it("shows Learning as Today · Library · Speak while AI is on", () => {
+    mockPathname.value = "/vocab"
+    render(
+      <AiFeaturesProvider enabled>
+        <WorkspaceTabs sectionId="learn" />
+      </AiFeaturesProvider>,
+    )
+    const nav = screen.getByRole("navigation", { name: "Workspace sections" })
+    const links = within(nav).getAllByRole("link")
+    expect(links.map((el) => el.textContent)).toEqual(["Today", "Library", "Speak"])
+    expect(links.filter((el) => el.getAttribute("aria-current") === "page")).toHaveLength(1)
+    expect(screen.getByRole("link", { name: "Library" }).getAttribute("aria-current")).toBe("page")
+  })
+
+  it("hides the AI-only Speak tab while AI is off", () => {
+    mockPathname.value = "/learn"
+    render(
+      <AiFeaturesProvider enabled={false}>
+        <WorkspaceTabs sectionId="learn" />
+      </AiFeaturesProvider>,
+    )
+    const nav = screen.getByRole("navigation", { name: "Workspace sections" })
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((el) => el.textContent),
+    ).toEqual(["Today", "Library"])
+  })
+
+  it("keeps Speak visible (and current) on its own page so the row shows where you are", () => {
+    mockPathname.value = "/korean-coach"
+    render(
+      <AiFeaturesProvider enabled={false}>
+        <WorkspaceTabs sectionId="learn" />
+      </AiFeaturesProvider>,
+    )
+    expect(screen.getByRole("link", { name: "Speak" }).getAttribute("aria-current")).toBe("page")
   })
 })
 
 describe("getHeaderTrail", () => {
   it("shows Workspace / Page, linking the workspace only when it's another page", () => {
+    // Planner's landing page is Tasks, so the crumb links there from Goals.
     expect(getHeaderTrail("/goals/tasks")).toEqual({
       title: "Tasks",
-      crumbs: [{ label: "Planner", href: "/goals" }],
+      crumbs: [{ label: "Planner", href: undefined }],
     })
     expect(getHeaderTrail("/goals")).toEqual({
       title: "Goals",
-      crumbs: [{ label: "Planner", href: undefined }],
+      crumbs: [{ label: "Planner", href: "/goals/tasks" }],
     })
+  })
+
+  it("gives Finance no My Apps crumb, matching the sidebar", () => {
+    expect(getHeaderTrail("/finance/transactions").crumbs.map((c) => c.label)).not.toContain(
+      "My Apps",
+    )
+    expect(getHeaderTrail("/vault").crumbs[0]?.label).toBe("My Apps")
   })
 
   it("drops the crumb when it would repeat the title", () => {
@@ -567,7 +645,7 @@ describe("QuickSwitcher", () => {
     }
     // Retired Notes is not a Quick Switcher result.
     expect(screen.queryByRole("option", { name: /^notes$/i })).toBeNull()
-    expect(screen.getByRole("option", { name: /vocabulary/i })).toBeTruthy()
+    expect(screen.getByRole("option", { name: /library/i })).toBeTruthy()
     expect(screen.getByRole("option", { name: /^goals$/i })).toBeTruthy()
   })
 
@@ -581,7 +659,11 @@ describe("QuickSwitcher", () => {
   })
 
   it("offers only Ask AI by default — Create goal and Add task (Goals/Tasks) stay search-only", async () => {
-    render(<QuickSwitcher />)
+    render(
+      <AiFeaturesProvider enabled>
+        <QuickSwitcher />
+      </AiFeaturesProvider>,
+    )
     fireEvent.click(screen.getByRole("button", { name: "Open quick navigation" }))
     await waitFor(() => expect(screen.getByRole("listbox")).toBeTruthy())
     expect(screen.getByRole("option", { name: /ask ai/i })).toBeTruthy()
@@ -626,17 +708,36 @@ describe("QuickSwitcher", () => {
     await waitFor(() => expect(screen.getByRole("listbox")).toBeTruthy())
     const input = screen.getByRole("combobox")
     fireEvent.change(input, { target: { value: "flashcards" } })
-    expect(screen.getByRole("option", { name: /vocabulary/i })).toBeTruthy()
+    expect(screen.getByRole("option", { name: /library/i })).toBeTruthy()
   })
 
   it("finds both Ask Hengo modes by searching 'ask hengo'", async () => {
-    render(<QuickSwitcher />)
+    render(
+      <AiFeaturesProvider enabled>
+        <QuickSwitcher />
+      </AiFeaturesProvider>,
+    )
     fireEvent.click(screen.getByRole("button", { name: "Open quick navigation" }))
     await waitFor(() => expect(screen.getByRole("listbox")).toBeTruthy())
     const input = screen.getByRole("combobox")
     fireEvent.change(input, { target: { value: "ask hengo" } })
     expect(screen.getByRole("option", { name: /general chat/i })).toBeTruthy()
     expect(screen.getByRole("option", { name: /search my workspace/i })).toBeTruthy()
+  })
+
+  it("offers no AI-only pages or actions while AI is off, but keeps saved corrections", async () => {
+    render(<QuickSwitcher />)
+    fireEvent.click(screen.getByRole("button", { name: "Open quick navigation" }))
+    await waitFor(() => expect(screen.getByRole("listbox")).toBeTruthy())
+    expect(screen.queryByRole("option", { name: /ask ai/i })).toBeNull()
+    const input = screen.getByRole("combobox")
+    fireEvent.change(input, { target: { value: "ask hengo" } })
+    expect(screen.queryByRole("option", { name: /general chat/i })).toBeNull()
+    expect(screen.queryByRole("option", { name: /search my workspace/i })).toBeNull()
+    fireEvent.change(input, { target: { value: "listening" } })
+    expect(screen.queryByRole("option", { name: /^listening/i })).toBeNull()
+    fireEvent.change(input, { target: { value: "corrections" } })
+    expect(screen.getByRole("option", { name: /corrections/i })).toBeTruthy()
   })
 
   it("still finds Hengo Coach and its mode variants by search, even though they're hidden from the sidebar", async () => {
@@ -655,7 +756,7 @@ describe("QuickSwitcher", () => {
     const input = screen.getByRole("combobox")
     fireEvent.change(input, { target: { value: "statistics" } })
     fireEvent.keyDown(input, { key: "Enter" })
-    expect(push).toHaveBeenCalledWith("/statistics")
+    expect(push).toHaveBeenCalledWith("/progress")
   })
 
   it("shows an empty state for a query that matches nothing", async () => {

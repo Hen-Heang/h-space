@@ -57,3 +57,21 @@ export function budgetCountLabel(count: number): string {
 export function budgetAttentionLabel(attentionCount: number): string {
   return attentionCount > 0 ? attentionCountLabel(attentionCount) : "All budgets healthy"
 }
+
+/**
+ * Budgets with spending first, untouched ones (nothing spent this month)
+ * apart, so a long list of 0% rows doesn't bury the ones that matter.
+ */
+export function splitBudgetsByUse(performance: BudgetPerformance[]): {
+  used: BudgetPerformance[]
+  unused: BudgetPerformance[]
+} {
+  return {
+    used: performance.filter((budget) => budget.spentKrw > 0),
+    unused: performance.filter((budget) => budget.spentKrw <= 0),
+  }
+}
+
+export function notUsedYetLabel(count: number): string {
+  return `Not used yet (${count})`
+}

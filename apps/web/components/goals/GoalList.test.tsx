@@ -70,20 +70,57 @@ describe("GoalList (list view)", () => {
     renderList([goal()])
     const link = screen.getByRole("link", { name: /Build a calm/ })
     expect(within(link).queryByRole("button")).toBeNull()
-    expect(screen.getByRole("button", { name: "Goal actions" })).toBeTruthy()
+    // The menu is named after its goal, so a screen reader can tell rows apart.
+    expect(
+      screen.getByRole("button", {
+        name: 'Actions for "Build a calm daily planning routine that has a deliberately long title"',
+      }),
+    ).toBeTruthy()
     expect(screen.getByRole("button", { name: /Change icon for/ })).toBeTruthy()
     // The favourite toggle is still a labelled button (shown from sm up).
     expect(screen.getByRole("button", { name: "Add to favorites" })).toBeTruthy()
   })
 
-  it("shows status, task count and progress on the metadata line", () => {
+  it("shows status and the task count, with no bare percentage, when there are no key results", () => {
     const g = goal()
     renderList([g])
     // Health is computed live from the goal, the same way the list does it.
     const label = GOAL_HEALTH_LABELS[computeListGoalHealth(g, new Date()).status]
     expect(screen.getByText(label)).toBeTruthy()
-    expect(screen.getByText(/1\/3 tasks/)).toBeTruthy()
-    expect(screen.getAllByText(/33%/).length).toBeGreaterThan(0)
+    expect(screen.getByText("1/3 tasks")).toBeTruthy()
+    // Task completion is a count; no percentage or "Outcome" claims an outcome.
+    expect(screen.queryByText(/%/)).toBeNull()
+    expect(screen.queryByText(/Outcome/)).toBeNull()
+    // No target date → no deadline line at all, not "No deadline".
+    expect(screen.queryByText(/deadline/i)).toBeNull()
+  })
+
+  it("labels key-result progress Outcome, separately from completed tasks", () => {
+    renderList([
+      goal({
+        taskCounts: { total: 5, completed: 3, incomplete: 2 },
+        keyResults: [
+          {
+            id: "kr-1",
+            metric_type: "number",
+            baseline_value: 0,
+            current_value: 40,
+            target_value: 100,
+            weight: 1,
+            status: "active",
+          } as NonNullable<Goal["keyResults"]>[number],
+        ],
+      }),
+    ])
+    // Shown once for phones and once from sm up; both say "Outcome".
+    expect(screen.getAllByText("Outcome 40%").length).toBeGreaterThan(0)
+    expect(screen.getByText("3/5 tasks")).toBeTruthy()
+    expect(screen.queryByText("60%")).toBeNull()
+  })
+
+  it("shows the deadline when the goal has a target date", () => {
+    renderList([goal({ target_date: "2099-06-30" })])
+    expect(screen.getByText(/Jun 30/)).toBeTruthy()
   })
 
   it("renders the toolbar in the same control row as the view toggle", () => {
@@ -106,7 +143,7 @@ describe("GoalList (list view)", () => {
 
   it("hides owner actions on someone else's goal", () => {
     renderList([goal({ user_id: "someone-else" })])
-    expect(screen.queryByRole("button", { name: "Goal actions" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /^Actions for/ })).toBeNull()
     expect(screen.getByRole("link", { name: /Build a calm/ })).toBeTruthy()
   })
 })

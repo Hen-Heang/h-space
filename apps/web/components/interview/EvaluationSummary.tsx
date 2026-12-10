@@ -26,7 +26,7 @@ const ScoreTrend = dynamic(
   () => import("@/components/interview/ScoreTrend").then((m) => m.ScoreTrend),
   {
     ssr: false,
-    loading: () => <div className="h-48 w-full animate-pulse rounded-3xl bg-muted/20" />,
+    loading: () => <div className="h-48 w-full animate-pulse rounded-xl bg-muted/20" />,
   },
 )
 
@@ -130,7 +130,7 @@ export function EvaluationSummary({
 
       {/* Scorecard */}
       <motion.div variants={itemVariants}>
-        <Card className="rounded-[1.8rem] border-border bg-card shadow-xl dark:bg-slate-900/40 sm:rounded-[2.2rem]">
+        <Card className="rounded-xl border-border bg-card shadow-sm">
           <CardHeader className="border-b border-border/80 px-5 pb-4 pt-5 sm:px-6">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600">
@@ -178,15 +178,13 @@ export function EvaluationSummary({
       {/* Overall summary */}
       {summary && (
         <motion.div variants={itemVariants}>
-          <Card className="rounded-[1.8rem] border-sky-500/20 bg-sky-500/5 shadow-xl dark:bg-slate-900/40 sm:rounded-[2.2rem]">
+          <Card className="rounded-xl border-sky-500/20 bg-sky-500/5 shadow-sm">
             <CardContent className="flex items-start gap-3 p-5 sm:p-6">
               <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600">
                 <CheckCircle2 size={18} />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-600 dark:text-sky-400">
-                  Overall
-                </p>
+                <p className="text-xs font-medium text-sky-600 dark:text-sky-400">Overall</p>
                 <p className="mt-1.5 text-sm font-medium leading-relaxed text-foreground/90">
                   {summary}
                 </p>
@@ -206,7 +204,7 @@ export function EvaluationSummary({
       {/* Actionable advice */}
       {advice.length > 0 && (
         <motion.div variants={itemVariants}>
-          <Card className="rounded-[1.8rem] border-border bg-card shadow-xl dark:bg-slate-900/40 sm:rounded-[2.2rem]">
+          <Card className="rounded-xl border-border bg-card shadow-sm">
             <CardHeader className="border-b border-border/80 px-5 pb-4 pt-5 sm:px-6">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600">
@@ -250,7 +248,7 @@ export function EvaluationSummary({
       >
         <Button
           onClick={onPracticeAgain}
-          className="h-14 w-full rounded-2xl bg-blue-600 px-10 text-base font-bold text-white shadow-lg shadow-blue-600/20 transition-all hover:bg-blue-700 active:scale-95 sm:w-auto"
+          className="h-14 w-full rounded-2xl bg-blue-600 px-10 text-base font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95 sm:w-auto"
         >
           <RotateCcw size={20} className="mr-2" /> Practice Again
         </Button>

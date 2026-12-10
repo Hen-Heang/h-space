@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 import { financeFixture } from "./finance-fixtures"
 
@@ -14,8 +15,6 @@ import { financeFixture } from "./finance-fixtures"
 test.use({ screenshot: "off", trace: "off" })
 
 const USER_ID = "11111111-1111-4111-8111-111111111111"
-const JWT =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCJleHAiOjIwMDAwMDAwMDB9.signature"
 
 const ROUTES = [
   "transactions",
@@ -31,22 +30,17 @@ const WIDTHS = [320, 375, 768, 1024, 1440]
 
 async function installSession(page: Page, { dark = false }: { dark?: boolean } = {}) {
   await page.addInitScript(
-    ({ userId, token, dark }) => {
-      window.localStorage.setItem(
-        "hspace-auth",
-        JSON.stringify({
-          accessToken: token,
-          refreshToken: "refresh",
-          expiresAt: 2_000_000_000_000,
-          user: { id: userId, email: "browser-test@example.com", name: "Test", imageUrl: null },
-          supabaseToken: token,
-          supabaseTokenExpiresAt: 2_000_000_000_000,
-        }),
-      )
+    ({ userId, sessionKey, session, dark }) => {
+      window.localStorage.setItem(sessionKey, session)
       window.localStorage.setItem(`hengo:onboarding:${userId}`, "done")
       window.localStorage.setItem("theme", dark ? "dark" : "light")
     },
-    { userId: USER_ID, token: JWT, dark },
+    {
+      userId: USER_ID,
+      sessionKey: SUPABASE_SESSION_KEY,
+      session: syntheticSessionJson(USER_ID, "Test"),
+      dark,
+    },
   )
   // Fallback first: nothing leaves this machine.
   await page.route("**/*", (route) => {

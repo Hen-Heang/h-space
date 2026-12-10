@@ -34,6 +34,8 @@ interface PhraseFiltersProps {
   categories: string[]
   situations: string[]
   difficulties: string[]
+  /** Hide the search field when a parent page owns the search (Learning Library). */
+  hideSearch?: boolean
 }
 
 const ALL = "All"
@@ -48,6 +50,7 @@ export function PhraseFilters({
   categories,
   situations,
   difficulties,
+  hideSearch = false,
 }: PhraseFiltersProps) {
   const isMobile = useIsMobile()
   const [open, setOpen] = useState(false)
@@ -75,7 +78,7 @@ export function PhraseFilters({
       <SlidersHorizontal aria-hidden="true" className="size-4" />
       Filters
       {panelCount > 0 && (
-        <Badge className="h-5 min-w-5 justify-center rounded-full px-1.5 text-[11px]">
+        <Badge className="h-5 min-w-5 justify-center rounded-full px-1.5 text-xs">
           {panelCount}
         </Badge>
       )}
@@ -84,22 +87,24 @@ export function PhraseFilters({
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-2">
-        <div className="relative min-w-0 flex-1">
-          <Search
-            size={16}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            type="search"
-            value={value.query ?? ""}
-            onChange={(e) => onChange({ ...value, query: e.target.value })}
-            placeholder="Search questions, answers, vocabulary..."
-            aria-label="Search Phrasebook"
-            className="h-11 rounded-2xl pl-10 text-base sm:text-sm"
-          />
-        </div>
+      <div className={cn("flex gap-2", hideSearch && "justify-end")}>
+        {!hideSearch && (
+          <div className="relative min-w-0 flex-1">
+            <Search
+              size={16}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              type="search"
+              value={value.query ?? ""}
+              onChange={(e) => onChange({ ...value, query: e.target.value })}
+              placeholder="Search questions, answers, vocabulary..."
+              aria-label="Search Phrasebook"
+              className="h-11 rounded-2xl pl-10 text-base sm:text-sm"
+            />
+          </div>
+        )}
         {hasPanel &&
           (isMobile ? (
             trigger
@@ -135,7 +140,7 @@ export function PhraseFilters({
                 type="button"
                 onClick={() => onChange(removeFilter(value, chip.dimension))}
                 aria-label={`Remove filter: ${chip.label}`}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:min-h-11"
               >
                 {chip.label}
                 <X aria-hidden="true" className="size-3.5" />
@@ -145,7 +150,7 @@ export function PhraseFilters({
             <button
               type="button"
               onClick={() => onChange(clearAllFilters())}
-              className="min-h-9 rounded-full px-3 py-1.5 text-xs font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-9 rounded-full px-3 py-1.5 text-xs font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:min-h-11"
             >
               Clear all
             </button>
@@ -196,7 +201,7 @@ function FilterPanel({
         <div role="group" aria-labelledby="filter-difficulty-label">
           <p
             id="filter-difficulty-label"
-            className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+            className="mb-2 text-xs font-medium text-muted-foreground"
           >
             Difficulty
           </p>
@@ -211,10 +216,7 @@ function FilterPanel({
 
       {situations.length > 1 && (
         <div role="group" aria-labelledby="filter-situation-label">
-          <p
-            id="filter-situation-label"
-            className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-          >
+          <p id="filter-situation-label" className="mb-2 text-xs font-medium text-muted-foreground">
             Situation
           </p>
           <Input

@@ -1,14 +1,26 @@
 import type { Metadata, Viewport } from "next"
-import { Inter, Noto_Sans_Khmer } from "next/font/google"
+import { headers } from "next/headers"
+import { Geist, Geist_Mono, Noto_Sans_Khmer } from "next/font/google"
 
 import { AppProviders } from "@/components/providers/app-providers"
+import { isAiEnabled } from "@/lib/server/ai-switch"
+import { SITE_URL } from "@/lib/site-url"
 
 import "./globals.css"
 
-const inter = Inter({
+const geist = Geist({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-inter",
+  variable: "--font-geist",
+})
+
+// Code, amounts in tables and other monospaced bits; not preloaded because
+// most pages never use it.
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-geist-mono",
+  preload: false,
 })
 
 const notoSansKhmer = Noto_Sans_Khmer({
@@ -33,8 +45,8 @@ export const viewport: Viewport = {
   // Tint the iOS Safari / PWA status bar to match the app background in each
   // theme so the notch area blends into the page instead of showing white.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7fbfb" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a1422" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f8fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#16181d" },
   ],
 }
 
@@ -47,12 +59,14 @@ const description =
 // nobody else can reach. Defaults to the production origin so a deploy that
 // forgets to set the env var still emits correct absolute URLs.
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://hengo.henheang.site"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: title,
     template: "%s · H-Space",
   },
   description,
+  // Private workspace: keep every page out of search indexes.
+  robots: { index: false, follow: false },
   openGraph: {
     title,
     description,
@@ -80,19 +94,24 @@ export const metadata: Metadata = {
   },
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  // Per-request CSP nonce set by proxy.ts; next-themes stamps it on its inline script.
+  const nonce = (await headers()).get("x-nonce") ?? undefined
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${notoSansKhmer.variable}`}
+      className={`${geist.variable} ${geistMono.variable} ${notoSansKhmer.variable}`}
       suppressHydrationWarning
     >
       <body className="bg-background text-foreground antialiased" suppressHydrationWarning>
-        <AppProviders>{children}</AppProviders>
+        {/* The server's AI switch, so the UI can hide AI buttons while it's off. */}
+        <AppProviders aiEnabled={isAiEnabled()} nonce={nonce}>
+          {children}
+        </AppProviders>
       </body>
     </html>
   )

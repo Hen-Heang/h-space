@@ -71,9 +71,7 @@ export function ManagementPanel({
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <Card className="rounded-xl border-border p-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              People on this goal
-            </h3>
+            <h3 className="text-xs font-medium text-muted-foreground">People on this goal</h3>
             {members.length === 0 ? (
               <div className="mt-3 flex items-center gap-2.5 text-sm font-medium text-muted-foreground">
                 <Users size={16} />
@@ -137,9 +135,7 @@ export function ManagementPanel({
 
           {isOwner && (
             <Card className="rounded-xl border-border p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Invite members
-              </h3>
+              <h3 className="text-xs font-medium text-muted-foreground">Invite members</h3>
               <p className="mt-1.5 mb-3 text-xs font-medium leading-relaxed text-muted-foreground">
                 Search by name or email — they&apos;ll get an invitation in their notifications.
               </p>
@@ -153,9 +149,7 @@ export function ManagementPanel({
 
           {isOwner && (
             <Card className="rounded-xl border-border p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Settings
-              </h3>
+              <h3 className="text-xs font-medium text-muted-foreground">Settings</h3>
               <div className="mt-3 space-y-4">
                 <Row title="Edit goal" description="Details, dates, and visuals.">
                   <Button

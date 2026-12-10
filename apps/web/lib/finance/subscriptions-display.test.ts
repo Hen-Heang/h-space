@@ -7,6 +7,7 @@ import {
   planToCancelLabel,
   similarNamesLabel,
   sortSubscriptions,
+  splitSubscriptions,
   subscriptionTotals,
 } from "./subscriptions-display"
 import type { DetectedSubscription, SubscriptionStatus } from "@/types/finance"
@@ -89,5 +90,34 @@ describe("labels", () => {
     expect(mergedNamesLabel(2)).toBe("2 merged names")
     expect(activeCountLabel(4)).toBe("4 active")
     expect(planToCancelLabel(1)).toBe("1 marked for cancellation")
+  })
+})
+
+describe("irregular subscriptions", () => {
+  const irregular = (key: string, status: SubscriptionStatus): DetectedSubscription => ({
+    ...subscription(key, status, 0),
+    frequency: "irregular",
+  })
+
+  it("never counts irregular or cancelled items in totals", () => {
+    expect(
+      subscriptionTotals([
+        subscription("a", "keep", 120_000),
+        subscription("b", "cancelled", 120_000),
+        irregular("c", "review"),
+        irregular("d", "keep"),
+      ]),
+    ).toEqual({ activeCount: 1, monthlyKrw: 10_000, yearlyKrw: 120_000, planToCancelCount: 0 })
+  })
+
+  it("splits regular items from possible recurring ones", () => {
+    const { confirmed, possible } = splitSubscriptions([
+      subscription("a", "review"),
+      irregular("b", "review"),
+      irregular("c", "keep"),
+      irregular("d", "cancelled"),
+    ])
+    expect(confirmed.map((s) => s.key)).toEqual(["a", "c"])
+    expect(possible.map((s) => s.key)).toEqual(["b"])
   })
 })

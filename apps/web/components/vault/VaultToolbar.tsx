@@ -82,7 +82,7 @@ export function VaultToolbar({
               aria-pressed={filters.view === view.id}
               onClick={() => onChange({ view: view.id })}
               className={cn(
-                "min-h-9 flex-1 rounded-md px-3 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:flex-none [@media(pointer:coarse)]:min-h-10",
+                "min-h-9 flex-1 rounded-md px-3 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:flex-none [@media(pointer:coarse)]:min-h-11",
                 filters.view === view.id
                   ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",

@@ -39,9 +39,7 @@ export function WhenThenPlanBuilder({
       </div>
       {suggestion && (
         <div className="mt-4 rounded-2xl border border-primary/15 bg-primary/5 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-            Suggested from your trigger map
-          </p>
+          <p className="text-xs font-medium text-primary">Suggested from your trigger map</p>
           <p className="mt-2 text-sm">
             <strong>When</strong> {suggestion.ifText}, <strong>then</strong> {suggestion.thenText}.
           </p>

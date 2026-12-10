@@ -7,6 +7,7 @@
 // fallback for `kori_telegram_link_codes` — Orbit's own path is untouched.
 import { supabase } from "@/lib/supabase"
 import { getUserId } from "@/lib/auth-store"
+import { siteUrl } from "@/lib/site-url"
 
 export interface TelegramLink {
   deepLink: string | null
@@ -122,7 +123,7 @@ export const pushApi = {
         userId,
         title: "H-Space",
         body: "Telegram notifications are working 🎉",
-        url: "https://hengo.henheang.site/settings",
+        url: siteUrl("/settings"),
       },
     })
     if (error) throw error

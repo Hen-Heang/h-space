@@ -8,7 +8,19 @@ type ActiveSpeechAudio = {
 }
 
 const activeAudio = new Set<ActiveSpeechAudio>()
+// Playback that isn't an <audio> element (the browser's own speechSynthesis
+// voice, lib/browser-speech.ts) registers a stop function here instead, so
+// stopSpeechAudio() silences it too before the microphone opens.
+const activeStops = new Set<() => void>()
 export const SPEECH_AUDIO_START_EVENT = "koriai:speech-audio-start"
+
+/** Registers a non-<audio> playback's stop function; returns the unregister function. */
+export function registerSpeechStop(stop: () => void): () => void {
+  activeStops.add(stop)
+  return () => {
+    activeStops.delete(stop)
+  }
+}
 
 export function registerSpeechAudio(audio: HTMLAudioElement, onFinish?: () => void): () => void {
   stopSpeechAudio()
@@ -54,5 +66,13 @@ export function stopSpeechAudio() {
       // A failed/blocked audio element is still safe to unregister.
     }
     entry.finish()
+  }
+  for (const stop of [...activeStops]) {
+    activeStops.delete(stop)
+    try {
+      stop()
+    } catch {
+      // Stopping is best-effort; the next playback still starts cleanly.
+    }
   }
 }

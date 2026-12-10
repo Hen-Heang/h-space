@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 // Route-level tests for the reply evaluation used by the work-reply practice.
 // Supabase and the model are faked; synthetic data only. Proves the expected
@@ -41,6 +41,11 @@ vi.mock("ai", () => ({ generateObject: (args: unknown) => generateObject(args) }
 vi.mock("@ai-sdk/openai", () => ({ openai: (model: string) => ({ model }) }))
 
 import { POST } from "./route"
+
+// SEC-01A: AI is off unless AI_FEATURES_ENABLED is exactly "true"; these tests
+// exercise live AI behaviour, so they turn the switch on.
+beforeEach(() => vi.stubEnv("AI_FEATURES_ENABLED", "true"))
+afterEach(() => vi.unstubAllEnvs())
 
 const USER = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" }
 const PHRASE_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"

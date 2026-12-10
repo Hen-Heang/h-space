@@ -9,11 +9,7 @@ import { buttonVariants } from "@/components/finance/base/button"
 import { BudgetSpending } from "@/components/finance/overview/budget-spending"
 import { CashFlowSummary } from "@/components/finance/overview/cash-flow-summary"
 import { NeedsAttention } from "@/components/finance/overview/needs-attention"
-import {
-  FinancialHealth,
-  ReviewLink,
-  SpendingTrend,
-} from "@/components/finance/overview/overview-insights"
+import { MonthDetails } from "@/components/finance/overview/overview-insights"
 import { RecentActivity } from "@/components/finance/overview/recent-activity"
 import {
   FinanceEmptyState,
@@ -21,6 +17,7 @@ import {
   MonthSelector,
 } from "@/components/finance/ui/finance-primitives"
 import { ApiError } from "@/lib/api/finance-client"
+import { dateKeyInTimeZone } from "@/lib/date-key"
 import { monthKey, monthLabel } from "@/lib/finance-month"
 import { overviewQuery } from "@/lib/query/finance-queries"
 import type { FinanceOverviewSummary } from "@/types/finance"
@@ -30,10 +27,14 @@ import type { FinanceOverviewSummary } from "@/types/finance"
  *   1. month selector (the primary action, Add transaction, is the floating
  *      button every Finance page shares)
  *   2. net cash flow, with income and expenses side by side and the savings rate
- *   3. budget and spending: what's left, the daily guide, top categories
- *   4. recent activity
- *   5. needs attention: budget alerts, unclassified spending, missing income
- *   6. insights: financial health, the daily spending trend, the month's review
+ *   3. budget and spending: what's left, the daily guide, the top 4 categories
+ *   4. needs attention (only when something does): budget alerts,
+ *      unclassified spending, missing income — the one place they're coloured
+ *   5. recent activity
+ *   6. details, one row each: financial health (opens in place), Analytics
+ *      (daily trend, all categories) and the month's Review
+ * The Overview answers "how did my money change, am I within budget, what
+ * needs attention"; trends and full breakdowns live in Analytics and Review.
  * Every number comes from the server-computed FinanceOverviewSummary; this
  * component and components/finance/overview/* only lay it out.
  */
@@ -136,6 +137,7 @@ function OverviewContent({
         totals={summary.totals}
         savingsHealth={summary.savingsHealth}
         monthLabel={label}
+        dayOfMonth={isCurrentMonth ? Number(dateKeyInTimeZone().slice(8, 10)) : null}
       />
 
       <BudgetSpending
@@ -145,6 +147,15 @@ function OverviewContent({
         budgets={summary.budgetPerformance}
         totalExpenseKrw={summary.totals.totalExpenseKrw}
         isCurrentMonth={isCurrentMonth}
+      />
+
+      {/* Straight after the budget it explains: one row per concern, the
+          only place a budget warning is coloured. Renders nothing when all
+          is well. */}
+      <NeedsAttention
+        budgets={summary.budgetPerformance}
+        unclassifiedKrw={summary.financialHealth.unclassifiedKrw}
+        missingIncome={summary.financialHealth.overallStatus === "unavailable"}
       />
 
       {hasTransactions && summary.recentTransactions.length > 0 ? (
@@ -165,20 +176,11 @@ function OverviewContent({
         />
       )}
 
-      <NeedsAttention
-        budgets={summary.budgetPerformance}
-        unclassifiedKrw={summary.financialHealth.unclassifiedKrw}
-        missingIncome={summary.financialHealth.overallStatus === "unavailable"}
+      <MonthDetails
+        health={summary.financialHealth}
+        monthLabel={label}
+        hasTransactions={hasTransactions}
       />
-
-      <FinancialHealth health={summary.financialHealth} />
-
-      {hasTransactions && (
-        <>
-          <SpendingTrend data={summary.dailySpending} />
-          <ReviewLink monthLabel={label} />
-        </>
-      )}
     </>
   )
 }

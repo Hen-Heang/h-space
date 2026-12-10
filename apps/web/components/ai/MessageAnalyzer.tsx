@@ -702,9 +702,7 @@ export function MessageAnalyzer() {
           </section>
 
           <section className="px-1">
-            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Try a sample
-            </h2>
+            <h2 className="mb-3 text-xs font-medium text-muted-foreground">Try a sample</h2>
             <div className="grid gap-2">
               {starterPrompts.map((prompt) => (
                 <button

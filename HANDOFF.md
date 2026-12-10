@@ -5,56 +5,66 @@
 - **Updated:** 2026-12-10.
 - **New H-Space logo (branch `feat/new-h-space-logo`, PR open):** the owner picked option A, "Clean orbit": one solid H with a single ring and one planet, same blue→violet→peach colours. `public/icons/h-space-mark.svg` and `favicon.svg` hold the source; every PNG size, `favicon.ico` and `public/H Space Icon.png` were generated from it with sharp. The maskable icon keeps the artwork inside the 80% safe zone. `badge-96.png` (notification badge) and the Hengo chat avatar (`hengo-icon.png`) are unchanged.
 - **`OPENAI_API_KEY` is missing from the Vercel `h-space` project (all environments, checked 2026-12-10).** It exists only in Supabase secrets (edge functions, e.g. the daily phrase) and in the Vercel `hen-heang-portfolio` project. So the `/api/ai/*` routes (vocab lookup, sentence check, Korean Coach speech/transcription) can't work in production. The owner will add it; then redeploy and test one AI route.
-- **Spring exit: merged and deployed** (#126–#128, #130; plan in `docs/SPRING_EXIT_PLAN.md`, detail in `HANDOFF_HISTORY.md`). H-Space runs on Vercel + Supabase + Neon only. Sign-in is Supabase Auth with TOTP MFA and a second authenticator as the backup. H-Vault is served by `/api/vault` over Neon `hspace`. Nothing calls h-space-api any more. The MFA database rule migration `20261121120000_require_mfa_when_enrolled.sql` is **not applied**.
-- **Neon outage (quota, not a code bug):** the Neon project `h-space-api` (`delicate-voice-81285481`, endpoint `ep-green-hill-b3jcgzby`, free plan) is over quota. Its compute has been suspended since 2026-11-19 12:04 UTC (re-checked 2026-11-22: still `idle`/suspended). Finance (Neon `luyra`) and H-Vault (Neon `hspace`) stay down until the quota resets on **2026-12-01** or the owner upgrades the plan.
-- **H-Vault is down in production for a second reason: `VAULT_DATABASE_URL` is not set in Vercel production.** Every `GET /api/vault/keyset` logs `[vault] unavailable: VAULT_DATABASE_URL is not set or malformed` and answers 503 `VAULT_NOT_CONFIGURED` (production logs, 2026-11-22). The setting was never added after the Spring exit (focus item 2 below). The owner reported it as "can't decrypt the vault". The data is untouched in Neon `hspace`. Even with the setting, the vault stays down until Neon is back.
-- **#137 merged and deployed** (`60e4a96`, `fix/vault-unavailable-message`; handoff #138, `71ae907`). It doesn't restore the vault. It fixes the misleading page:
-  - **Before:** when the keyset failed to load, `/vault` still showed "Your vault is locked — enter your master password" with a disabled Unlock button and no error. That looked like a decryption failure.
-  - **`VaultDashboard`:** a keyset error now shows before the locked state, with Try again. A 503 says "H-Vault is unavailable right now." and "Your saved accounts are safe and still encrypted."
-  - **`useVault`:** no retries on a 503; the hooks expose `unavailable`.
-  - **`lib/server/vault/http.ts`:** a Neon outage (402 quota, suspended compute, network) answers **503 `VAULT_DATABASE_UNAVAILABLE`** instead of a 500. It reuses `financeDatabaseUnavailableReason`. The log gets the reason only.
-  - **Local checks:** `pnpm test` 226 files / 2,479 tests passed, lint 0 errors / 5 old warnings, `tsc` clean, `pnpm build:web` passed.
-  - **Checked in production (2026-11-22, owner signed in):** `/vault` shows "H-Vault is unavailable right now. Your saved accounts are safe and still encrypted…" with no Unlock button. The logs show two `/api/vault/keyset` calls per visit (it used to be three).
-- **The `vault_app` role SQL is tested, locally only (2026-11-22).** The plan's grants (`docs/SPRING_EXIT_PLAN.md`) were run on a throwaway Postgres 17 in Docker. Its tables came from h-space-api's migrations: `hub-api/.../hub-migration/V1__vault.sql` and `audit_logs`/`users` from `security-api/.../V1__baseline.sql`. The real `lib/server/vault/service.ts` then ran through Neon's driver behind the local Neon HTTP proxy (`VAULT_LOCAL_NEON_PROXY`), with synthetic users and envelopes. **5/5 passed:**
-  - **Connection:** `current_user` was `vault_app`, with no superuser, create-role, create-db or bypass-RLS rights.
-  - **Full flow:** keyset create and replace, item create, list, update and delete, stale-version 409s, duplicate-setup and add-before-setup 409s, reset.
-  - **Isolation:** user B can't list, update or delete user A's item, and A's item is unchanged.
-  - **Foreign key:** the `users` check still works with no grant on `users` (23503 for an unknown user).
-  - **Refusals:** reading `users`, other tables or `audit_logs`, changing or deleting audit rows, and DDL (create, alter, truncate, create role) all get 42501.
-  - **Audit log:** one row per action, counts match, and no `v2.` text in `details`.
-  - **Not covered:** Neon itself (`\password`, `neon_superuser` behaviour) and whether the owner's id is still in Neon's `users` table. Containers and the test password were deleted afterwards; nothing touched Neon or production.
-- **Finance outage messaging is merged and deployed:** #132 and #134 (503 `FINANCE_DATABASE_UNAVAILABLE`, matching Neon's 402 quota error) and #136 (`8d194f4`, finance reads don't retry a 503). All three are checked in production. **#136 checked on 2026-11-22, owner signed in:** `/finance` shows "Finance overview unavailable … (503 FINANCE_DATABASE_UNAVAILABLE). Your data is safe; try again later.", and **Try again** sends exactly one `/api/finance/overview` request (503) with no retries.
-- **PR #140 open: `fix/finance-exchange-rate-log`.** The same production check showed the overview's log holding the whole `NeonDbError` (Neon's JSON body and a stack). It came from `console.error("[finance] cached exchange rate lookup failed", error)` in `lib/server/finance/services/finance-exchange-rate-service.ts`.
-  - **Fix:** a new `describeDatabaseError` in `lib/server/finance/http.ts` returns the unavailable reason, or the error's name and SQLSTATE, never the message. It's used at that line and the file's two other database logs (stored-rate fallback, cache write). The live-rate fetch log is unchanged.
-  - **Tests:** a new `finance-exchange-rate-service.test.ts` fails 3/3 on the old code and passes with the fix.
-  - **Local checks:** `pnpm test` 227 files / 2,484 tests, lint 0 errors / 5 old warnings, `tsc` clean, `pnpm build:web` passed. Not yet checked in production.
-  - **Left alone on purpose:** `apiError`'s `console.error(error)` for unexpected 500s, so query bugs stay debuggable (see carried-over item).
-- **Test account (kept by the owner):** `hspace-e2e-c011d2@example.com` in live Supabase, now empty. Its password is not in the repo. How to run the signed-in journey: the header of `apps/web/tests/e2e/signed-in-journey.e2e.ts`.
+- **`main` at `fd0fdb1`** (#172 landing hub, #173 hide AI buttons while API AI is off).
+- **Screen merge plan (owner request, 2026-12-10):** fewer duplicate screens, so each job has one home. No feature is removed; existing components are composed into fewer pages. One branch and one draft PR per workspace, in this order, each waiting for the owner's review:
+  1. Learning — `refactor/merge-learning`, draft PR #182 (owner OK'd the result; not merged yet).
+  2. **Growth — `refactor/merge-growth` (this PR, stacked on #182).**
+  3. Planner — `refactor/merge-planner`: Tasks List/Calendar + Unsorted inbox, Overview into Home, Roadmap view, goal Plan+Schedule tab.
+  4. Finance — `refactor/merge-finance`: Insights this/last month, Recurring filter.
+  5. Memory — `refactor/merge-memory`: one Memory page; `/chat?mode=corrections` → Library › Mistakes.
+- **Growth (this PR): Habits · Reflect · Recovery · Progress.**
+  - `/growth` redirects to Habits (the landing page only linked to the tabs).
+  - **Progress** (`/progress`): Stats · Achievements · Timeline in `?tab=`; Stats › Korean (`?part=korean`) is the old `/history` correction history. The page code moved to `components/progress/*`. XP/level comes from one query (`hooks/useAchievementSummary.ts`) shared with the header's level badge.
+  - **Reflect** (`/growth/journal`): Journal · Morning · Evening · Weekly in `?template=`; the review pages moved to `components/review/{Morning,Evening,Weekly}Review.tsx`.
+  - **Recovery**: Today (`/growth/recovery`: dashboard with an "I have an urge · Pause" button, plus the daily check-in), Plan (`/plan`: When–Then plans, protection, triggers) and Insights (`/insights?section=` patterns · log · history · review, debrief after a slip). Privacy settings open as a sheet (`?settings=open`). `/growth/recovery/settings` stays a page because the lock screen's "Set up this device" path needs a screen without private records behind it. The dashboard header lost its dark panel and glow, and its tools grid (now the Recovery tabs).
+  - Every Growth page uses `GROWTH_PAGE_WIDTH` (`max-w-3xl`, `lib/growth/views.ts`).
+  - Redirect stubs: `/statistics`, `/achievements`, `/timeline`, `/history`, `/review/{morning,evening,weekly}`, `/growth`, `/growth/recovery/{check-in,plans,triggers,log,checkins,review,debrief}` (`?habitId=` kept). `/focus/*` now goes straight to the new homes.
+  - Nav: ids unchanged. Growth tabs are `growth-habits`, `growth-journal` (label "Reflect"), `growth-recovery`, `grow-progress`. Timeline left Memory's tabs (its item still lists under Memory, pointing at `/progress?tab=timeline`). `historyItem` and `timelineItem` match only their old paths, so `/progress` lights Growth.
+  - Tests: Growth rows in `legacy-redirects.test.ts`, `lib/growth/views.test.ts`, Growth tab tests in `navigation-shell.test.tsx`.
+- **Learning (PR #182): 7 tabs → 3.**
+  - **Today** (`/learn`): the daily mission once, as the one-step-at-a-time practice flow (`components/learn/PracticeSession.tsx`, moved from `/practice`). The weekday plan opens as `/learn?view=plan`.
+  - **Library** (`/vocab`): one due queue (Memory Lab), one search box, chips Words · Phrases · Grammar · Reading · Mistakes in `?type=` (`lib/learning/library.ts`). The old `?tab=phrases` still works. Courses sit under Words.
+  - **Speak** (`/korean-coach`): Coach · Listening (lessons, or `&part=drill`) · Scenarios (voice + text role-play) · Exam Prep, in `?section=` (`lib/learning/speak.ts`). The page code moved to `components/speak/*`.
+  - While AI is off, the Speak tab is hidden (`isAiOnlyHref("/korean-coach")`, except `?section=exam`), and the page shows one neutral note instead of a notice per page. Exam Prep keeps working.
+  - Old URLs are redirect stubs that keep useful query params (`lib/redirect-target.ts`): `/practice`, `/practice/today`, `/learn/today`, `/phrasebook` (+`?mode=`), `/reading`, `/learn/foundations`, `/korean-coach/mistakes`, `/listening`, `/korean-coach/listening`, `/scenarios`, `/korean-coach/scenarios`, `/interview`. Sub-pages stay real: `/phrasebook/*`, `/reading/[id]`, `/learn/[lessonId]`, `/interview/*`, `/korean-coach/{practice,session,history,preferences}`.
+  - Nav: ids unchanged; labels Today / Library / Speak; merged items point at their new href; new item `learn-mistakes`; new `NavMatch.childPathnames` (Library owns `/learn/[lessonId]` while `/learn` is Today).
+  - Tests: `app/(main)/legacy-redirects.test.ts` (every old path → new home; later merges add rows), `app/(main)/korean-coach/page.test.tsx` (AI-off note), tab tests in `navigation-shell.test.tsx`.
+- **The owner's checkout** is on `main` and keeps unrelated uncommitted work. Leave it alone:
+  - `apps/web/lib/api/finance-client.ts`
+  - `docs/AI_INTEGRATION_UPGRADE_PLAN.md`
+  - `false`, `v.title`, `luyra-web/`
+  - `second-brain/.claudian/`, `second-brain/.obsidian/workspace.json`
+- **Database:** unchanged since the read-only audit (`docs/DATABASE_AUDIT_2026-12-07.md`). Live Supabase still lacks the MFA, `kori_app_access` and SEC-RPC-1 migrations.
 
 ## Current focus
 
-1. **Owner: Neon decision.** Either wait for the 2026-12-01 reset or upgrade the `h-space-api` Neon project now. Finance and H-Vault depend on it. The Spring container's pool on the VPS kept the database awake 24/7 and used up the free quota; the owner no longer uses the VPS (2026-11-22), and Neon has shown no activity since its 2026-11-19 suspension. If anything wakes it again, look for a leftover Spring connection first. Don't point Finance at the old `luyra` Neon project as a stopgap: it's the frozen 2026-11-04 archive and the working copy has diverged. Once Neon is back, open `/finance` to confirm the data loads.
-2. **To bring H-Vault back (after Neon, needs owner approval):**
-   1. Create the least-privilege `vault_app` role on Neon `hspace` with SQL as the database owner: `create role vault_app login;`, then `\password vault_app` in the owner's own `psql`, then the grants in `docs/SPRING_EXIT_PLAN.md`. Don't use Neon's "New role" button, which adds `neon_superuser`. Keep the password out of this chat, the repo and the SQL Editor's history.
-   2. Check the grants and `pg_has_role('vault_app', 'neon_superuser', 'member') = false`.
-   3. Repeat the local role test on a Neon branch.
-   4. Set `VAULT_DATABASE_URL` (the role's pooled string, Sensitive, Production) in Vercel and redeploy.
-   5. Unlock `/vault` in production.
-   6. Copy any Spring-only `inbox_items` into `kori_inbox_items`.
-3. **Owner, Supabase dashboard (project-wide, shared with Orbit):** Google provider with the same client ID as `NEXT_PUBLIC_GOOGLE_CLIENT_ID`; `{{ .Token }}` in the Magic link template; `https://hengo.henheang.site/reset-password` (and preview origins) in the redirect URLs. Until then, only password sign-in works.
-4. **Owner:** enroll an authenticator **and a backup** under Settings → Security (production sign-in works). Then try email-code sign-in and the reset-email link by hand.
-5. **Owner, Vercel and `apps/web/.env.example` (tidying):** delete `NEXT_PUBLIC_DATA_SOURCE_INBOX`, `NEXT_PUBLIC_AUTH_API_URL` and `NEXT_PUBLIC_HSPACE_API_URL`. Nothing reads them since #130.
-6. **Owner:** archive h-space-api, and decide on rotating the legacy Supabase JWT secret (affects Orbit). The VPS is no longer in use (owner, 2026-11-22).
-7. **MFA database rule:** apply `20261121120000_require_mfa_when_enrolled.sql` only with the owner's go-ahead, after the owner's authenticators are enrolled. Then check the app and the MCP connector with MFA on (connector tokens may be `aal1`).
-8. **Owner:** review and merge #140 (`! gh pr merge 140 --merge`). After it deploys, the next `/finance` visit while Neon is down should log `[finance] cached exchange rate lookup failed: database unavailable (Neon compute quota or endpoint state)`, a single line.
-9. **Carried over:** the H-Vault step-up code and route rate limits; the independent H-Vault security audit (must cover `/api/vault`) and restore drill; Finance D–F follow-ups (`apps/web/docs/finance-redesign.md` §7); MCP live checks; UI audit follow-ups; decide whether `apiError`'s 500 path (`lib/server/finance/http.ts`) should also log only the error's name and SQLSTATE.
+1. **Review the Growth PR**, then start Planner on `refactor/merge-planner`.
+2. **Growth follow-ups (owner decisions):**
+   - Unused after this PR, not deleted yet: `components/review/ReviewTabs.tsx`.
+   - Recovery settings: a sheet in normal use, and still a page for locked-device setup. Fine, or should setup move too?
+   - Progress › Stats has a second switch (Overview · Korean). Korean history could instead become its own Learning view.
+3. **Learning follow-ups (owner decisions):**
+   - Learning still lands on Library (`/vocab`); Today is the first tab. Should Today be the landing page?
+   - Unused after this PR, not deleted yet: `components/learn/ContinueCard.tsx`, `components/learn/TodayPlanList.tsx`, `components/phrasebook/StudyModeTabs.tsx`, `lib/learning/hub.ts` (only used by those two cards).
+   - The Phrasebook's own "Start review" card still sits inside the Phrases chip, beside the words queue. Merging the two review queues needs a design.
+4. Pick one Finance source of truth (read-only `select max(updated_at) from finance_transactions;` on Neon `luyra` first).
+5. **Owner decisions carried over:** database migrations one at a time (SEC-RPC-1 first, needs Orbit's OK); the 14-row test-account cleanup; the retired Notes, archive and Google Calendar data; `RESEND_FROM_EMAIL` in Vercel; delete leftover `E:\Fullstack\h-space-*` folders and merged remote branches.
+6. **Carried over:** the ChatGPT-practice acceptance test; MCP for ChatGPT after containment R1 to R3; H-Vault answers 503 in production (`VAULT_NOT_CONFIGURED`); Auth V2 owner decisions.
 
 ## Notes for the next session
 
-- Neon project `delicate-voice-81285481`, branch `br-plain-base-b3wzrtye`, endpoint `ep-green-hill-b3jcgzby`: suspended by quota until 2026-12-01. The Neon MCP reads endpoint state (`get_postgres_endpoint`) without waking it.
-- Production logs: `vercel logs --project h-space --since 15m --level error --expand` from `apps/web` (the folder isn't `vercel link`ed, so `--project` is needed). The vault's "not configured" line is logged at `warn`, so search without `--level error` (e.g. `--since 48h --expand | grep -i vault`). Deployments: `vercel ls`.
-- `.claude/settings.json` denies `gh pr merge` and `psql` on purpose. The owner merges; `! gh pr merge <n> --merge` worked on 2026-11-22 when three browser merges didn't register. Database tests run as scripts the owner executes, or in Docker.
-- **Vault role test, to repeat on a Neon branch:** h-space-api is checked out at `~/Documents/h-space-api` for the DDL. Vitest won't apply `vi.mock("server-only")` to a test file outside `apps/web`, so the test file has to sit inside `apps/web` for the run and be deleted afterwards. Docker Desktop isn't running by default (`open -a Docker`).
-- Agents can't enter passwords. For a signed-in browser check, the owner signs in in the Claude tab group's tab.
-- **Two Chrome browsers are connected to Claude** ("Browser 1" and "Browser 2", both macOS). The owner signs in to H-Space in **Browser 2**. The session started on Browser 1, which showed only the login page, so pick Browser 2 with `select_browser` before a signed-in check.
-- Merged branches still exist locally and on origin: `fix/finance-db-unavailable-503`, `docs/handoff-finance-503`, `fix/finance-neon-402-quota`, `fix/finance-skip-retry-503` (delete only with the owner's OK). `test/e2e-integration` is obsolete.
+- **Calm UI conventions:**
+  - Labels use `text-xs font-medium text-muted-foreground`, not uppercase tracking.
+  - Surfaces use `app-surface` or `border-border bg-card`, with `shadow-sm` at most.
+  - Use one accent (`primary`). Keep semantic colours only for real states: success, warning and destructive.
+  - Use no glows, gradients or looping animation.
+  - Global `h1`–`h6` get `text-foreground`, so a heading on a dark panel needs its own `text-white`.
+- **Merging a page:** move its code into a component (`git mv`), make the old `page.tsx` a redirect stub with `redirectTarget()`, repoint the nav item's `href` (never its id), and add a row to `legacy-redirects.test.ts`.
+- **There's no Neon connection in Claude sessions.** Supabase is reachable through the MCP server. Run read-only SQL only, and only with the owner's approval for that run.
+- **Builds on this machine** need `NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS=1` (Geist font fetch), also for `pnpm build`.
+- **Synthetic UI runs:**
+  - Start `next dev` with the TLS flag above. The sweep mocks Supabase REST itself.
+  - Run Playwright with `PLAYWRIGHT_BASE_URL`, system Chrome (`PLAYWRIGHT_EXECUTABLE_PATH`) and `--workers=1`.
+  - Route sweep: `UI_SWEEP=1 UI_SWEEP_ROUTES=a,b` (query routes work, e.g. `vocab?type=phrases`; an empty entry, `UI_SWEEP_ROUTES=,`, means `/`), `UI_SWEEP_WIDTHS=390,1440`, `UI_SWEEP_LABEL=x`, optional `UI_SWEEP_DARK=1`.
+- **Stopping a background `next dev`:** a task stop can leave the node server running. It holds the port and locks the worktree folder. Kill it by port.
+- **Full `pnpm test`** hits random 5-second timeouts under load (a different few each run: vault-dashboard, layout, ReplyAttempt, …). They pass when run on their own.

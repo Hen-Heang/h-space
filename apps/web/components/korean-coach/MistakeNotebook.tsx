@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import type { KoreanCoachMistake } from "@/lib/api"
 import { getKoreanCoachScenario } from "@/lib/korean-coach/scenarios"
+import { matchesLibraryQuery } from "@/lib/learning/library"
 import { cn } from "@/lib/utils"
 import { EmptyState } from "@/components/ui/empty-state"
 
@@ -32,6 +33,8 @@ interface MistakeNotebookProps {
   onMasteredChange: (id: string, mastered: boolean) => Promise<void>
   onDelete: (id: string) => Promise<void>
   onPracticeAgain: (id: string) => Promise<void>
+  /** Text from the Learning Library search box. */
+  query?: string
 }
 
 export function MistakeNotebook({
@@ -39,6 +42,7 @@ export function MistakeNotebook({
   onMasteredChange,
   onDelete,
   onPracticeAgain,
+  query = "",
 }: MistakeNotebookProps) {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all")
   const [scenarioFilter, setScenarioFilter] = useState<ScenarioFilter>("all")
@@ -52,9 +56,15 @@ export function MistakeNotebook({
         if (scenarioFilter !== "all" && mistake.scenarioCategory !== scenarioFilter) return false
         if (masteryFilter === "mastered" && !mistake.mastered) return false
         if (masteryFilter === "not-mastered" && mistake.mastered) return false
-        return true
+        return matchesLibraryQuery(query, [
+          mistake.original,
+          mistake.correction,
+          mistake.naturalAlternative,
+          mistake.englishMeaning,
+          mistake.explanation,
+        ])
       }),
-    [masteryFilter, mistakes, scenarioFilter, typeFilter],
+    [masteryFilter, mistakes, query, scenarioFilter, typeFilter],
   )
 
   if (mistakes.length === 0) {
@@ -67,7 +77,7 @@ export function MistakeNotebook({
           description="Save a useful correction after a speaking attempt. Repeated patterns are merged and their count goes up."
           action={
             <Button asChild>
-              <Link href="/korean-coach/scenarios">
+              <Link href="/korean-coach?section=scenarios">
                 Start practice <ArrowRight aria-hidden="true" />
               </Link>
             </Button>
@@ -178,9 +188,7 @@ export function MistakeNotebook({
 
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="rounded-xl bg-destructive/5 p-4">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          Original
-                        </p>
+                        <p className="text-xs font-medium text-muted-foreground">Original</p>
                         <p
                           className="mt-2 text-lg line-through decoration-destructive/50"
                           lang="ko"
@@ -189,9 +197,7 @@ export function MistakeNotebook({
                         </p>
                       </div>
                       <div className="rounded-xl bg-primary/5 p-4">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          Corrected
-                        </p>
+                        <p className="text-xs font-medium text-muted-foreground">Corrected</p>
                         <p className="mt-2 text-lg font-semibold text-primary" lang="ko">
                           {mistake.correction}
                         </p>
@@ -199,7 +205,7 @@ export function MistakeNotebook({
                     </div>
 
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      <p className="text-xs font-medium text-muted-foreground">
                         Natural alternative
                       </p>
                       <p className="mt-2 font-medium" lang="ko">
@@ -213,9 +219,7 @@ export function MistakeNotebook({
                     </div>
 
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        Why
-                      </p>
+                      <p className="text-xs font-medium text-muted-foreground">Why</p>
                       <p className="mt-2 text-sm leading-6">{mistake.explanation}</p>
                     </div>
 
@@ -234,11 +238,11 @@ export function MistakeNotebook({
                           href={
                             mistake.scenarioId
                               ? `/korean-coach/practice/${mistake.scenarioId}`
-                              : "/korean-coach/scenarios"
+                              : "/korean-coach?section=scenarios"
                           }
                         >
                           <RotateCcw aria-hidden="true" />
-                          Practise Again
+                          Practice Again
                         </Link>
                       </Button>
                       <Button

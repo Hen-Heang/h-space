@@ -4,6 +4,7 @@ import { z } from "zod"
 
 import { requireUser } from "@/lib/server/ai"
 import { checkRateLimit, recordUsage } from "@/lib/server/ai-limits"
+import { aiDisabledResponse, isAiEnabled } from "@/lib/server/ai-switch"
 import type { RealtimeBootstrapMessage } from "@/lib/realtime/events"
 import {
   buildRealtimeBootstrap,
@@ -47,6 +48,7 @@ export async function POST(req: Request): Promise<Response> {
   if (auth instanceof Response) return auth
   const { user, db } = auth
 
+  if (!isAiEnabled()) return aiDisabledResponse()
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) {
     return Response.json({ error: "Realtime voice is not configured" }, { status: 503 })

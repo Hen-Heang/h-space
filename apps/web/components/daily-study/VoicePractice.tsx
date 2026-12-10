@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { CheckCircle2, Lightbulb, Loader2, Mic, PencilLine, RotateCcw, Square } from "lucide-react"
 
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { Button } from "@/components/ui/button"
 import { SpeakButton } from "@/components/ui/SpeakButton"
 import { Textarea } from "@/components/ui/textarea"
@@ -40,6 +41,9 @@ export function VoicePractice({
   const [feedback, setFeedback] = useState<DailySpeakingFeedback | null>(null)
   const [retryOf, setRetryOf] = useState<string | null>(null)
   const [showHint, setShowHint] = useState(false)
+  // Answers are checked by AI. While it is off (SEC-01A) you practice aloud
+  // and move on; nothing is scored or saved for the question.
+  const aiEnabled = useAiEnabled()
   const [showAnswer, setShowAnswer] = useState(false)
   const [evaluating, setEvaluating] = useState(false)
   const [error, setError] = useState("")
@@ -233,16 +237,27 @@ export function VoicePractice({
               )}
               {speech.status === "listening" ? "Stop" : "Record"}
             </Button>
-            <Button
-              type="button"
-              disabled={evaluating || !speech.transcript.trim()}
-              onClick={evaluate}
-              className="min-h-11"
-            >
-              {evaluating && <Loader2 size={16} className="mr-2 animate-spin" />}
-              {retryOf ? "Check retry" : "Check answer"}
-            </Button>
+            {aiEnabled ? (
+              <Button
+                type="button"
+                disabled={evaluating || !speech.transcript.trim()}
+                onClick={evaluate}
+                className="min-h-11"
+              >
+                {evaluating && <Loader2 size={16} className="mr-2 animate-spin" />}
+                {retryOf ? "Check retry" : "Check answer"}
+              </Button>
+            ) : (
+              <Button type="button" onClick={nextQuestion} className="min-h-11">
+                {index >= plan.content.spokenQuestions.length - 1 ? "Finish" : "Next question"}
+              </Button>
+            )}
           </div>
+          {!aiEnabled && (
+            <p className="text-xs text-muted-foreground">
+              Answer checking uses AI, which is switched off. Say your answer aloud, then move on.
+            </p>
+          )}
         </div>
       )}
 

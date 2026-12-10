@@ -5,6 +5,7 @@ import type { MerchantMergeSuggestion } from "@/lib/api/finance"
 import type { DetectedSubscription } from "@/types/finance"
 
 export const SUBSCRIPTION_FREQUENCY_LABEL: Record<DetectedSubscription["frequency"], string> = {
+  weekly: "Weekly",
   monthly: "Monthly",
   yearly: "Yearly",
   irregular: "Irregular",
@@ -17,14 +18,34 @@ export type SubscriptionTotals = {
   planToCancelCount: number
 }
 
-/** The figures the old summary tiles showed; cancelled ones don't count toward cost. */
+/** Confirmed = a regular pattern was detected; irregular ones never count. */
+export function isConfirmedSubscription(s: DetectedSubscription): boolean {
+  return s.frequency !== "irregular"
+}
+
+/** Default list: regular items, plus irregular ones the user marked "keep". */
+export function splitSubscriptions(subscriptions: DetectedSubscription[]): {
+  confirmed: DetectedSubscription[]
+  possible: DetectedSubscription[]
+} {
+  const confirmed: DetectedSubscription[] = []
+  const possible: DetectedSubscription[] = []
+  for (const s of subscriptions) {
+    if (isConfirmedSubscription(s) || s.status === "keep") confirmed.push(s)
+    // Ignoring an irregular group is stored as "cancelled" and hides it.
+    else if (s.status !== "cancelled") possible.push(s)
+  }
+  return { confirmed, possible }
+}
+
+/** Header figures: irregular and cancelled items never count toward cost. */
 export function subscriptionTotals(subscriptions: DetectedSubscription[]): SubscriptionTotals {
-  const active = subscriptions.filter((s) => s.status !== "cancelled")
+  const active = subscriptions.filter((s) => isConfirmedSubscription(s) && s.status !== "cancelled")
   return {
     activeCount: active.length,
     monthlyKrw: active.reduce((sum, s) => sum + Math.round(s.estimatedYearlyCostKrw / 12), 0),
     yearlyKrw: active.reduce((sum, s) => sum + s.estimatedYearlyCostKrw, 0),
-    planToCancelCount: subscriptions.filter((s) => s.status === "plan_to_cancel").length,
+    planToCancelCount: active.filter((s) => s.status === "plan_to_cancel").length,
   }
 }
 

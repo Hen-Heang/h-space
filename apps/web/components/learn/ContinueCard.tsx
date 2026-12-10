@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, RotateCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { nextReviewBatchSize, type DailyMission } from "@/lib/api"
+import type { ReviewQueueSplit } from "@/lib/vocab-queue"
 import { hubStepHref, selectHubContinue } from "@/lib/learning/hub"
 import {
   missionItemCtaLabel,
@@ -22,15 +23,15 @@ export function ContinueCard({
   loading,
   error,
   onRetry,
-  dueCount,
+  queue,
   dueLoading,
 }: {
   mission: DailyMission | null
   loading: boolean
   error: boolean
   onRetry: () => void
-  /** Vocabulary due right now — live, unlike the mission's morning snapshot. */
-  dueCount: number
+  /** Vocabulary due right now, split by the daily review cap. */
+  queue: ReviewQueueSplit
   dueLoading: boolean
 }) {
   if (loading) return <Skeleton className="h-48 w-full rounded-lg" />
@@ -50,14 +51,14 @@ export function ContinueCard({
             Try again
           </Button>
           <Button variant="outline" asChild>
-            <Link href="/practice">Open Daily Practice</Link>
+            <Link href="/learn">Open Daily Practice</Link>
           </Button>
         </div>
       </section>
     )
   }
 
-  const next = selectHubContinue(mission, dueLoading ? 0 : nextReviewBatchSize(dueCount))
+  const next = selectHubContinue(mission, dueLoading ? 0 : nextReviewBatchSize(queue.todayCount))
 
   if (next.kind === "done" || next.kind === "extra-review") {
     return (
@@ -72,16 +73,32 @@ export function ContinueCard({
               {dueLoading
                 ? "Checking what else is due…"
                 : next.kind === "extra-review"
-                  ? `${dueCount.toLocaleString()} ${dueCount === 1 ? "word is" : "words are"} due now — extra reps are optional.`
+                  ? `Today: ${queue.todayCount.toLocaleString()} ${queue.todayCount === 1 ? "review" : "reviews"}. Extra reps are optional.`
                   : "You're all caught up. A new plan arrives tomorrow."}
             </p>
           </div>
         </div>
         {next.kind === "extra-review" && (
-          <Button size="lg" className="mt-5 w-full sm:w-auto" asChild>
-            <Link href="/vocab?review=session">
-              Review {next.batch} more
-              <ArrowRight aria-hidden="true" />
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button size="lg" className="w-full sm:w-auto" asChild>
+              <Link href="/vocab?review=session">
+                Review {next.batch} more
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+            {queue.catchUpCount > 0 && (
+              <Button size="lg" variant="outline" className="w-full sm:w-auto" asChild>
+                <Link href="/vocab?review=session&catchup=1">
+                  Catch up ({queue.catchUpCount.toLocaleString()})
+                </Link>
+              </Button>
+            )}
+          </div>
+        )}
+        {next.kind === "done" && queue.catchUpCount > 0 && !dueLoading && (
+          <Button size="lg" variant="outline" className="mt-5 w-full sm:w-auto" asChild>
+            <Link href="/vocab?review=session&catchup=1">
+              Catch up ({queue.catchUpCount.toLocaleString()})
             </Link>
           </Button>
         )}
@@ -100,7 +117,7 @@ export function ContinueCard({
           A short plan built from your due words, mistakes, and weakest skill.
         </p>
         <Button size="lg" className="mt-5 w-full sm:w-auto" asChild>
-          <Link href="/practice">
+          <Link href="/learn">
             Start practice
             <ArrowRight aria-hidden="true" />
           </Link>
@@ -110,12 +127,12 @@ export function ContinueCard({
   }
 
   const { item, position, total } = next
-  const showDue = item.type === "vocab_review" && !dueLoading && dueCount > 0
+  const showDue = item.type === "vocab_review" && !dueLoading && queue.todayCount > 0
 
   return (
     <section
       aria-labelledby="continue-heading"
-      className="app-surface border-primary/30 bg-linear-to-br from-primary/[0.06] to-card p-5 sm:p-6"
+      className="app-surface border-primary/30 p-5 sm:p-6"
     >
       <p className="app-kicker">
         Continue · Step {position} of {total}
@@ -125,7 +142,7 @@ export function ContinueCard({
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
         {missionItemLabel(item.type)} · {item.estimatedMinutes} min
-        {showDue && ` · ${dueCount.toLocaleString()} due now`}
+        {showDue && ` · Today: ${queue.todayCount.toLocaleString()} reviews`}
       </p>
       <Button size="lg" className="mt-5 w-full sm:w-auto" asChild>
         <Link href={hubStepHref(item, missionItemHref(item))}>

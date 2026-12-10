@@ -1,9 +1,11 @@
 import { expect, test, type Page } from "@playwright/test"
+import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 import { financeFixture } from "./finance-fixtures"
 
-// "Ask Hengo" — the assistant's single entry point in the top bar, and its two
-// modes in /chat. Synthetic session and synthetic data only; every request
+// The assistant (/chat) and its two modes. Since the daily-navigation
+// simplification (2026-12) there is no top-bar "Ask Hengo" link: phones reach
+// it through More → General chat, desktop through search (Quick Switcher). Synthetic session and synthetic data only; every request
 // that would leave this machine is aborted. Needs a running dev server:
 //
 //   PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 npx playwright test ask-hengo-entry --workers=1
@@ -13,8 +15,6 @@ test.use({ screenshot: "off", trace: "off" })
 test.describe.configure({ timeout: 180_000 })
 
 const USER_ID = "11111111-1111-4111-8111-111111111111"
-const JWT =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCJleHAiOjIwMDAwMDAwMDB9.signature"
 
 const conversationRow = {
   id: "55555555-5555-4555-8555-555555555555",
@@ -30,22 +30,16 @@ const conversationRow = {
 
 async function installSession(page: Page) {
   await page.addInitScript(
-    ({ userId, token }) => {
-      window.localStorage.setItem(
-        "hspace-auth",
-        JSON.stringify({
-          accessToken: token,
-          refreshToken: "refresh",
-          expiresAt: 2_000_000_000_000,
-          user: { id: userId, email: "browser-test@example.com", name: "Test", imageUrl: null },
-          supabaseToken: token,
-          supabaseTokenExpiresAt: 2_000_000_000_000,
-        }),
-      )
+    ({ userId, sessionKey, session }) => {
+      window.localStorage.setItem(sessionKey, session)
       window.localStorage.setItem(`hengo:onboarding:${userId}`, "done")
       window.localStorage.setItem("theme", "light")
     },
-    { userId: USER_ID, token: JWT },
+    {
+      userId: USER_ID,
+      sessionKey: SUPABASE_SESSION_KEY,
+      session: syntheticSessionJson(USER_ID, "Test"),
+    },
   )
   // Fallback first: nothing leaves this machine.
   await page.route("**/*", (route) => {
@@ -96,7 +90,7 @@ const askHengo = (page: Page) => page.getByRole("banner").getByRole("link", { na
 const modeButton = (page: Page, name: string) =>
   page.getByRole("group", { name: "Assistant mode" }).getByRole("button", { name })
 
-test("Ask Hengo is visible in the top bar on every workspace, at phone and desktop widths", async ({
+test("the top bar has no Ask Hengo link or floating launcher, at phone and desktop widths", async ({
   page,
 }) => {
   test.setTimeout(300_000)
@@ -105,13 +99,10 @@ test("Ask Hengo is visible in the top bar on every workspace, at phone and deskt
     await page.setViewportSize({ width, height: width < 768 ? 860 : 900 })
     for (const route of ROUTES) {
       await page.goto(route)
-      const link = askHengo(page)
-      await expect(link, `${route} @ ${width}`).toBeVisible({ timeout: 60_000 })
-      await expect(link).toHaveAttribute("href", "/chat")
-      await expect(link).toHaveText("Ask Hengo")
-      const box = (await link.boundingBox())!
-      expect(box.x + box.width, `${route} @ ${width}: inside viewport`).toBeLessThanOrEqual(width)
-      // One assistant entry point: no floating launcher.
+      await expect(page.getByRole("banner").first(), `${route} @ ${width}`).toBeVisible({
+        timeout: 60_000,
+      })
+      await expect(askHengo(page)).toHaveCount(0)
       await expect(page.getByRole("button", { name: "Open AI Assistant" })).toHaveCount(0)
       const overflow = await page.evaluate(() => {
         const header = document.querySelector("header")!
@@ -125,12 +116,20 @@ test("Ask Hengo is visible in the top bar on every workspace, at phone and deskt
   }
 })
 
-test("Home has no duplicate Ask Hengo button", async ({ page }) => {
+test("phones reach General chat through More", async ({ page }) => {
   await installSession(page)
+  await page.setViewportSize({ width: 375, height: 860 })
   await page.goto("/home")
-  await expect(askHengo(page)).toBeVisible({ timeout: 60_000 })
+  await expect(page.locator("main").getByRole("button", { name: "Quick capture" })).toBeVisible({
+    timeout: 60_000,
+  })
   await expect(page.locator("main").getByRole("link", { name: /ask hengo/i })).toHaveCount(0)
-  await expect(page.locator("main").getByRole("button", { name: "Quick capture" })).toBeVisible()
+  await page.getByRole("button", { name: "More" }).click()
+  await page.getByRole("dialog").getByRole("link", { name: "General chat" }).click()
+  await expect(page).toHaveURL(/\/chat$/, { timeout: 60_000 })
+  await expect(modeButton(page, "General chat")).toHaveAttribute("aria-pressed", "true", {
+    timeout: 60_000,
+  })
 })
 
 for (const width of [320, 375, 1280]) {
@@ -139,10 +138,10 @@ for (const width of [320, 375, 1280]) {
   }) => {
     await installSession(page)
     await page.setViewportSize({ width, height: 860 })
-    await page.goto("/home")
-    await askHengo(page).click()
-    await expect(page).toHaveURL(/\/chat$/, { timeout: 60_000 })
-    await expect(modeButton(page, "General chat")).toHaveAttribute("aria-pressed", "true")
+    await page.goto("/chat")
+    await expect(modeButton(page, "General chat")).toHaveAttribute("aria-pressed", "true", {
+      timeout: 60_000,
+    })
     await expect(modeButton(page, "Search my workspace")).toHaveAttribute("aria-pressed", "false")
     await page.screenshot({ path: `test-results/ask-hengo/general-${width}.png` })
     const switchBox = (await page.getByRole("group", { name: "Assistant mode" }).boundingBox())!
@@ -195,28 +194,13 @@ test("direct links still open their mode, and the Korean tools stay reachable", 
   await expect(page).toHaveURL(/\/chat\?mode=corrections$/, { timeout: 60_000 })
 })
 
-test("Ask Hengo and the mode switch work from the keyboard with visible focus", async ({
-  page,
-}) => {
+test("the mode switch works from the keyboard with visible focus", async ({ page }) => {
   await installSession(page)
   await page.setViewportSize({ width: 1280, height: 900 })
-  await page.goto("/home")
-  const link = askHengo(page)
-  await expect(link).toBeVisible({ timeout: 60_000 })
-
-  // Tab to the button from the top of the page.
-  let reached = false
-  for (let i = 0; i < 40 && !reached; i++) {
-    await page.keyboard.press("Tab")
-    reached = await link.evaluate((el) => el === document.activeElement)
-  }
-  expect(reached).toBe(true)
-  const ring = await link.evaluate((el) => getComputedStyle(el).boxShadow)
-  expect(ring).not.toBe("none")
-  await page.keyboard.press("Enter")
-  await expect(page).toHaveURL(/\/chat$/, { timeout: 60_000 })
+  await page.goto("/chat")
 
   const workspace = modeButton(page, "Search my workspace")
+  await expect(workspace).toBeVisible({ timeout: 60_000 })
   await workspace.focus()
   expect(await workspace.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none")
   await page.keyboard.press("Enter")

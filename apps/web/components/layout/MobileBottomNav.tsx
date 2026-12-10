@@ -31,16 +31,15 @@ function TabLabel({ active, children }: { active: boolean; children: React.React
 }
 
 /**
- * Mobile bottom bar: Home · Plan · Notes · Finance (`mobileNavItems`) plus a
- * "More" trigger that opens `MoreSheet` (Learning, Growth, Settings, and
- * every page by workspace). More reads as current on any route
+ * Mobile bottom bar: Home · Planner · Finance · Learning (`mobileNavItems`, the
+ * sidebar's order) plus a "More" trigger that opens `MoreSheet` (Settings,
+ * then every page by workspace). More reads as current on any route
  * none of the four tabs owns.
  *
- * The bar is a floating glass capsule (translucent fill, heavy blur, a
- * hairline highlight rim) with a "lens" that slides behind the current tab.
- * With `prefers-reduced-transparency` the globals.css `mobile-glass`
- * rule swaps the glass for the opaque background; with reduced motion the
- * lens jumps instead of sliding. Its height is mirrored in AppShell's
+ * The bar is a quiet floating capsule: a solid card fill, one hairline
+ * border and a soft shadow, with a neutral "lens" that slides behind the
+ * current tab (no glass, no bounce). With reduced motion the lens jumps
+ * instead of sliding. Its height is mirrored in AppShell's
  * `--shell-bottom-nav-h`.
  *
  * When the soft keyboard is open the whole element is unmounted by `AppShell`
@@ -67,22 +66,17 @@ export function MobileBottomNav({
     >
       <ul
         className={cn(
-          "mobile-glass pointer-events-auto relative mx-auto flex max-w-lg items-stretch rounded-full p-1",
-          // Glass: a thin tinted fill, heavy blur + saturation for the
-          // refracted look, a light rim and a soft floating shadow.
-          "border border-white/60 bg-background/60 backdrop-blur-xl backdrop-saturate-150",
-          "shadow-[0_8px_32px_-6px_rgb(0_0_0/0.18),inset_0_1px_0_rgb(255_255_255/0.55)]",
-          "dark:border-white/10 dark:bg-background/55 dark:shadow-[0_8px_32px_-6px_rgb(0_0_0/0.6),inset_0_1px_0_rgb(255_255_255/0.08)]",
+          "pointer-events-auto relative mx-auto flex max-w-lg items-stretch rounded-full p-1",
+          "border border-border bg-card",
+          "shadow-[0_6px_20px_-10px_rgb(0_0_0/0.18)] dark:shadow-[0_6px_20px_-10px_rgb(0_0_0/0.6)]",
         )}
       >
         {activeIndex >= 0 && (
           <li
             aria-hidden
             className={cn(
-              "pointer-events-none absolute inset-y-1 left-1 rounded-full",
-              "bg-foreground/[0.07] shadow-[inset_0_1px_0_rgb(255_255_255/0.6),0_1px_3px_rgb(0_0_0/0.08)]",
-              "dark:bg-white/[0.12] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]",
-              "transition-transform duration-500 ease-[cubic-bezier(0.34,1.36,0.64,1)] motion-reduce:transition-none",
+              "pointer-events-none absolute inset-y-1 left-1 rounded-full bg-muted",
+              "transition-transform duration-300 ease-out motion-reduce:transition-none",
             )}
             style={{
               width: `calc((100% - 0.5rem) / ${tabCount})`,

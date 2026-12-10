@@ -77,7 +77,7 @@ export function EveningReviewView({
 
       {entries.length > 0 && (
         <motion.div variants={itemVariants} className="space-y-2">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <Clock size={13} />
             Today
           </div>

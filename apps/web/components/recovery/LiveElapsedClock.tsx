@@ -41,9 +41,7 @@ export function LiveElapsedClock({ since }: { since: string }) {
                 className="text-4xl font-bold tracking-normal tabular-nums text-foreground sm:text-5xl"
               />
             )}
-            <span className="mt-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              {unit.label}
-            </span>
+            <span className="mt-1 text-xs font-medium text-muted-foreground">{unit.label}</span>
           </div>
           {i < UNITS.length - 1 && (
             <span className="pb-4 text-2xl font-bold text-muted-foreground/40 sm:text-3xl">:</span>

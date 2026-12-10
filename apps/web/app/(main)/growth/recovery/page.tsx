@@ -3,11 +3,10 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 
-import { GrowthTabs } from "@/components/growth/GrowthTabs"
-import { TodayHabitCheckins } from "@/components/home/TodayHabitCheckins"
 import { CreateHabitForm } from "@/components/recovery/CreateHabitForm"
+import { RecoveryCheckInSection } from "@/components/recovery/RecoveryCheckInSection"
 import { RecoveryDashboard } from "@/components/recovery/RecoveryDashboard"
-import { BackLink } from "@/components/ui/back-link"
+import { RecoveryShell } from "@/components/recovery/RecoveryShell"
 import { ErrorBanner } from "@/components/ui/error-banner"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useGoals } from "@/hooks/useGoals"
@@ -26,7 +25,7 @@ import { buildRecoveryDashboardSummary } from "@/lib/recovery"
 
 function RecoveryLoadingState() {
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="space-y-5">
       <Skeleton className="h-52 w-full rounded-lg" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {Array.from({ length: 6 }, (_, index) => (
@@ -38,6 +37,8 @@ function RecoveryLoadingState() {
   )
 }
 
+// Recovery › Today (2026-12-10): the dashboard, the Urge/Pause button and the
+// daily check-in on one screen. Plan and Insights are the other two screens.
 export default function RecoveryPage() {
   useSessionTimer("recovery")
   const userId = getUserId()
@@ -78,18 +79,18 @@ export default function RecoveryPage() {
   const loading =
     targetsLoading ||
     Boolean(target && (eventsLoading || checkInsLoading || protectionLoading || privacyLoading))
-  if (loading) return <RecoveryLoadingState />
+  if (loading)
+    return (
+      <RecoveryShell>
+        <RecoveryLoadingState />
+      </RecoveryShell>
+    )
 
   const error = targetsError || eventsError || checkInsError || protectionError || privacyError
   const activeTargets = targets.filter((item) => item.active)
   if (activeTargets.length === 0 || showOnboarding || !target) {
     return (
-      <div className="mx-auto max-w-5xl pb-14">
-        <BackLink href="/home" label="Home" mobileOnly className="mb-2" />
-        <GrowthTabs />
-        <div className="mb-4">
-          <TodayHabitCheckins />
-        </div>
+      <RecoveryShell>
         {error && (
           <div className="mx-auto mb-4 max-w-lg">
             <ErrorBanner>{error}</ErrorBanner>
@@ -103,7 +104,7 @@ export default function RecoveryPage() {
           }}
           onClose={activeTargets.length > 0 ? () => setShowOnboarding(false) : undefined}
         />
-      </div>
+      </RecoveryShell>
     )
   }
 
@@ -113,12 +114,7 @@ export default function RecoveryPage() {
     .map((goal) => ({ id: goal.id, label: goal.title }))
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <BackLink href="/home" label="Home" mobileOnly className="mb-2" />
-      <GrowthTabs />
-      <div className="mb-4">
-        <TodayHabitCheckins />
-      </div>
+    <RecoveryShell>
       {error && (
         <div className="mb-4">
           <ErrorBanner>{error}</ErrorBanner>
@@ -137,6 +133,7 @@ export default function RecoveryPage() {
         onAddTarget={() => setShowOnboarding(true)}
         onSelectTarget={setSelectedTargetId}
       />
-    </div>
+      <RecoveryCheckInSection targetId={target.id} />
+    </RecoveryShell>
   )
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { motion } from "motion/react"
 import {
@@ -26,6 +26,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getApiErrorMessage, newVaultItemId, resetVaultDemoData } from "@/lib/api"
+import { setVaultStepUpPrompt } from "@/lib/api/vault-http"
 import { getUserId } from "@/lib/auth-store"
 import {
   currentVaultKey,
@@ -68,6 +69,7 @@ import { VaultDeleteDialog } from "./VaultDeleteDialog"
 import { VaultEmptyState } from "./VaultEmptyState"
 import { VaultToolbar } from "./VaultToolbar"
 import { VaultImportDialog } from "./VaultImportDialog"
+import { VaultStepUpDialog } from "./VaultStepUpDialog"
 import { VaultUnlockDialog } from "./VaultUnlockDialog"
 
 type FormState = { mode: "create" } | { mode: "edit"; account: VaultAccount } | null
@@ -167,6 +169,28 @@ export function VaultDashboard() {
     reject: (reason: Error) => void
   } | null>(null)
   const unlocked = useVaultUnlocked()
+
+  // Step-up prompt for reset and keyset replacement: vault-http asks it when a
+  // route answers VAULT_STEP_UP_REQUIRED, then retries once.
+  const [stepUpOpen, setStepUpOpen] = useState(false)
+  const stepUpResult = useRef<((verified: boolean) => void) | null>(null)
+  useEffect(
+    () =>
+      setVaultStepUpPrompt(
+        () =>
+          new Promise<boolean>((resolve) => {
+            stepUpResult.current?.(false) // an older prompt still open counts as cancelled
+            stepUpResult.current = resolve
+            setStepUpOpen(true)
+          }),
+      ),
+    [],
+  )
+  const finishStepUp = (verified: boolean) => {
+    setStepUpOpen(false)
+    stepUpResult.current?.(verified)
+    stepUpResult.current = null
+  }
 
   const stats = useMemo(() => vaultStats(accounts), [accounts])
   const categoryCounts = useMemo(() => countByCategory(accounts), [accounts])
@@ -323,7 +347,7 @@ export function VaultDashboard() {
       title={title}
       description={
         isUnavailable
-          ? "Your saved accounts are safe and still encrypted. Nothing was changed. Try again later."
+          ? "H-Vault isn't switched on here yet. Nothing was changed, and your saved accounts are safe and still encrypted. Check back later."
           : "Check your connection and try again. Nothing was changed."
       }
       actions={
@@ -514,6 +538,9 @@ export function VaultDashboard() {
 
   const statValue = (n: number) => (loading ? "…" : String(n))
   const filtersActive = hasActiveVaultFilters(filters)
+  // Counters mean nothing while locked, gated behind MFA, or when the vault
+  // can't be read (e.g. 503 VAULT_NOT_CONFIGURED): hide them rather than show 0.
+  const showCounters = !locked && !needsMfa && !error && !vaultKeyset.error
 
   return (
     <motion.div
@@ -589,33 +616,43 @@ export function VaultDashboard() {
         )}
       </motion.div>
 
-      <motion.section
-        variants={itemVariants}
-        aria-label="Overview"
-        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
-      >
-        <StatTile
-          label="Total accounts"
-          value={statValue(stats.total)}
-          active={!filtersActive}
-          onClick={clearFilters}
-        />
-        <StatTile
-          label="Favorites"
-          value={statValue(stats.favorites)}
-          active={filters.view === "favorites"}
-          onClick={() => patchFilters({ view: filters.view === "favorites" ? "all" : "favorites" })}
-        />
-        <StatTile label="Categories" value={statValue(stats.categories)} />
-        <StatTile
-          label="Needs review"
-          value={statValue(stats.needsReview)}
-          active={filters.status === "needs_review"}
-          onClick={() =>
-            patchFilters({ status: filters.status === "needs_review" ? "all" : "needs_review" })
-          }
-        />
-      </motion.section>
+      {locked && !needsMfa && !vaultKeyset.error && !vaultKeyset.loading && vaultKeyset.keyset && (
+        <motion.p variants={itemVariants} className="text-sm text-muted-foreground">
+          Unlock to see your items
+        </motion.p>
+      )}
+
+      {showCounters && (
+        <motion.section
+          variants={itemVariants}
+          aria-label="Overview"
+          className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+        >
+          <StatTile
+            label="Total accounts"
+            value={statValue(stats.total)}
+            active={!filtersActive}
+            onClick={clearFilters}
+          />
+          <StatTile
+            label="Favorites"
+            value={statValue(stats.favorites)}
+            active={filters.view === "favorites"}
+            onClick={() =>
+              patchFilters({ view: filters.view === "favorites" ? "all" : "favorites" })
+            }
+          />
+          <StatTile label="Categories" value={statValue(stats.categories)} />
+          <StatTile
+            label="Needs review"
+            value={statValue(stats.needsReview)}
+            active={filters.status === "needs_review"}
+            onClick={() =>
+              patchFilters({ status: filters.status === "needs_review" ? "all" : "needs_review" })
+            }
+          />
+        </motion.section>
+      )}
 
       <motion.div variants={itemVariants}>
         <VaultToolbar
@@ -652,7 +689,7 @@ export function VaultDashboard() {
                   aria-pressed={accountLayout === "cards"}
                   onClick={() => setAccountLayout("cards")}
                   className={cn(
-                    "flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:size-11",
                     accountLayout === "cards" && "bg-background text-foreground shadow-sm",
                   )}
                 >
@@ -664,7 +701,7 @@ export function VaultDashboard() {
                   aria-pressed={accountLayout === "list"}
                   onClick={() => setAccountLayout("list")}
                   className={cn(
-                    "flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:size-11",
                     accountLayout === "list" && "bg-background text-foreground shadow-sm",
                   )}
                 >
@@ -738,6 +775,8 @@ export function VaultDashboard() {
         onCancel={() => setPendingDelete(null)}
         onConfirm={handleConfirmDelete}
       />
+
+      <VaultStepUpDialog open={stepUpOpen} onDone={finishStepUp} />
     </motion.div>
   )
 }

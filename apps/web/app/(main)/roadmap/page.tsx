@@ -26,7 +26,6 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { AnimatedCircularProgressBar } from "@/components/ui/animated-circular-progress-bar"
-import { BorderBeam } from "@/components/ui/border-beam"
 import { Skeleton } from "@/components/ui/skeleton"
 
 type Topic = { id: string; text: string }
@@ -77,8 +76,8 @@ const NEW_PHASE_STYLES = [
   {
     iconName: "Target",
     color: "from-indigo-500/20 to-indigo-500/5",
-    accent: "border-indigo-500/30",
-    levelColor: "text-indigo-500 bg-indigo-500/10",
+    accent: "border-border",
+    levelColor: "text-muted-foreground bg-indigo-500/10",
   },
   {
     iconName: "Flame",
@@ -188,10 +187,10 @@ const DEFAULT_PHASES: Phase[] = [
     subtitle: "IoC, DI, REST, AOP",
     months: "Months 7–10",
     level: "Junior → Mid",
-    levelColor: "text-violet-500 bg-violet-500/10",
+    levelColor: "text-muted-foreground bg-violet-500/10",
     iconName: "Server",
     color: "from-violet-500/20 to-violet-500/5",
-    accent: "border-violet-500/30",
+    accent: "border-border",
     topics: [
       { id: "p4-t1", text: "IoC container — ApplicationContext, BeanDefinition" },
       { id: "p4-t2", text: "Dependency Injection — constructor (preferred), field, setter" },
@@ -430,13 +429,10 @@ function PhaseCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: "easeOut" }}
       className={cn(
-        "relative overflow-hidden rounded-3xl border bg-card shadow-sm dark:bg-slate-900/40",
-        isComplete ? "border-emerald-500/30" : isCurrent ? "border-blue-500/35" : "border-border",
+        "relative overflow-hidden rounded-xl border bg-card shadow-sm",
+        isCurrent ? "border-primary/40" : "border-border",
       )}
     >
-      {isCurrent && !isComplete ? (
-        <BorderBeam size={72} duration={7} colorFrom="#3b82f6" colorTo="#8b5cf6" />
-      ) : null}
       <button
         type="button"
         onClick={onToggleOpen}
@@ -444,8 +440,7 @@ function PhaseCard({
       >
         <div
           className={cn(
-            "relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br",
-            phase.color,
+            "relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted",
           )}
         >
           <Icon size={20} className="text-foreground/70" />
@@ -460,9 +455,7 @@ function PhaseCard({
             <span className="text-xs font-semibold text-muted-foreground">
               Phase {phase.number}
             </span>
-            <span
-              className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", phase.levelColor)}
-            >
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
               {phase.level}
             </span>
             <span className="text-xs font-medium text-muted-foreground">{phase.months}</span>
@@ -515,9 +508,7 @@ function PhaseCard({
           >
             <div
               className={cn(
-                "mx-5 mb-4 rounded-2xl border px-4 py-4 sm:mx-6",
-                phase.accent,
-                "bg-accent/5",
+                "mx-5 mb-4 rounded-xl border border-border bg-muted/30 px-4 py-4 sm:mx-6",
               )}
             >
               {editingPhase ? (
@@ -526,26 +517,26 @@ function PhaseCard({
                     value={editPhaseData.title}
                     onChange={(e) => setEditPhaseData((d) => ({ ...d, title: e.target.value }))}
                     placeholder="Phase title"
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500/30"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-ring/40"
                   />
                   <input
                     value={editPhaseData.subtitle}
                     onChange={(e) => setEditPhaseData((d) => ({ ...d, subtitle: e.target.value }))}
                     placeholder="Subtitle"
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500/30"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/40"
                   />
                   <div className="flex gap-2">
                     <input
                       value={editPhaseData.months}
                       onChange={(e) => setEditPhaseData((d) => ({ ...d, months: e.target.value }))}
                       placeholder="Timeframe"
-                      className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500/30"
+                      className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/40"
                     />
                     <input
                       value={editPhaseData.level}
                       onChange={(e) => setEditPhaseData((d) => ({ ...d, level: e.target.value }))}
                       placeholder="Level"
-                      className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500/30"
+                      className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/40"
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -634,7 +625,7 @@ function PhaseCard({
                             if (e.key === "Enter") commitEditTopic(topic.id)
                             if (e.key === "Escape") setEditingTopicId(null)
                           }}
-                          className="flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500/30"
+                          className="flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
                         />
                         <button
                           type="button"
@@ -751,7 +742,7 @@ function PhaseCard({
                         }
                       }}
                       placeholder="New topic…"
-                      className="flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500/30"
+                      className="flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
                     />
                     <button
                       type="button"
@@ -787,11 +778,9 @@ function PhaseCard({
                 <div className="mt-4 space-y-2 border-t border-border/60 pt-4">
                   {phase.project && (
                     <div className="flex gap-2">
-                      <Sparkles size={14} className="mt-0.5 shrink-0 text-violet-500" />
+                      <Sparkles size={14} className="mt-0.5 shrink-0 text-muted-foreground" />
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Mini Project
-                        </p>
+                        <p className="text-xs font-medium text-muted-foreground">Mini Project</p>
                         <p className="text-xs font-medium text-foreground/70">{phase.project}</p>
                       </div>
                     </div>
@@ -800,9 +789,7 @@ function PhaseCard({
                     <div className="flex gap-2">
                       <Target size={14} className="mt-0.5 shrink-0 text-orange-500" />
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Exit Test
-                        </p>
+                        <p className="text-xs font-medium text-muted-foreground">Exit Test</p>
                         <p className="text-xs font-medium text-foreground/70">{phase.exitTest}</p>
                       </div>
                     </div>
@@ -830,33 +817,33 @@ function AddPhaseForm({
   const [level, setLevel] = useState("")
 
   return (
-    <div className="rounded-3xl border border-dashed border-blue-500/40 bg-blue-500/5 p-5 space-y-3">
-      <p className="text-xs font-bold uppercase tracking-wider text-blue-500/70">New Phase</p>
+    <div className="rounded-xl border border-dashed border-border bg-muted/30 p-5 space-y-3">
+      <p className="text-xs font-medium text-muted-foreground">New Phase</p>
       <input
         autoFocus
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Phase title *"
-        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500/30"
+        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-ring/40"
       />
       <input
         value={subtitle}
         onChange={(e) => setSubtitle(e.target.value)}
         placeholder="Subtitle"
-        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500/30"
+        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/40"
       />
       <div className="flex gap-2">
         <input
           value={months}
           onChange={(e) => setMonths(e.target.value)}
           placeholder="Timeframe"
-          className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500/30"
+          className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/40"
         />
         <input
           value={level}
           onChange={(e) => setLevel(e.target.value)}
           placeholder="Level"
-          className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500/30"
+          className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/40"
         />
       </div>
       <div className="flex gap-2">
@@ -888,7 +875,7 @@ function RoadmapSkeleton() {
         <Skeleton className="h-3 w-56 rounded-full" />
       </div>
 
-      <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm dark:bg-slate-900/40">
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         <div className="p-5 sm:p-6">
           <div className="flex items-center gap-5">
             <Skeleton className="h-[72px] w-[72px] shrink-0 rounded-full" />
@@ -909,10 +896,7 @@ function RoadmapSkeleton() {
 
       <div className="space-y-3">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div
-            key={i}
-            className="rounded-3xl border border-border bg-card p-5 shadow-sm dark:bg-slate-900/40"
-          >
+          <div key={i} className="rounded-xl border border-border bg-card p-5 shadow-sm">
             <div className="flex items-center gap-4">
               <Skeleton className="h-11 w-11 shrink-0 rounded-2xl" />
               <div className="min-w-0 flex-1 space-y-2">
@@ -1095,7 +1079,7 @@ export default function RoadmapPage() {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm dark:bg-slate-900/40">
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         <div className="p-5 sm:p-6">
           <div className="flex items-center gap-5">
             <AnimatedCircularProgressBar
@@ -1194,7 +1178,7 @@ export default function RoadmapPage() {
           <button
             type="button"
             onClick={() => setShowAddPhase(true)}
-            className="flex w-full items-center justify-center gap-2 rounded-3xl border border-dashed border-border py-4 text-sm font-semibold text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground/60 active:scale-[0.99]"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border py-4 text-sm font-semibold text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground/60 active:scale-[0.99]"
           >
             <Plus size={16} />
             Add Phase
@@ -1203,7 +1187,7 @@ export default function RoadmapPage() {
       </div>
 
       <div className="flex flex-col items-center gap-2">
-        <p className="text-center text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <p className="text-center text-xs font-medium text-muted-foreground">
           Roadmap v2.0 · 2-Year Plan · Cambodia Bank Goal
         </p>
         {resetConfirm ? (

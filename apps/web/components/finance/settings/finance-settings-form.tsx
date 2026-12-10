@@ -326,8 +326,8 @@ export function FinanceSettingsForm() {
             Email reports
           </h3>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            Leave the address blank to use your account email. No scheduler is deployed yet, so use
-            the &ldquo;Send email&rdquo; button in Reports below to deliver one now.
+            Leave the address blank to use your account email. Automatic sync: coming soon. Use the
+            &ldquo;Send email&rdquo; button in Reports below to deliver one now.
           </p>
         </div>
         <FieldRow htmlFor="finance-report-email" label="Report email (optional)">

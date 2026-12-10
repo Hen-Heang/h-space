@@ -7,7 +7,7 @@ export default function FocusCheckinsRedirect() {
   const router = useRouter()
 
   useEffect(() => {
-    router.replace("/growth/recovery/checkins")
+    router.replace("/growth/recovery/insights?section=history")
   }, [router])
 
   return null

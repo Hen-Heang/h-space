@@ -12,7 +12,8 @@ import { SubscriptionsSummary } from "@/components/finance/subscriptions/subscri
 import { SubscriptionRow } from "@/components/finance/subscriptions/subscription-row"
 import { MerchantNamesSection } from "@/components/finance/subscriptions/merchant-names-section"
 import { listDetectedSubscriptions, setSubscriptionStatus } from "@/lib/api/finance"
-import { sortSubscriptions } from "@/lib/finance/subscriptions-display"
+import { sortSubscriptions, splitSubscriptions } from "@/lib/finance/subscriptions-display"
+import { PossibleRecurring } from "@/components/finance/subscriptions/possible-recurring"
 import type { DetectedSubscription, SubscriptionStatus } from "@/types/finance"
 
 function SubscriptionsLoading() {
@@ -90,13 +91,14 @@ export function SubscriptionsView() {
     }
   }
 
-  const sorted = sortSubscriptions(subscriptions)
+  const { confirmed, possible } = splitSubscriptions(subscriptions)
+  const sorted = sortSubscriptions(confirmed)
 
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
-        Detected from repeated payments in your transactions over the last 6 months. Nothing is
-        cancelled for you — this is a note to yourself.
+        Detected from regular payments (3 or more, on a steady schedule and amount) over the last 6
+        months. Nothing is cancelled for you — this is a note to yourself.
       </p>
 
       {result.error ? (
@@ -115,7 +117,7 @@ export function SubscriptionsView() {
         />
       ) : (
         <>
-          <SubscriptionsSummary subscriptions={subscriptions} />
+          <SubscriptionsSummary subscriptions={confirmed} />
 
           {actionError && (
             <p
@@ -142,6 +144,8 @@ export function SubscriptionsView() {
               ))}
             </RowList>
           </FinanceSection>
+
+          <PossibleRecurring items={possible} savingKey={savingKey} onStatusChange={updateStatus} />
         </>
       )}
 

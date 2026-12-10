@@ -12,6 +12,7 @@ import { dailyMissionQueryKey } from "@/hooks/useDailyMission"
 import { dailyPhraseQueryKey, useDailyPhrase } from "@/hooks/useDailyPhrase"
 import { dailyPhraseApi } from "@/lib/api"
 import { getUserId } from "@/lib/auth-store"
+import { matchesLibraryQuery } from "@/lib/learning/library"
 import type { DailyPhrase } from "@/lib/types"
 
 // /vocab's Phrases tab: today's phrase first (learn it, save it to flashcards),
@@ -20,7 +21,8 @@ import type { DailyPhrase } from "@/lib/types"
 // (Radix unmounts inactive tab content), so today's phrase — which
 // dailyPhraseApi.getToday generates on its first request of the day — is
 // fetched only when someone actually opens this tab, same as /practice does.
-export function PhrasesTab() {
+/** `query` filters earlier phrases (the Learning Library search box). */
+export function PhrasesTab({ query = "" }: { query?: string } = {}) {
   const userId = getUserId()
   const queryClient = useQueryClient()
   const historyKey = ["daily-phrases", "history", userId] as const
@@ -44,7 +46,9 @@ export function PhrasesTab() {
     void queryClient.invalidateQueries({ queryKey: dailyMissionQueryKey(userId) })
   }
 
-  const earlier = (history ?? []).filter((p) => p.id !== today?.id)
+  const earlier = (history ?? []).filter(
+    (p) => p.id !== today?.id && matchesLibraryQuery(query, [p.phrase, p.meaning, p.romanization]),
+  )
 
   return (
     <div className="space-y-6">

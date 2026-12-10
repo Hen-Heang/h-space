@@ -4,6 +4,495 @@
 - Found `OPENAI_API_KEY` absent from the Vercel `h-space` project; present in Supabase secrets and the portfolio project.
 - Read-only database check: `kori_vocab_cards` has 2,176 cards for 2 users; 127 terms repeat per user (138 extra rows), mostly the same word in different decks, ~30 true copies. Nothing changed.
 
+## 2026-12-07 - Calm UI pass, landing hub, hide AI when off (#162-#173)
+
+# HANDOFF
+
+## Snapshot
+
+- **Updated:** 2026-12-07 (end of day).
+- **`main` at `8d3018c`.** Merged today:
+  - #162 iPhone 15 Pro Max check, #163 database audit doc, #164 shorter More sheet.
+  - The calm UI pass in the style of rexdesk.app: #165 tokens (neutral greys, one blue accent `#0969da` / `#4c8dff`, Geist, solid bottom bar), #166 Home and Planner, #167 Learning, #168 Growth, #169 Settings, shared UI and sign-in (Finance keeps Luyra's look), #171 no animated border beam (the component is deleted).
+  - #170 `lib/site-url.ts`: one place for the site's public address.
+- **Branch `feat/landing-hub-calm` (this PR):**
+  - A hub-first, calm landing page (`app/page.tsx`).
+  - The name "Luyra" is no longer shown to users. Owner decision, 2026-12-07: the name is no longer used. Internal names stay: the nav id `apps-luyra`, server code, `apps/luyra` and `docs/LUYRA_MIGRATION.md`.
+  - Finance emails now send as "H-Space", unless `RESEND_FROM_EMAIL` in Vercel overrides it. Check that value.
+- **The owner's checkout** is on `main` and keeps unrelated uncommitted work. Leave it alone:
+  - `apps/web/lib/api/finance-client.ts`
+  - `docs/AI_INTEGRATION_UPGRADE_PLAN.md`
+  - `false`, `v.title`, `luyra-web/`
+  - `second-brain/.claudian/`, `second-brain/.obsidian/workspace.json`
+- **Worktree cleanup, 2026-12-07:**
+  - All finished worktrees were removed, and 34 merged local branches were deleted with `git branch -d`. Remote branches were not touched.
+  - Uncommitted work from the old cleanup, work-korean, mcp-consent-fix and siteurl worktrees is backed up in `E:\Fullstack\worktree-backups\`: a `.patch` per worktree, a `.tgz` of untracked files and the base commit.
+  - Unmerged local branches kept:
+    - `chore/claude-ship-skill-lint-hook`
+    - `docs/mcp-live-handoff`
+    - `docs/second-brain-home`
+    - `feat/spring-migration-inbox`
+    - `integrate/luyra-finance`
+    - `local/responsive-check`
+- **Database:** unchanged since the read-only audit (`docs/DATABASE_AUDIT_2026-12-07.md`). Live Supabase still lacks the MFA, `kori_app_access` and SEC-RPC-1 migrations.
+
+## Current focus
+
+1. **Merge this PR**, then check `RESEND_FROM_EMAIL` in Vercel.
+2. **Pick one Finance source of truth.** First run `select max(updated_at) from finance_transactions;` read-only on Neon `luyra`. Anything after 2026-11-14 means the stores have diverged and need a reconciliation dry run.
+3. **Owner quick items:**
+   - Delete the leftover folders in `E:\Fullstack\`, which are mostly `node_modules`: `h-space-calm2`, `h-space-calm5`, `h-space-calm6`, `h-space-siteurl2`, `h-space-iphone`, `h-space-simplify`, `h-space-before`, and `h-space-landing` after this PR.
+   - Delete the merged remote branches.
+4. **Owner decisions:**
+   - Approve the database migrations one at a time. SEC-RPC-1 is recommended first and needs Orbit's OK.
+   - The 14-row test-account cleanup.
+   - The retired Notes, archive and Google Calendar data.
+5. **Carried over:**
+   - The ChatGPT-practice acceptance test.
+   - AI buttons still show while API AI is off (S1).
+   - MCP for ChatGPT, after containment R1 to R3.
+   - H-Vault answers 503 in production (`VAULT_NOT_CONFIGURED`).
+   - Auth V2 owner decisions.
+
+## Notes for the next session
+
+- **Calm UI conventions:**
+  - Labels use `text-xs font-medium text-muted-foreground`, not uppercase tracking.
+  - Surfaces use `app-surface` or `border-border bg-card`, with `shadow-sm` at most.
+  - Use one accent (`primary`). Keep semantic colours only for real states: success, warning and destructive.
+  - Use no glows, gradients or looping animation.
+  - Global `h1`–`h6` get `text-foreground`, so a heading on a dark panel needs its own `text-white`.
+- **There's no Neon connection in Claude sessions.** Supabase is reachable through the MCP server. Run read-only SQL only, and only with the owner's approval for that run.
+- **Synthetic UI runs:**
+  - Start `next dev` with `NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS=1` (Geist font fetch). Add the e2e Supabase env vars when you need mocks.
+  - Run Playwright with `PLAYWRIGHT_BASE_URL`, system Chrome (`PLAYWRIGHT_EXECUTABLE_PATH`) and `--workers=1`.
+  - Route sweep: `UI_SWEEP=1 UI_SWEEP_ROUTES=a,b` (an empty entry, `UI_SWEEP_ROUTES=,`, means `/`), `UI_SWEEP_WIDTHS=430,1440`, `UI_SWEEP_LABEL=x`, optional `UI_SWEEP_DARK=1`.
+- **Stopping a background `next dev`:** a task stop can leave the node server running. It holds the port and locks the worktree folder. Kill it by port.
+- `vault-dashboard.test.tsx` can time out under the full suite. It passes on its own.
+
+## 2026-12-07 - Read-only database audit; simpler navigation (#161)
+
+# HANDOFF
+
+## Snapshot
+
+- **Updated:** 2026-12-07.
+- **`main` at `c00ddd1`:** #161 (daily navigation, Home and Planner simplification), #160 (H6 migration fix, **not applied live**), #159 (register buttons on phones).
+- **The owner's checkout** is on `main` and keeps unrelated uncommitted work. Leave it alone:
+  - `apps/web/lib/api/finance-client.ts`
+  - `docs/AI_INTEGRATION_UPGRADE_PLAN.md`
+  - `false`, `v.title`, `luyra-web/`
+  - `second-brain/.claudian/`, `second-brain/.obsidian/workspace.json`
+- **PR #162, open:** test-only. Adds an iPhone 15 Pro Max (430x932) viewport and a "last item clears the bottom bar" check to `daily-simplify.e2e.ts`. The 430px route sweep with touch passed 89/89.
+- **Database audit (read-only), 2026-12-07:** `docs/DATABASE_AUDIT_2026-12-07.md`.
+  - **Finance has two writable stores.** H-Space `/finance` reads Neon `luyra`. Luyra moved to Supabase `money-flow`, schema `luyra`, on 2026-11-25 (luyra-web #44). Neon was not reachable, so whether they have diverged is unknown.
+  - **Live Supabase lacks the MFA, `kori_app_access` and SEC-RPC-1 migrations.** The catalog confirms none of them is applied.
+  - **Only cleanup candidate:** 14 leftover rows of the documented end-to-end test account. Not approved yet.
+
+## Current focus
+
+1. **Pick one Finance source of truth.** First run `select max(updated_at) from finance_transactions;` read-only on Neon `luyra`. Anything after 2026-11-14 means the two stores have diverged and need a reconciliation dry run.
+2. **Owner quick items:**
+   - Merge #162.
+   - Delete the merged remote branches (#158 to #161). The git guard blocks pushes from a `main` checkout.
+   - Remove the leftover folders `E:\Fullstack\h-space-iphone`, `h-space-simplify` and `h-space-before`.
+3. **Owner decisions:**
+   - The 14-row test-account cleanup.
+   - Archive or keep retired Notes data, the `archive` schema, the Google Calendar table and the old Money Flow `public` Finance tables.
+   - A staging run for the unapplied MFA, admission and SEC-RPC-1 migrations.
+4. **Carried over:**
+   - The ChatGPT-practice acceptance test.
+   - AI buttons still show while API AI is off (S1).
+   - MCP for ChatGPT, after containment R1 to R3.
+   - H-Vault answers 503 in production (`VAULT_NOT_CONFIGURED`).
+   - Auth V2 owner decisions.
+
+## Notes for the next session
+
+- **There's no Neon connection in Claude sessions.** Supabase is reachable through the MCP server. Run read-only SQL only, and only with the owner's approval for that run.
+- **Synthetic UI runs:**
+  - Start `next dev` with `NEXT_PUBLIC_SUPABASE_URL=https://e2e-supabase.invalid NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=e2e-publishable-key NEXT_PUBLIC_FEATURE_VAULT_LIVE=false NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS=1`.
+  - Run Playwright with `PLAYWRIGHT_BASE_URL`, system Chrome (`PLAYWRIGHT_EXECUTABLE_PATH`) and `--workers=1`.
+  - Opt-in specs:
+    - `DAILY_SIMPLIFY=1` (`daily-simplify.e2e.ts`, stateful PostgREST mock)
+    - `UI_SWEEP=1 UI_SWEEP_TOUCH=1 UI_SWEEP_WIDTHS=430` (iPhone 15 Pro Max)
+- **Stopping a background `next dev`:** a task stop can leave the node server running. It holds the port and locks the worktree folder. Kill it by port.
+
+## 2026-12-03 - Calm Home/Finance merged (#153); public-registration direction
+
+# HANDOFF
+
+## Snapshot
+
+- **Updated:** 2026-12-03.
+- **`main` at `0cf6ee7`** (#153 calm Home and Finance Overview, merged; before it #152 touch targets, #151 e2e Supabase session — the 2026-11-30 UI plan's steps 0, 1 and 3 are merged).
+- **Direction, 2026-12-03 (docs only):** public registration with one private workspace per user is approved; Supabase Auth stays the identity provider and h-space-api is the planned resource server. Nothing is built or switched on — `/register` is still the invite-only notice. Instructions updated in `AGENTS.md`, `apps/web/AGENTS.md` and `docs/SPRING_EXIT_PLAN.md`. The owner's checkout keeps unrelated uncommitted work (`apps/web/lib/api/finance-client.ts`, `docs/AI_INTEGRATION_UPGRADE_PLAN.md`, `false`, `v.title`, `luyra-web/`, `second-brain/.claudian/`, `second-brain/.obsidian/workspace.json`); leave it alone.
+- **Branch `ui/home-finance-calm` (merged as #153):** quieter Home and Finance Overview, UI only — no data, API, calculation or auth change.
+  - **Home:** peer sections Today (up to 5 tasks, "+N more" links to Tasks) · Goals | Habits today · Korean practice · Shortcuts. Goal health is the status beside the title; task completion is a separate neutral bar. My Apps + Continue merged into one Shortcuts list (recents, then apps, each once, none Home already links to — `mergeHomeShortcuts`, tested); home `ContinueCard` deleted.
+  - **Finance Overview:** month → cash flow → budget (top 4 categories, neutral "% of budget") → Needs attention (moved up; the only coloured warning) → recent activity → Details (Financial health as a `<details>` row, Analytics, Review). Daily spending chart left Overview (Analytics has it). The two "left" figures are labelled; the guide's is hidden when equal (`dailyGuideFigures`, tested). 375px height 3,490 → 2,748px.
+  - Responsive follow-up: shared `ROW_LINE`/`ROW_TITLE`/`ROW_AMOUNT` row classes stop 320px titles being cut to a word and amounts splitting mid-number (Transactions, Recent activity, Budgets, Subscriptions, Analytics); Analytics summary is one column below 360px. Sweep: Home + all 8 Finance routes × 7 widths, light, dark and touch — no overflow.
+  - Docs: `apps/web/docs/finance-redesign.md` §8, `docs/design-system.md` §5, `apps/web/AGENTS.md` (/home bullet); Obsidian note `second-brain/Work & Projects/H-Space/UI - Calm Home and Finance.md`.
+  - Checks: vitest 239 files / 2,587 tests, ESLint 0 errors (7 old warnings), `next build` (needs `NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS=1` here for Google Fonts), Playwright `finance-overview` 9/9 (one rerun), UI sweep Home + 5 Finance routes with no overflow. Screenshots: `apps/web/test-results/ui-sweep/calm-before|calm-after/`.
+
+## Current focus
+
+1. **`ui/home-finance-calm` is merged (#153); owner decisions from it remain.** Decide: keep Daily spending off Overview? Is "Shortcuts" the right name?
+2. **UI plan, remaining steps** (from 2026-11-30): 2 shell (header Settings icon, 39-link More sheet), 4 Planner, 5 Learning, 6 My Apps / Settings / Vault on a shared `SettingsGroup`, 7 full re-sweep + keyboard pass. Step 3 (Finance Overview) is covered by this branch.
+3. **Not done in this round:** the transaction entry sheets (unchanged), a keyboard/screen-reader and 200% zoom pass on the new Home and Overview, Home dark-mode screenshots.
+4. **Owner decisions still open:** glass bottom bar; where My Apps and H-Vault live in the desktop sidebar; "Ask Hengo" label at 320px.
+5. **H-Vault answers 503 in production** (`VAULT_NOT_CONFIGURED`) and **Auth V2 owner decisions** — unchanged; see the 2026-11-30 and 2026-11-27 history entries.
+
+## Notes for the next session
+
+- Synthetic UI runs: start `next dev` with `NEXT_PUBLIC_SUPABASE_URL=https://e2e-supabase.invalid NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=e2e-publishable-key NEXT_PUBLIC_FEATURE_VAULT_LIVE=false NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS=1`; Playwright with `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000`, system Chrome, `--workers=1`. Stop the dev server before the full vitest run.
+- Next's dev indicator covers the bottom bar's More tab in screenshots; hide `nextjs-portal` in scratch scripts.
+
+## 2026-12-07 - Daily navigation simplification (#161, before merge)
+
+# HANDOFF
+
+## Snapshot
+
+- **Updated:** 2026-12-07.
+- **`main` at `418f868`** (#158 browser-voice fallback and register e2e; #157 Korean ChatGPT practice). The owner's checkout is on `fix/register-mobile-buttons` (`94959f3`).
+- **The owner's checkout** keeps unrelated uncommitted work. Leave it alone:
+  - `apps/web/lib/api/finance-client.ts`
+  - `docs/AI_INTEGRATION_UPGRADE_PLAN.md`
+  - `false`, `v.title`, `luyra-web/`
+  - `second-brain/.claudian/`, `second-brain/.obsidian/workspace.json`
+- **Branch `feat/simplify-daily-nav` (worktree `E:Fullstackh-space-simplify`), uncommitted, awaiting owner review.** Fewer decisions on phone and desktop. Frontend only: no API, schema, RLS, flag or Finance change.
+  - **Navigation:** sidebar = Overview · Planner · Finance · Learning + Settings; mobile = Home · Plan · Finance · Learn · More (More leads with Settings, then the full list). Memory, Growth, My Apps and the assistant keep every route (Quick Switcher, More list). Top-bar "Ask Hengo" button removed.
+  - **Planner** lands on `/goals/tasks`; tabs Tasks · Goals · Inbox. "Upcoming tasks" links to `/goals/calendar?view=month` (Calendar honours `?view=` for that visit only).
+  - **Learning** lands on `/vocab`; Vocabulary is the first tab; `/learn` stays.
+  - **Home:** greeting + Quick capture → Today → Goals → Finance and "Review flashcards" (due count only when known and positive). Habits, Korean practice widget and Shortcuts removed from Home (habits stay on `/growth`).
+  - **B1:** completing a task (Home/Tasks, single and Mark all, and undo) writes `status` + `completed` via `taskCompletionPatch` and refreshes goals. **B2:** Inbox → task conversion invalidates tasks, calendar and goal queries.
+  - **Goals:** "Outcome N%" (key results) labelled separately from "X/Y tasks"; goal menus are named "Actions for …". A goal filter hiding every task keeps the filter and offers "Show all goals".
+  - **Tests:** new `hooks/useTodaysTasks.test.tsx`, `hooks/useInbox.test.tsx` (fail on `main`, pass here); opt-in browser check `tests/e2e/daily-simplify.e2e.ts` (`DAILY_SIMPLIFY=1`), 22/22 at 375 and 1440; `ask-hengo-entry.e2e.ts` rewritten for the new entry points, 7/7.
+  - **Checks:** vitest 248 files / 2,685 tests; `tsc` clean; ESLint 0 errors (6 old warnings); `next build` passes (168 pages, needs `NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS=1` locally).
+  - **Screenshots:** `apps/web/test-results/daily-simplify/{before,after}/` in the worktree (git-ignored).
+
+## Current focus
+
+1. **Owner review of `feat/simplify-daily-nav`**, then commit/PR (owner's call).
+2. **Carried over from 2026-12-03:**
+   - Merge second-brain#10; run the ChatGPT-practice acceptance test on a preview with `AI_FEATURES_ENABLED` unset.
+   - AI buttons still show while API AI is off (scope cleanup S1).
+   - MCP for ChatGPT comes after MCP containment (R1–R3).
+   - H-Vault answers 503 in production (`VAULT_NOT_CONFIGURED`); Auth V2 owner decisions; SEC-RPC-1 live apply after an Orbit caller check.
+
+## Notes for the next session
+
+- **Synthetic UI runs:**
+  - Start `next dev` with `NEXT_PUBLIC_SUPABASE_URL=https://e2e-supabase.invalid NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=e2e-publishable-key NEXT_PUBLIC_FEATURE_VAULT_LIVE=false NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS=1`.
+  - Run Playwright with `PLAYWRIGHT_BASE_URL`, system Chrome (`PLAYWRIGHT_EXECUTABLE_PATH`) and `--workers=1`.
+  - `daily-simplify.e2e.ts` has a stateful PostgREST mock (filters, `offset`/`limit`, HEAD counts with `access-control-expose-headers`) — reuse it for workflow checks.
+- Next's dev overlay (`nextjs-portal`) can intercept clicks; the daily-simplify spec hides it in an init script.
+- On phones the Calendar month view shows dots; tap a day to list its tasks.
+- A leftover `E:Fullstackh-space-before` folder (temp worktree, already unregistered) can be deleted.
+
+## 2026-12-03 - Korean ChatGPT practice (#157); MIN-08 no paid AI
+
+# HANDOFF
+
+## Snapshot
+
+- **Updated:** 2026-12-03.
+- **`main` at `87156a2`**: #156 (SEC-01A, API AI and Notion capture off by default), #155 (SEC-RPC-1 containment migration, merged, **not applied live**), #154 (public multi-user direction), #153 (calm Home and Finance).
+- **The owner's checkout** keeps unrelated uncommitted work. Leave it alone:
+  - `apps/web/lib/api/finance-client.ts`
+  - `docs/AI_INTEGRATION_UPGRADE_PLAN.md`
+  - `false`, `v.title`, `luyra-web/`
+  - `second-brain/.claudian/`, `second-brain/.obsidian/workspace.json`
+- **Owner decision MIN-08 (2026-12-03):** H-Space works without paid AI calls.
+  - Korean coaching happens in ChatGPT on each user's own account; vocabulary capture, flashcards, Planner and Finance stay in H-Space.
+  - In-app use of a ChatGPT subscription is a future option only, and needs verified eligibility under OpenAI's official program.
+  - Recorded in the owner's Obsidian vault (`E:\second-brain`, PR [second-brain#10](https://github.com/Hen-Heang/second-brain/pull/10), open):
+    - *HS11 Learning*: paid-AI vs independent actions, the first PR spec, the starter prompt and the acceptance test.
+    - *15 AI Integration Upgrade Audit*: route behaviour and the later MCP step.
+    - *14 Playbook §11.1*: MIN-08 row.
+- **Branch `feat/korean-chatgpt-practice` → PR [#157](https://github.com/Hen-Heang/h-space/pull/157), open, not merged.** Adds "Practice in ChatGPT" to Korean Coach. Frontend only: no API, flag, schema or CSP change.
+  - **The card:** an editable workplace-Korean starter prompt (natural correction, English meaning, Khmer line), with Copy prompt, Open ChatGPT (new tab) and Reset prompt.
+  - **Where:** mounted outside the dashboard's loading/error branches on `/korean-coach`, so it shows even when Coach data doesn't load.
+  - **Vocabulary is unchanged:** new words are still saved through Vocabulary → Add word. There is no Khmer field on `kori_vocab_cards`.
+  - **Files:** `apps/web/lib/korean-coach/chatgpt-prompt.ts` (+ test), `apps/web/components/korean-coach/ChatGptPracticeCard.tsx` (+ test), `apps/web/app/(main)/korean-coach/page.tsx`.
+  - **Checks:**
+    - vitest 245 files / 2,666 tests
+    - ESLint 0 errors (7 old warnings)
+    - `next build` passes
+    - UI sweep of `/korean-coach` and `/vocab` at 320/375/768/1440, no overflow. Screenshots in `apps/web/test-results/ui-sweep/chatgpt-practice/`.
+  - **Not run:** dark mode, touch emulation, keyboard/screen-reader pass, and the acceptance test on a Vercel preview.
+
+## Current focus
+
+1. **Review and merge #157 and second-brain#10.** Then run the acceptance test on a preview with `AI_FEATURES_ENABLED` unset: copy the prompt → practise in ChatGPT → add a word → review it as a flashcard, on desktop and mobile.
+2. **Gaps with API AI off:**
+   - **Audio:** all pronunciation and listening audio is OpenAI text-to-speech only (`components/ui/SpeakButton.tsx`, `/api/ai/tts`) and now fails silently. A browser `speechSynthesis` fallback is the next learning-side PR. `CoachAudioPlayer` already does this in mock mode.
+   - **AI buttons still show** (#156 is server-only): Ask Hengo, Coach practice, deck builder, hints, daily phrase. Hiding them is scope cleanup S1.
+3. **MCP for ChatGPT is later.** It comes only after the MCP containment (R1–R3) and only if the target ChatGPT account supports custom connectors. Read-only first, with an Alice/Bob isolation test in staging.
+4. **Carried over:**
+   - **#153 owner decisions:** Daily spending off Overview? "Shortcuts" name?
+   - **UI plan steps:** 2 (shell), 4 (Planner), 5 (Learning), 6 (`SettingsGroup`), 7 (re-sweep and keyboard pass).
+   - **Other owner decisions:** glass bottom bar; where My Apps and H-Vault go in the sidebar; "Ask Hengo" label at 320px.
+   - **H-Vault answers 503 in production** (`VAULT_NOT_CONFIGURED`).
+   - **Auth V2 owner decisions.**
+   - **SEC-RPC-1 live apply:** owner decision, after an Orbit caller check.
+
+## Notes for the next session
+
+- **Synthetic UI runs:**
+  - Start `next dev` with `NEXT_PUBLIC_SUPABASE_URL=https://e2e-supabase.invalid NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=e2e-publishable-key NEXT_PUBLIC_FEATURE_VAULT_LIVE=false NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS=1`.
+  - Run Playwright with `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000`, system Chrome and `--workers=1`. `/korean-coach` is already in the sweep's route list.
+  - Stop the dev server before the full vitest run.
+- Next's dev indicator covers the bottom bar's More tab in screenshots; hide `nextjs-portal` in scratch scripts.
+- The owner's Obsidian vault is `E:\second-brain`, its own Git repo, with PRs to `Hen-Heang/second-brain`. The in-repo `second-brain/` folder is a different, small vault.
+
+## 2026-11-30 - UI/UX audit; steps 0 and 1 as PRs
+
+# HANDOFF
+
+## Snapshot
+
+- **Updated:** 2026-11-30.
+- **`main` at `c26294a`** (#150, Auth V2 results docs). The owner's checkout keeps unrelated uncommitted work (`apps/web/lib/api/finance-client.ts`, `docs/AI_INTEGRATION_UPGRADE_PLAN.md`, `false`, `v.title`, `luyra-web/`, `second-brain/.claudian/`, `second-brain/.obsidian/workspace.json`); leave it alone.
+- **UI/UX redesign audit (2026-11-30), source + rendered.** 17 signed-in routes × 7 widths (320–1440), light and dark, plus More sheet, Finance quick add, task composer, Vault add dialog and Settings keyboard order; synthetic data only. No horizontal overflow anywhere. Findings and the ordered plan were delivered in the session (not yet written into `apps/web/docs/ui-redesign-audit.md`); the open PRs are steps 0 and 1:
+  - **PR `test/e2e-supabase-session` (step 0):** eleven e2e specs still seeded the pre-2026-11-21 `hspace-auth` session, so every signed-in spec (and the UI sweep) was measuring `/login`. New `tests/e2e/synthetic-session.ts` seeds a Supabase-format session (`koriai-auth`); the sweep also answers every `/api/**` call itself. Local: 70/72 pass in the ten specs (1 skip by design, 1 dev-compile timeout that passes on rerun); sweep renders signed in again.
+  - **PR `fix/ui-touch-targets-and-labels` (step 1):** 44px touch targets for Vault's view switch, layout toggle and row website link, phrase-card actions and filter chips, Finance's "needs attention" link (via an `after:` hit area), and **every `DropdownMenuItem`** (the shared item was ~28px on touch); the phrasebook filter badge 11px → 13px; Settings' Display name input gets a real label (new `settings/page.test.tsx`, fails on the old code). Vault: classes only. Local: vitest 239 files / 2,580 tests, `tsc`, ESLint, `next build` clean; measured 44–45px at 375px with touch emulated.
+
+## Current focus
+
+1. **UI plan, next steps after the two PRs** (each its own PR, owner approves each): 2 shell (drop the header Settings icon — the title is cut to "O." at 320px; trim the 39-link More sheet and its two "Overview" items), 3 Finance Overview (3,490px at 375; reorder Needs attention, fewer rows on phones, label the two "left" figures — no calculation change), 4 Planner (goal-detail double back/title, Tasks layers + retry), 5 Learning (`/learn` duplicate tiles, `/practice` double gutter, `/practice/today` tabs and blue), 6 My Apps / Settings / Vault on a shared `SettingsGroup` (Vault layout only), 7 full re-sweep + keyboard pass.
+2. **Owner decisions for the UI plan:** keep or flatten the glass bottom bar; where My Apps and H-Vault live in the desktop sidebar (today only via Home, Settings' "Workspace › My Apps" row and the Quick Switcher — keep that row until decided); whether "Ask Hengo" stays labelled at 320px.
+3. **H-Vault answers 503 in production** (`VAULT_NOT_CONFIGURED`): `VAULT_DATABASE_URL` isn't set in Vercel and the `vault_app` role doesn't exist yet in Neon `h-space-api` / `hspace`. Next: the Neon-branch test of the role SQL in `docs/SPRING_EXIT_PLAN.md`, then production. (Unchanged since 2026-11-27.)
+4. **Auth V2 owner decisions** H6, H12, H13, H14, H15 and the live read-only audit — see the 2026-11-27 history entry.
+
+## Notes for the next session
+
+- Synthetic UI runs: start `next dev` with `NEXT_PUBLIC_SUPABASE_URL=https://e2e-supabase.invalid NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=e2e-publishable-key NEXT_PUBLIC_FEATURE_VAULT_LIVE=false` (demo vault, nothing can reach the live database) plus `NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS=1`; Playwright with `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000`, system Chrome, `--workers=1`. Stop the dev server before the full vitest run, or ~40 tests time out.
+- Next's dev indicator covers the bottom bar's More tab in screenshots and blocks clicks on it; hide `nextjs-portal` in scratch scripts.
+- Audit screenshots (git-ignored) are in the owner's checkout under `apps/web/test-results/audit-1130/`.
+- Agent worktrees from this session: `E:\Fullstack\h-space-ui-audit` (step 0) and `E:\Fullstack\h-space-ui-pr1` (step 1). Remove them with the owner's OK once the PRs merge.
+
+## 2026-11-27 - Auth V2 merged and deployed (production checks)
+
+# HANDOFF
+
+## Snapshot
+
+- **Updated:** 2026-11-27 (afternoon, after merge and deploy).
+- **Checkout:** `main` at `15ad78e` (#148 merged 04:23 UTC by the owner). Owner's checkout had unrelated uncommitted work (`apps/web/lib/api/finance-client.ts`, `false`, `v.title`, `luyra-web/`, `second-brain/.claudian/`, `second-brain/.obsidian/workspace.json`); leave it alone.
+- **#148 merged: Auth V2 web side, every new path OFF** (`feat/auth-v2-web`, merge `15ad78e`). Backend counterpart h-space-api #58 (merge `7c3adf0`). Design: owner's vault notes "API Migration" 10-13; details `apps/web/docs/auth-v2.md`.
+  - Off unless set: `NEXT_PUBLIC_HSPACE_ADMISSION=enforce` (admission after the first factor and on app entry), `NEXT_PUBLIC_AUTHV2_INBOX_BACKEND=spring` + `NEXT_PUBLIC_AUTHV2_API_URL` (Inbox on h-space-api's pilot), `NEXT_PUBLIC_FEATURE_GITHUB_SIGN_IN=true` (isolated PKCE + `/auth/callback`).
+  - **Always on:** the TanStack Query cache is cleared when the signed-in user changes or signs out.
+  - Migration `supabase/migrations/20261127120000_kori_app_access.sql` is in the repo but **NOT applied** to the shared Supabase project. Ordering hazard with `20261121120000_require_mfa_when_enrolled.sql` documented in both (decision H6).
+- **Review:** Codex found one P2 per PR, all fixed with a regression test that failed on the old code first: onboarding profile read ran before admission (`6ee13d6`); admission reply not bounded while reading the body (h-space-api `e7639e4`); Inbox import runbook vs. the new `app_users` FK (h-space-api `572e20d`). Codex re-review clean on both final heads; all three threads resolved. No human review; CodeRabbit skipped (manual trigger needed).
+- **Checks:** CI green on both final heads (web Lint & Format, Test, Build Verification, Quality Gate; api `build` + hub-api / engineering-api image smoke tests). Locally: vitest 238 files / 2,578 tests, `tsc` clean, lint 0 errors / 6 old warnings, `pnpm build:web` passed; backend `clean build` 494 tests; throwaway-cluster SQL test 13/13; synthetic browser pass 14/14 at 320/375/430/1280.
+- **Production web (checked in Chrome on the owner's session, read-only):** `/home` and `/inbox` load with no console errors; no `kori_app_access` request (admission off); Inbox reads Supabase `kori_inbox_items` (200), no h-space-api call; `/auth/callback` is live and answers "GitHub sign-in isn't enabled for H-Space"; session intact afterwards.
+- **Railway (`tranquil-learning` / `h-space-api`, read-only):** deployment `eb51177a` of `7c3adf0` is SUCCESS; hub-api started in 6.7 s on `prod`, no errors since; pilot and old Supabase bridge both off. **V3 (`app_users`) confirmed applied**, read-only on the sandbox's Neon database (`h-space-api-railway-sandbox` / `jwt_auth`): `flyway_hub_schema_history` shows `3 | app users | success`, installed 04:23:54 UTC during that deploy, and `inbox_items_user_id_fkey` references `app_users`. (`prod` logs at WARN, so Flyway's lines never show in Railway's logs.) The service has no public domain.
+
+## Current focus
+
+1. **H-Vault answers 503 in production** (`VAULT_NOT_CONFIGURED`): `VAULT_DATABASE_URL` isn't set in Vercel and the `vault_app` role doesn't exist yet in Neon `h-space-api` / `hspace` (default branch is named `production`). Read-only checks 2026-11-27: the owner's `users` row exists there (so no 409), with 1 keyset and 80 items; vault tables are owner-only for `PUBLIC`; RLS is off on them (isolation is the app's `user_id`-scoped SQL). Next: the Neon-branch test of the role SQL in `docs/SPRING_EXIT_PLAN.md`, then production.
+2. **Owner decisions before enabling anything:** H6 (MFA RLS migration vs. the admission table), H12 (Inbox requires aal2), H13 (apply + seed `kori_app_access`, staging first), H14 (TTL / revocation, with Orbit), H15 (GitHub provider). H4 is now live in the sandbox (merged).
+3. **Live read-only audit** still pending: Supabase signing keys, access-token TTL, grants/RLS, providers and redirect URLs.
+4. **Not verified in production:** sign-in / code step / sign-out flows and the cache reset on account switch (need a sign-out; agents can't enter passwords).
+5. Not built: Inbox data copy / cutover (P1), provider link/unlink, global logout UI, admission coverage for other tables / RPCs / storage / MCP.
+6. Railway: `OWNER_EMAIL` is still unset (startup log). Earlier items in the 2026-11-25 history entry (Neon autoscaling, H-Vault `vault_app` role, stale Vercel variables, ...) still stand.
+
+## Notes for the next session
+
+- Machine notes as in the 2026-11-25 history entry: `NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS=1` for build/dev; Chrome via Playwright for phone widths. `curl` to production fails here (TLS inspection); use Chrome.
+- Local Auth V2 run: h-space-api `docs/auth-v2.md` ("Run it locally") + `apps/web/docs/auth-v2.md`. Port 3000 was busy; 3001 worked (set backend `CORS_ALLOWED_ORIGINS`).
+- `.env*` files are deny-listed for agents, so `.env.example` doesn't list the four new variables; they're in `apps/web/docs/auth-v2.md`.
+- Agent worktrees from this session: `E:\Fullstack\h-space-auth-v2` and `E:\API\h-space-api-auth-v2` (both now on `docs/auth-v2-results`). Remove them with the owner's OK once that docs PR is merged.
+
+## 2026-11-27 - Auth V2 branch snapshot (before review and merge)
+
+# HANDOFF
+
+## Snapshot
+
+- **Updated:** 2026-11-27.
+- **This snapshot is on branch `feat/auth-v2-web`** (worktree `E:\Fullstack\h-space-auth-v2`, from `origin/main` `c15101f`). Nothing committed, pushed or deployed; `main`'s HANDOFF is still the 2026-11-25 one. The owner's checkout keeps its unrelated uncommitted work untouched.
+- **Auth V2, local implementation (owner's vault "API Migration" notes 10-13).** All new paths are **off by default**; see `apps/web/docs/auth-v2.md`.
+  - Admission (`NEXT_PUBLIC_HSPACE_ADMISSION=enforce`): checked after the first factor and on app entry, fail-closed, before MFA and profile bootstrap.
+  - Inbox on h-space-api's pilot (`NEXT_PUBLIC_AUTHV2_INBOX_BACKEND=spring` + `NEXT_PUBLIC_AUTHV2_API_URL`): typed client, session probe, enrollment / denied / unavailable states.
+  - Optional GitHub sign-in (`NEXT_PUBLIC_FEATURE_GITHUB_SIGN_IN=true`): isolated PKCE client + `/auth/callback`; provider NOT configured, no real round trip.
+  - Always on: the query cache is cleared when the signed-in user changes (it wasn't before).
+  - Migration `20261127120000_kori_app_access.sql` **authored, not applied**; tested on a throwaway local cluster (`supabase/tests/kori_app_access.test.sh`, 13 checks). Its ordering hazard with `20261121120000_require_mfa_when_enrolled.sql` is documented in both places.
+- **Backend half:** h-space-api branch `feat/auth-v2-backend` (worktree `E:\API\h-space-api-auth-v2`), `docs/auth-v2.md` there.
+- **Local checks (2026-11-27):** full `vitest` run, `tsc` clean, lint 0 errors / 6 old warnings, `pnpm build:web` passed; synthetic browser pass 14/14 at 320/375/430/1280 against a local h-space-api + stub. Exact counts are in the session report.
+
+## Current focus
+
+1. **Owner decisions before any merge:** H4 (`app_users` FK change in h-space-api V3), H6 (how the MFA RLS migration and the admission table coexist), H12 (Inbox aal2), H13 (admission table and seeding), H14 (TTL / revocation, Orbit), H15 (GitHub).
+2. Live read-only audit still pending (signing keys, TTL, RLS/grants, providers, redirect URLs).
+3. Not built: Inbox data copy / cutover (P1), link/unlink providers, global logout UI, admission coverage for other tables / RPCs / storage / MCP.
+4. Everything in the 2026-11-25 entry of `HANDOFF_HISTORY.md` that isn't superseded still stands (Neon autoscaling, H-Vault `vault_app` role, Railway variables, ...).
+
+## Notes for the next session
+
+- Same machine notes as before (`HANDOFF_HISTORY.md` 2026-11-25): `NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS=1` for build/dev; Chrome via Playwright for phone widths.
+- Port 3000 was busy with another dev server; the local Auth V2 pass used 3001 (backend `CORS_ALLOWED_ORIGINS` set accordingly).
+- `.env*` files are deny-listed for agents, so `.env.example` was not updated; the four new names are in `apps/web/docs/auth-v2.md`.
+
+## 2026-11-25 - Finance MFA, vault step-up and Neon outage handoff snapshot
+
+# HANDOFF
+
+## Snapshot
+
+- **Updated:** 2026-11-25.
+- **Checkout:** `main` at `be7fcbf` (#144, #145 and #146 merged). The owner's checkout still has unrelated uncommitted work that isn't ours: a whitespace-only change to `apps/web/lib/api/finance-client.ts`, plus untracked `false`, `v.title`, `luyra-web/`, `second-brain/.claudian/` and `second-brain/.obsidian/workspace.json`. Leave them alone.
+- **#144 merged: Finance requires two-step verification on an account that has it** (`fix/finance-require-mfa`, merge `ba03e5e`).
+  - `requireFinanceSession` (`lib/server/finance/auth.ts`) answers **403 `MFA_REQUIRED`** to an `aal1` session when the account has a verified authenticator. Same rule as the sign-in gate and `kori_mfa_requirement_met()`, which can't cover finance because it lives in Neon.
+  - Accounts without an authenticator are unaffected; the crons use `CRON_SECRET`.
+  - The token helpers moved to `lib/server/session-mfa.ts`; the vault re-exports them and keeps its stricter rule.
+- **#145 merged: the H-Vault card no longer says passwords stay in Bitwarden** (`fix/vault-project-copy`, merge `a3e95e3`). `lib/projects.ts` (public landing page and My Apps) now describes browser-side encryption and "Independent security review pending"; the delete dialog and a nav comment were fixed too.
+- **#146 merged: H-Vault reset and keyset replacement need a fresh code and are capped** (`feat/vault-step-up`, merge `be7fcbf`).
+  - **Fresh code:** `requireRecentMfa` (`lib/server/vault/auth.ts`) requires the newest `totp` entry in the verified token's `amr` to be at most 5 minutes old, else 403 `VAULT_STEP_UP_REQUIRED`. Creating the first keyset needs no code.
+  - **Browser:** `VaultStepUpDialog` verifies a code with `mfa.challengeAndVerify` on the browser's own session, and `lib/api/vault-http.ts` resends the request once.
+  - **Cap:** at most 5 replacements plus resets per user per hour, counted from the user's `audit_logs` rows in the same statement as the write; over it, 429 `VAULT_RATE_LIMITED`.
+  - **Needs one more grant** on the not-yet-created `vault_app` role: `grant select (user_id, event_type, created_at) on audit_logs to vault_app;` (added to the role SQL in `docs/SPRING_EXIT_PLAN.md`). Without it only reset and keyset replacement fail.
+  - **SQL checked on a throwaway local PostgreSQL 18** as a role with exactly those grants: 5 replacements pass, the 6th is refused, a reset over the cap deletes nothing, and the role can't read other `audit_logs` columns.
+  - **Not verified:** that Supabase's `amr` carries timestamps for this project (it fails safe: the action keeps asking and is refused), and the dialog in a browser.
+- **Local checks (#146, the last):** `pnpm test` 231 files / 2,529 tests, `tsc` clean, lint 0 errors / 6 old warnings, Prettier clean, `pnpm build:web` passed. CI passed on all three PRs.
+- **Neon is back, now on a paid plan.** The owner moved the Neon org to the **Launch** plan (usage-billed) on 2026-11-25; the `h-space-api` project came back at 01:20 UTC with a new consumption period. Finance (Neon `luyra`) should load again; **not checked in the browser**.
+  - Outage cause, verified with `neonctl operations list`: the compute ran without a single suspend from 2026-11-09 18:41 to the quota cut-off on 2026-11-19 12:04 UTC. Each Spring prod pool kept one idle connection (`minimum-idle: 1`) and HikariCP pings it every 2 minutes, so Neon's 5-minute suspend never triggered. Fixed in h-space-api #39 (`minimum-idle: 0`, 60 s idle timeout). `docs/SPRING_EXIT_PLAN.md` "Why" is corrected here; it used to blame `api-core`'s pool settings, which each module's own `application-prod.yml` overrides.
+  - The project's default compute ceiling is **8 CU** (`neonctl projects get`); the real compute's setting wasn't readable with `neonctl`.
+- **h-space-api is now a learning sandbox, not archived** (owner, 2026-11-25). It deploys to **Railway** (project `tranquil-learning`, service `h-space-api`, Hobby plan, from `main`). h-space-api #39 and #40 (Dockerfile without the Gradle cache mount Railway rejects) are merged. At the last check the service had **no variables**, so it can't start yet. The web app still doesn't call it, and it must use its **own** database and no `SUPABASE_*` variables.
+- **Railway also has two offline legacy projects** with Postgres volumes: `zucchini-simplicity` (`koriai-backend`, the old `apps/api`, build failed 4 months ago) and `vstv-api`. Railway usage this period: $0.00.
+
+## Current focus
+
+1. **Owner, Neon console:** set the `h-space-api` compute's autoscaling maximum to 0.25–1 CU and confirm scale-to-zero (5 min). Then open `/finance` to confirm the data loads.
+2. **To bring H-Vault back (needs owner approval):** create `vault_app` with the SQL in `docs/SPRING_EXIT_PLAN.md` (now with the `audit_logs` column grant; use SQL, not Neon's "New role" button), test it on a Neon branch, set `VAULT_DATABASE_URL` in Vercel, unlock `/vault`. Then **change the master password once**: the code prompt should appear and the change succeed. That confirms `amr` has timestamps. If a correct code is still refused, it doesn't (see `latestTotpAt`). Then copy any Spring-only `inbox_items`.
+3. **Owner, Railway sandbox:** a separate database (new Neon project or Railway Postgres, never `hspace`/`luyra`), then the variables (`SPRING_PROFILES_ACTIVE=prod`, `DB_*`, new `JWT_SECRET` and `MFA_ENCRYPTION_KEY`, `CORS_ALLOWED_ORIGINS`, `FRONTEND_URL`, `OWNER_EMAIL`). Afterwards check the deploy log and that the new database suspends after 5 quiet minutes.
+4. **Owner, Supabase dashboard:** Google provider client ID, `{{ .Token }}` in the Magic link template, the reset-password redirect URLs.
+5. **Owner:** enroll an authenticator and a backup under Settings → Security (Finance then requires the code too, #144); apply the MFA database rule only with an explicit go-ahead.
+6. **Owner, security:** confirm the old VPS and its `.env` (Supabase service-role key, legacy JWT secret) are destroyed; decide on rotating the legacy Supabase JWT secret (affects Orbit). Delete `NEXT_PUBLIC_DATA_SOURCE_INBOX`, `NEXT_PUBLIC_AUTH_API_URL` and `NEXT_PUBLIC_HSPACE_API_URL` from Vercel and `apps/web/.env.example`.
+7. **Idea, not planned yet:** an isolated `engineering-api` in h-space-api (project registry, Neon usage guard, CI status), verifying Supabase tokens through the project's JWKS, on its own Neon project.
+8. **Open PRs to decide:** h-space #116 (old MCP handoff; conflicts with `main`; includes a migration) and h-space-api #37 (MCP OAuth through Spring; outdated since MCP is back on Supabase OAuth). Likely close both. h-space-api branch `chore/dependabot-and-client-ip` (Dependabot + trusted-proxy client IP, no PR).
+9. **Carried over:** the independent H-Vault audit (must now cover `/api/vault` with step-up and the cap) and restore drill; Finance D–F follow-ups (`apps/web/docs/finance-redesign.md` §7); MCP live checks; UI audit follow-ups; whether `apiError`'s 500 path should log only the error's name and SQLSTATE; paused habits (a "Pause" action and list); stale docs (`README.md` "two backends", `docs/ECOSYSTEM-INTEGRATION.md` "doesn't call Neon", `docs/MONOREPO_MIGRATION.md`, `.env.example`); unused `@sentry/nextjs`, `zustand`, `@tanstack/react-table`; Playwright and the Supabase SQL test aren't run in CI.
+
+## Notes for the next session
+
+- **Windows machine:** `python` is the Microsoft Store stub, so edit files with the editor tools or `node`. `pnpm build:web` needs `NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS=1` here, or `next/font` can't fetch Google Fonts through TLS inspection. Same flag for `pnpm dev:web`.
+- **Merging:** the agent can't merge here (`.claude/settings.json` denies `gh pr merge`). The owner runs `! gh pr merge <n> --merge --repo Hen-Heang/h-space`; the `--repo` matters when the session was started in h-space-api. Confirm with `gh api repos/Hen-Heang/h-space/pulls/<n>`.
+- **Worktrees for agent work:** the owner's checkout has uncommitted files, so this session worked in `git worktree add -b <branch> <dir> origin/main` (plus `pnpm install --frozen-lockfile`) and removed each worktree after its merge.
+- **Neon, read-only:** `neonctl` is installed and signed in. Pass `--org-id` (from `neonctl orgs list`) and `< /dev/null`, or it waits on an interactive prompt. `neonctl operations list --project-id <id>` shows when the compute started and suspended; it's control-plane only and doesn't wake the compute.
+- **Screenshots at phone width:** the Chrome extension's `resize_window` doesn't shrink a maximized window. A short Node script with `@playwright/test`'s `chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" })` and a 375px viewport works.
+- **Checking signed-in UI without the owner's password:** a throwaway dev-only route that renders the page inside its own `QueryClientProvider` with a fake API works well. Delete it before committing.
+- **Chrome:** several browsers are connected. The first `navigate` after creating a tab sometimes doesn't stick, so navigate twice and confirm the URL. Don't reuse the owner's tab.
+- **Stashes:** `stash@{0}` and `stash@{1}` (2026-11-09 handoff notes) are covered by #141. Drop them only with the owner's OK.
+- **Merged branches still on origin:** `fix/finance-require-mfa`, `fix/vault-project-copy`, `feat/vault-step-up`, `docs/handoff-history-mcp-live`, `feat/habits-daily-checkin`, plus the older ones in the 2026-11-22 entry. Delete only with the owner's OK.
+- Production logs: `vercel logs --project h-space --since 15m --level error --expand` from `apps/web`.
+- Agents can't enter passwords.
+
+## 2026-11-23 - Habits week row handoff snapshot
+
+# HANDOFF
+
+## Snapshot
+
+- **Updated:** 2026-11-23.
+- **Checkout:** `main` at `12f9237` (#141 and #142 merged). The owner's checkout has unrelated uncommitted work that isn't ours: a whitespace-only change to `apps/web/lib/api/finance-client.ts`, plus untracked `false`, `v.title`, `luyra-web/`, `second-brain/.claudian/` and `second-brain/.obsidian/workspace.json`. Leave them alone.
+- **#142 merged: habits are quicker to track every day** (`feat/habits-daily-checkin`, merge `12f9237`). No schema, RLS or API change: it uses the same `kori_habits` / `kori_habit_checkins` calls in `lib/api/habits.ts`.
+  - **Week row:** each card on `/growth/habits` has the last 7 days as toggles (`components/habits/WeekStrip.tsx`), so a missed day is filled in from the list. Days before the habit started are disabled, as in `CheckinCalendar`.
+  - **Instant check-ins:** `useHabitCheckins.toggleCheckin` (`hooks/useHabits.ts`) updates the query cache first. A failed save flips only that date back and shows a sonner toast. A second tap on a date still saving is ignored. It returns `true` once saved; the detail page celebrates only then. The Home widget and the detail calendar get this too.
+  - **Today's progress:** "N of M done" with a bar on `/growth/habits`, via `useHabitsDoneToday` (`useQueries` over the cards' existing per-habit queries, so no extra requests).
+  - **Pure helpers** in `lib/habits.ts`: `isDoneOn`, `withCheckin`, `lastNDates`.
+  - **Local checks:** `pnpm test` 229 files / 2,499 tests (20 new), `tsc` clean, lint 0 errors / 6 old warnings (none in habit files), `pnpm build:web` passed.
+  - **Browser check:** done with a temporary dev-only page (deleted, never committed) that rendered the real page over an in-memory fake `habitsApi` with synthetic habits. Today and backfill taps update at once; a simulated failed save rolls back with the toast; at 375px (light and dark) no horizontal overflow and day buttons are 41×50px; 768px and desktop fine.
+  - **Not checked:** signed in with real data, on a real iPhone, or in production after the deploy.
+- **#141 merged** (`06e3282`): restored the 2026-11-09 "MCP sign-in live in production" entry in `HANDOFF_HISTORY.md`. It had only ever been in a local working copy.
+- **#140 merged** (finance exchange-rate log: name and SQLSTATE only, never the message). Not yet checked in production.
+- **Merging:** three browser merges of #141 didn't register (the API kept answering `merged: false`). The owner's own `! gh pr merge <n> --merge` merged #141 and #142 at once. Use that first; always confirm with `gh api repos/Hen-Heang/h-space/pulls/<n>` before pulling.
+- **Unchanged from 2026-11-22, not re-checked today:** the Neon `h-space-api` project is suspended by quota until 2026-12-01, so Finance (Neon `luyra`) and H-Vault (Neon `hspace`) are down. H-Vault also needs `VAULT_DATABASE_URL` in Vercel production. The MFA database rule `20261121120000_require_mfa_when_enrolled.sql` is not applied. Details in the 2026-11-22 history entry.
+
+## Current focus
+
+1. **Owner: try habits in production** once the #142 deploy is live. On the phone: tap today, backfill yesterday from the week row, and check the Home widget follows. Watch for anything that feels slow or unclear.
+2. **Owner: Neon decision.** Wait for the 2026-12-01 reset or upgrade the `h-space-api` Neon project. Finance and H-Vault depend on it. Once it's back, open `/finance` to confirm the data loads.
+3. **To bring H-Vault back (after Neon, needs owner approval):** the six steps in the 2026-11-22 history entry (focus item 2): create the `vault_app` role with SQL (not Neon's "New role" button), check its grants, repeat the local role test on a Neon branch, set `VAULT_DATABASE_URL`, unlock `/vault`, copy any Spring-only `inbox_items`.
+4. **Check #140 in production:** while Neon is down, a `/finance` visit should log a single line, `[finance] cached exchange rate lookup failed: database unavailable (Neon compute quota or endpoint state)`.
+5. **Owner, Supabase dashboard:** Google provider client ID, `{{ .Token }}` in the Magic link template, the reset-password redirect URLs. Until then only password sign-in works.
+6. **Owner:** enroll an authenticator and a backup under Settings → Security; then apply the MFA database rule only with an explicit go-ahead.
+7. **Owner, tidying:** delete `NEXT_PUBLIC_DATA_SOURCE_INBOX`, `NEXT_PUBLIC_AUTH_API_URL` and `NEXT_PUBLIC_HSPACE_API_URL` from Vercel and `apps/web/.env.example`; archive h-space-api; decide on rotating the legacy Supabase JWT secret (affects Orbit).
+8. **Habits follow-up idea:** paused habits (`active = false`) aren't shown anywhere. A "Pause" action in `EditHabitDialog` and a Paused list would make that state usable.
+9. **Carried over:** H-Vault step-up code and route rate limits; the independent H-Vault security audit (must cover `/api/vault`) and restore drill; Finance D–F follow-ups (`apps/web/docs/finance-redesign.md` §7); MCP live checks (MCP was verified live on 2026-11-09, see that history entry; the open items are the owner decisions listed there); UI audit follow-ups; whether `apiError`'s 500 path should log only the error's name and SQLSTATE.
+
+## Notes for the next session
+
+- **Windows machine (this session):** `python` is the Microsoft Store stub, so edit files with the editor tools or `node`. `pnpm build:web` needs `NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS=1` here, or `next/font` can't fetch Google Fonts through TLS inspection. Same flag for `pnpm dev:web`.
+- **Screenshots at phone width:** the Chrome extension's `resize_window` doesn't shrink a maximized window. A short Node script with `@playwright/test`'s `chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" })` and a 375px viewport works.
+- **Checking signed-in UI without the owner's password:** a throwaway dev-only route that renders the page inside its own `QueryClientProvider` and swaps `habitsApi`'s functions for an in-memory fake works well. Delete it before committing.
+- **Chrome:** five browsers are connected (three Windows, two macOS); "Browser 1" (Windows) was in use. The first `navigate` after creating a tab sometimes doesn't stick, so navigate twice and confirm the URL. Don't reuse the owner's tab: one navigation here landed in the tab where the owner was signing in.
+- **Stashes:** `stash@{0}` ("local handoff notes 2026-11-09 (pre-pull)") and `stash@{1}` ("local handoff: MCP live snapshot 2026-11-09") are now covered by #141. Drop them only with the owner's OK.
+- **Merged branches still on origin:** `docs/handoff-history-mcp-live`, `feat/habits-daily-checkin`, plus the older ones listed in the 2026-11-22 entry. Delete only with the owner's OK.
+- Production logs: `vercel logs --project h-space --since 15m --level error --expand` from `apps/web`.
+- `.claude/settings.json` denies `gh pr merge` and `psql` for the agent on purpose. Agents can't enter passwords.
+
+## 2026-11-22 - Vault role tested, #140 open handoff snapshot
+
+# HANDOFF
+
+## Snapshot
+
+- **Updated:** 2026-11-22.
+- **Spring exit: merged and deployed** (#126–#128, #130; plan in `docs/SPRING_EXIT_PLAN.md`, detail in `HANDOFF_HISTORY.md`). H-Space runs on Vercel + Supabase + Neon only. Sign-in is Supabase Auth with TOTP MFA and a second authenticator as the backup. H-Vault is served by `/api/vault` over Neon `hspace`. Nothing calls h-space-api any more. The MFA database rule migration `20261121120000_require_mfa_when_enrolled.sql` is **not applied**.
+- **Neon outage (quota, not a code bug):** the Neon project `h-space-api` (`delicate-voice-81285481`, endpoint `ep-green-hill-b3jcgzby`, free plan) is over quota. Its compute has been suspended since 2026-11-19 12:04 UTC (re-checked 2026-11-22: still `idle`/suspended). Finance (Neon `luyra`) and H-Vault (Neon `hspace`) stay down until the quota resets on **2026-12-01** or the owner upgrades the plan.
+- **H-Vault is down in production for a second reason: `VAULT_DATABASE_URL` is not set in Vercel production.** Every `GET /api/vault/keyset` logs `[vault] unavailable: VAULT_DATABASE_URL is not set or malformed` and answers 503 `VAULT_NOT_CONFIGURED` (production logs, 2026-11-22). The setting was never added after the Spring exit (focus item 2 below). The owner reported it as "can't decrypt the vault". The data is untouched in Neon `hspace`. Even with the setting, the vault stays down until Neon is back.
+- **#137 merged and deployed** (`60e4a96`, `fix/vault-unavailable-message`; handoff #138, `71ae907`). It doesn't restore the vault. It fixes the misleading page:
+  - **Before:** when the keyset failed to load, `/vault` still showed "Your vault is locked — enter your master password" with a disabled Unlock button and no error. That looked like a decryption failure.
+  - **`VaultDashboard`:** a keyset error now shows before the locked state, with Try again. A 503 says "H-Vault is unavailable right now." and "Your saved accounts are safe and still encrypted."
+  - **`useVault`:** no retries on a 503; the hooks expose `unavailable`.
+  - **`lib/server/vault/http.ts`:** a Neon outage (402 quota, suspended compute, network) answers **503 `VAULT_DATABASE_UNAVAILABLE`** instead of a 500. It reuses `financeDatabaseUnavailableReason`. The log gets the reason only.
+  - **Local checks:** `pnpm test` 226 files / 2,479 tests passed, lint 0 errors / 5 old warnings, `tsc` clean, `pnpm build:web` passed.
+  - **Checked in production (2026-11-22, owner signed in):** `/vault` shows "H-Vault is unavailable right now. Your saved accounts are safe and still encrypted…" with no Unlock button. The logs show two `/api/vault/keyset` calls per visit (it used to be three).
+- **The `vault_app` role SQL is tested, locally only (2026-11-22).** The plan's grants (`docs/SPRING_EXIT_PLAN.md`) were run on a throwaway Postgres 17 in Docker. Its tables came from h-space-api's migrations: `hub-api/.../hub-migration/V1__vault.sql` and `audit_logs`/`users` from `security-api/.../V1__baseline.sql`. The real `lib/server/vault/service.ts` then ran through Neon's driver behind the local Neon HTTP proxy (`VAULT_LOCAL_NEON_PROXY`), with synthetic users and envelopes. **5/5 passed:**
+  - **Connection:** `current_user` was `vault_app`, with no superuser, create-role, create-db or bypass-RLS rights.
+  - **Full flow:** keyset create and replace, item create, list, update and delete, stale-version 409s, duplicate-setup and add-before-setup 409s, reset.
+  - **Isolation:** user B can't list, update or delete user A's item, and A's item is unchanged.
+  - **Foreign key:** the `users` check still works with no grant on `users` (23503 for an unknown user).
+  - **Refusals:** reading `users`, other tables or `audit_logs`, changing or deleting audit rows, and DDL (create, alter, truncate, create role) all get 42501.
+  - **Audit log:** one row per action, counts match, and no `v2.` text in `details`.
+  - **Not covered:** Neon itself (`\password`, `neon_superuser` behaviour) and whether the owner's id is still in Neon's `users` table. Containers and the test password were deleted afterwards; nothing touched Neon or production.
+- **Finance outage messaging is merged and deployed:** #132 and #134 (503 `FINANCE_DATABASE_UNAVAILABLE`, matching Neon's 402 quota error) and #136 (`8d194f4`, finance reads don't retry a 503). All three are checked in production. **#136 checked on 2026-11-22, owner signed in:** `/finance` shows "Finance overview unavailable … (503 FINANCE_DATABASE_UNAVAILABLE). Your data is safe; try again later.", and **Try again** sends exactly one `/api/finance/overview` request (503) with no retries.
+- **PR #140 open: `fix/finance-exchange-rate-log`.** The same production check showed the overview's log holding the whole `NeonDbError` (Neon's JSON body and a stack). It came from `console.error("[finance] cached exchange rate lookup failed", error)` in `lib/server/finance/services/finance-exchange-rate-service.ts`.
+  - **Fix:** a new `describeDatabaseError` in `lib/server/finance/http.ts` returns the unavailable reason, or the error's name and SQLSTATE, never the message. It's used at that line and the file's two other database logs (stored-rate fallback, cache write). The live-rate fetch log is unchanged.
+  - **Tests:** a new `finance-exchange-rate-service.test.ts` fails 3/3 on the old code and passes with the fix.
+  - **Local checks:** `pnpm test` 227 files / 2,484 tests, lint 0 errors / 5 old warnings, `tsc` clean, `pnpm build:web` passed. Not yet checked in production.
+  - **Left alone on purpose:** `apiError`'s `console.error(error)` for unexpected 500s, so query bugs stay debuggable (see carried-over item).
+- **Test account (kept by the owner):** `hspace-e2e-c011d2@example.com` in live Supabase, now empty. Its password is not in the repo. How to run the signed-in journey: the header of `apps/web/tests/e2e/signed-in-journey.e2e.ts`.
+
+## Current focus
+
+1. **Owner: Neon decision.** Either wait for the 2026-12-01 reset or upgrade the `h-space-api` Neon project now. Finance and H-Vault depend on it. The Spring container's pool on the VPS kept the database awake 24/7 and used up the free quota; the owner no longer uses the VPS (2026-11-22), and Neon has shown no activity since its 2026-11-19 suspension. If anything wakes it again, look for a leftover Spring connection first. Don't point Finance at the old `luyra` Neon project as a stopgap: it's the frozen 2026-11-04 archive and the working copy has diverged. Once Neon is back, open `/finance` to confirm the data loads.
+2. **To bring H-Vault back (after Neon, needs owner approval):**
+   1. Create the least-privilege `vault_app` role on Neon `hspace` with SQL as the database owner: `create role vault_app login;`, then `\password vault_app` in the owner's own `psql`, then the grants in `docs/SPRING_EXIT_PLAN.md`. Don't use Neon's "New role" button, which adds `neon_superuser`. Keep the password out of this chat, the repo and the SQL Editor's history.
+   2. Check the grants and `pg_has_role('vault_app', 'neon_superuser', 'member') = false`.
+   3. Repeat the local role test on a Neon branch.
+   4. Set `VAULT_DATABASE_URL` (the role's pooled string, Sensitive, Production) in Vercel and redeploy.
+   5. Unlock `/vault` in production.
+   6. Copy any Spring-only `inbox_items` into `kori_inbox_items`.
+3. **Owner, Supabase dashboard (project-wide, shared with Orbit):** Google provider with the same client ID as `NEXT_PUBLIC_GOOGLE_CLIENT_ID`; `{{ .Token }}` in the Magic link template; `https://hengo.henheang.site/reset-password` (and preview origins) in the redirect URLs. Until then, only password sign-in works.
+4. **Owner:** enroll an authenticator **and a backup** under Settings → Security (production sign-in works). Then try email-code sign-in and the reset-email link by hand.
+5. **Owner, Vercel and `apps/web/.env.example` (tidying):** delete `NEXT_PUBLIC_DATA_SOURCE_INBOX`, `NEXT_PUBLIC_AUTH_API_URL` and `NEXT_PUBLIC_HSPACE_API_URL`. Nothing reads them since #130.
+6. **Owner:** archive h-space-api, and decide on rotating the legacy Supabase JWT secret (affects Orbit). The VPS is no longer in use (owner, 2026-11-22).
+7. **MFA database rule:** apply `20261121120000_require_mfa_when_enrolled.sql` only with the owner's go-ahead, after the owner's authenticators are enrolled. Then check the app and the MCP connector with MFA on (connector tokens may be `aal1`).
+8. **Owner:** review and merge #140 (`! gh pr merge 140 --merge`). After it deploys, the next `/finance` visit while Neon is down should log `[finance] cached exchange rate lookup failed: database unavailable (Neon compute quota or endpoint state)`, a single line.
+9. **Carried over:** the H-Vault step-up code and route rate limits; the independent H-Vault security audit (must cover `/api/vault`) and restore drill; Finance D–F follow-ups (`apps/web/docs/finance-redesign.md` §7); MCP live checks; UI audit follow-ups; decide whether `apiError`'s 500 path (`lib/server/finance/http.ts`) should also log only the error's name and SQLSTATE.
+
+## Notes for the next session
+
+- Neon project `delicate-voice-81285481`, branch `br-plain-base-b3wzrtye`, endpoint `ep-green-hill-b3jcgzby`: suspended by quota until 2026-12-01. The Neon MCP reads endpoint state (`get_postgres_endpoint`) without waking it.
+- Production logs: `vercel logs --project h-space --since 15m --level error --expand` from `apps/web` (the folder isn't `vercel link`ed, so `--project` is needed). The vault's "not configured" line is logged at `warn`, so search without `--level error` (e.g. `--since 48h --expand | grep -i vault`). Deployments: `vercel ls`.
+- `.claude/settings.json` denies `gh pr merge` and `psql` on purpose. The owner merges; `! gh pr merge <n> --merge` worked on 2026-11-22 when three browser merges didn't register. Database tests run as scripts the owner executes, or in Docker.
+- **Vault role test, to repeat on a Neon branch:** h-space-api is checked out at `~/Documents/h-space-api` for the DDL. Vitest won't apply `vi.mock("server-only")` to a test file outside `apps/web`, so the test file has to sit inside `apps/web` for the run and be deleted afterwards. Docker Desktop isn't running by default (`open -a Docker`).
+- Agents can't enter passwords. For a signed-in browser check, the owner signs in in the Claude tab group's tab.
+- **Two Chrome browsers are connected to Claude** ("Browser 1" and "Browser 2", both macOS). The owner signs in to H-Space in **Browser 2**. The session started on Browser 1, which showed only the login page, so pick Browser 2 with `select_browser` before a signed-in check.
+- Merged branches still exist locally and on origin: `fix/finance-db-unavailable-503`, `docs/handoff-finance-503`, `fix/finance-neon-402-quota`, `fix/finance-skip-retry-503` (delete only with the owner's OK). `test/e2e-integration` is obsolete.
+
 ## 2026-11-21 - Finance skip-retry PR open handoff snapshot
 
 # HANDOFF
@@ -242,6 +731,56 @@
 3. **Connected apps** (Settings → Security): list and revoke connector grants via Supabase `GET`/`DELETE /user/oauth/grants`.
 4. **UI audit follow-ups (unchanged):** History "★" filters never match; `UnitEditor` `FieldLabel` is a `<p>`; sign-in tiles one colour per app; `public/app-process.png` artwork; Phase 6 sweep; remaining restyles (Chat leftovers, Interview, Roadmap, Recovery, vocab components).
 5. **Carried over:** native-speaker pass on `lib/korean-phrasebook/work-seed.ts`; Planner slices 3–10; second-brain T2–T7; long-term MCP auth via h-space-api (#36); generic-error treatment for `chat/stream`, `goals/coach`, `memory/ask`, `recovery-coach`; independent H-Vault security audit and restore drill.
+
+## 2026-11-09 - MCP sign-in live in production handoff snapshot
+
+# HANDOFF
+
+## Snapshot
+
+- **Updated:** 2026-11-09.
+- **Checkout:** `main` at `882fa20` (PR #111 merged). The owner's main checkout has unrelated uncommitted work that isn't ours: a modified `apps/web/lib/api/finance-client.ts`, plus untracked `false`, `luyra-web/` and `v.title`. Leave them alone.
+- **MCP sign-in is live in production (verified 2026-11-09 ~04:58 UTC).** Claude Code connects to `https://hengo.henheang.site/mcp` and the tools return the signed-in user's own data. Steps the owner took (times UTC):
+  - Merged **#111** (consent page via Supabase OAuth REST + bridge token; return-after-sign-in). Deployed to production at 04:41.
+  - Registered Claude Code as a public OAuth client: `client_id` `0d636b5e-03d0-4d6b-8e69-244f03cee0aa`, local callback port `8765` (user-level `hspace` entry in `~/.claude.json`).
+  - Applied the access-token hook to the live Supabase project at 04:34 (`20261109043447 mcp_access_token_hook`; repo file `apps/web/supabase/migrations/20261109120000_mcp_access_token_hook.sql` still has the placeholders). The deployed `public.kori_mcp_access_token_hook` sets `aud = ["https://hengo.henheang.site/mcp", "authenticated"]` only for that `client_id`. `supabase_auth_admin` has execute on it. The owner enabled it as the Customize Access Token hook.
+  - Set Vercel env at 04:38–04:41: `MCP_RESOURCE_URL`, `SUPABASE_OAUTH_ISSUER`, `MCP_ALLOWED_CLIENT_IDS` (production + preview), `MCP_WRITE_ENABLED` (production only).
+- **The three open questions from #111 are settled:**
+  - GoTrue accepts the bridge token on the consent endpoints.
+  - The hook receives `client_id` for OAuth-server tokens.
+  - The data API accepts the array `aud` (RLS-scoped reads work).
+- **Why the first attempts failed.** At 04:22 production logged `[mcp] refusing request: MCP_ALLOWED_CLIENT_IDS is not set`. Then Claude Code reported "Got new credentials, but hspace rejected them on reconnect". That token was minted before the hook and env were all in place. A fresh `/mcp` → re-authenticate fixed it; no code change was needed. Note: `lib/mcp/auth.ts` deliberately doesn't log why a token was rejected. To diagnose, decode the token's `aud` / `client_id` / `iss` locally.
+- **Smoke test (read-only):**
+  - `get_hengo_server_info`: `hengo` v0.2.0, `ok`.
+  - `get_today_overview`: 0 tasks today, 3 active goals.
+  - `list_knowledge_projects`: `[]`.
+  - No write tool was called.
+- **Signing:** the Supabase JWKS has one ES256 key, which matches the pinned algorithms (`ES256`/`RS256`).
+- **GitHub Actions is still down (account billing lock).** Unchanged from 2026-11-09 history entry: run `pnpm lint` / `pnpm test` / `pnpm build` locally before merging and treat red Web CI as "not run".
+- **Worktrees:** `../h-space-mcp-consent-fix` (detached at `f8c3264`) wasn't created by the agent; ask before removing it. Empty leftover folders `../h-space-consent` and `../h-space-consent2` contain only `node_modules` links. Delete them in File Explorer, not with `rm -rf`.
+
+## Current focus
+
+1. **MCP follow-ups (owner decisions):**
+   1. **Write tools are ON in production.** The server's instructions say "Write tools are on", so `MCP_WRITE_ENABLED=true`. The plan was to start it at `false`. Either keep it on, or set it to `false` and redeploy.
+   2. **`MCP_KNOWLEDGE_PROJECT_IDS` is not set** on Vercel, so no Notes project is visible to the project-knowledge tools. Add the approved project ids, then redeploy.
+   3. Sync the repo copy of the hook migration with what was applied (fill the placeholders, or note that the live version differs), so `supabase db diff` / a fresh environment doesn't diverge.
+   4. Register ChatGPT as a second client. Its id must go in **both** the hook's `approved_clients` (a live SQL change; needs approval) and `MCP_ALLOWED_CLIENT_IDS`.
+2. **Connected apps** (Settings → Security): list and revoke connector grants via Supabase `GET`/`DELETE /user/oauth/grants` (same REST-plus-bridge pattern). Makes the consent copy fully true and gives a kill switch.
+3. **Owner:** follow up on the GitHub Support billing-lock ticket; re-run CI runs `42546995954` (#111), `42546156739` (#110) and `42546379616` (`main`) once it's lifted.
+4. **UI audit follow-ups (unchanged):**
+   - History "★" filters never match (`toCorrectionReview` doesn't map `rating`).
+   - `UnitEditor` `FieldLabel` is a `<p>`.
+   - Sign-in app tiles use one colour per app.
+   - `public/app-process.png` needs new artwork.
+   - Phase 6 sweep and keyboard pass.
+   - Remaining restyles: Chat leftovers, Interview, Roadmap, Recovery; vocab `SentenceChallenge`/`VocabCard`/`VocabDeck`/`DeckBuilder`.
+5. **Carried over:**
+   - Native-speaker pass on `lib/korean-phrasebook/work-seed.ts`.
+   - Planner slices 3–10; Finance redesign phases D–F; second-brain T2–T7.
+   - Long-term MCP auth via h-space-api (#36) to replace the bridge-tied consent before the bridge is removed.
+   - Generic-error treatment for `chat/stream`, `goals/coach`, `memory/ask`, `recovery-coach`.
+   - Independent H-Vault security audit and restore drill.
 
 ## 2026-11-09 - MCP consent spike (#111) and #106-#110 handoff snapshot
 

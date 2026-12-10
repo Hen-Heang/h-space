@@ -18,7 +18,7 @@ const KIND_ICON: Record<TimelineKind, React.ElementType> = {
 const KIND_COLOR: Record<TimelineKind, string> = {
   task: "text-blue-600 dark:text-blue-400",
   habit_checkin: "text-amber-600 dark:text-amber-400",
-  hengo_session: "text-violet-600 dark:text-violet-400",
+  hengo_session: "text-primary",
   manual_activity: "text-emerald-600 dark:text-emerald-400",
   journal: "text-sky-600 dark:text-sky-400",
   recovery_checkin: "text-rose-600 dark:text-rose-400",
@@ -43,7 +43,7 @@ export function TimelineEntryRow({ entry }: { entry: TimelineEntry }) {
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <span className="text-xs font-medium text-muted-foreground">
             {TIMELINE_KIND_META[entry.kind].label}
           </span>
           <span className="text-xs text-muted-foreground/70">{time}</span>

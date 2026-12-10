@@ -1,12 +1,11 @@
 import { expect, test, type Page } from "@playwright/test"
+import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 // Responsive + theme + target-size audit across every Exam Prep route, plus
 // the sticky action bar that a shell overflow bug used to break. Supabase REST
 // and AI are mocked with an empty-but-valid dataset.
 
 const USER_ID = "11111111-1111-4111-8111-111111111111"
-const JWT =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCJleHAiOjIwMDAwMDAwMDB9.signature"
 
 const questions = Array.from({ length: 8 }, (_, index) => ({
   id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
@@ -24,22 +23,17 @@ const questions = Array.from({ length: 8 }, (_, index) => ({
 
 async function installMocks(page: Page, theme: "light" | "dark") {
   await page.addInitScript(
-    ({ userId, token, theme }) => {
-      window.localStorage.setItem(
-        "hspace-auth",
-        JSON.stringify({
-          accessToken: token,
-          refreshToken: "refresh",
-          expiresAt: 2_000_000_000_000,
-          user: { id: userId, email: "browser-test@example.com", name: null, imageUrl: null },
-          supabaseToken: token,
-          supabaseTokenExpiresAt: 2_000_000_000_000,
-        }),
-      )
+    ({ userId, sessionKey, session, theme }) => {
+      window.localStorage.setItem(sessionKey, session)
       window.localStorage.setItem(`hengo:onboarding:${userId}`, "done")
       window.localStorage.setItem("theme", theme)
     },
-    { userId: USER_ID, token: JWT, theme },
+    {
+      userId: USER_ID,
+      sessionKey: SUPABASE_SESSION_KEY,
+      session: syntheticSessionJson(USER_ID),
+      theme,
+    },
   )
   await page.route("**/rest/v1/**", async (route) => {
     const table = new URL(route.request().url()).pathname.split("/").at(-1)
@@ -117,21 +111,20 @@ for (const theme of ["light", "dark"] as const) {
     await expect(navigation.getByRole("listitem")).toHaveCount(5)
     await expect(navigation.locator("ul > :not(li)")).toHaveCount(0)
 
+    // Both surfaces must be opaque with no blur: the bottom bar is a solid
+    // card fill by design, the jump bar falls back to the page background.
     for (const surface of [navigation.locator("ul"), page.getByLabel("Jump to section")]) {
       const styles = await surface.evaluate((element) => {
         const style = getComputedStyle(element)
-        const reference = document.createElement("div")
-        reference.style.backgroundColor = "var(--background)"
-        element.parentElement!.appendChild(reference)
-        const opaqueBackground = getComputedStyle(reference).backgroundColor
-        reference.remove()
+        const probe = document.createElement("canvas").getContext("2d")!
+        probe.fillStyle = style.backgroundColor
+        probe.fillRect(0, 0, 1, 1)
         return {
-          background: style.backgroundColor,
-          opaqueBackground,
+          alpha: probe.getImageData(0, 0, 1, 1).data[3],
           backdropFilter: style.backdropFilter,
         }
       })
-      expect(styles.background).toBe(styles.opaqueBackground)
+      expect(styles.alpha).toBe(255)
       expect(styles.backdropFilter).toBe("none")
     }
   })

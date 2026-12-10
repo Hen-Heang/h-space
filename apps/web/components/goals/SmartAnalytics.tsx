@@ -50,10 +50,10 @@ function useMounted() {
 
 const insightStyle: Record<SmartInsight["type"], { icon: React.ElementType; color: string }> = {
   warning: { icon: AlertTriangle, color: "text-red-500 bg-red-500/10" },
-  trend: { icon: TrendingUp, color: "text-blue-500 bg-blue-500/10" },
-  recommendation: { icon: Lightbulb, color: "text-amber-500 bg-amber-500/10" },
-  prediction: { icon: Target, color: "text-violet-500 bg-violet-500/10" },
-  productivity: { icon: Sparkles, color: "text-emerald-500 bg-emerald-500/10" },
+  trend: { icon: TrendingUp, color: "text-muted-foreground bg-muted" },
+  recommendation: { icon: Lightbulb, color: "text-muted-foreground bg-muted" },
+  prediction: { icon: Target, color: "text-muted-foreground bg-muted" },
+  productivity: { icon: Sparkles, color: "text-muted-foreground bg-muted" },
 }
 
 export function SmartAnalytics({
@@ -100,26 +100,20 @@ export function SmartAnalytics({
       {/* Headline stats */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <Card className="rounded-[1.5rem] border-border bg-card/50 p-5">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            Productivity
-          </p>
+          <p className="text-xs font-medium text-muted-foreground">Productivity</p>
           <p className={cn("mt-1 text-3xl font-bold tabular-nums", scoreColor)}>
             {analytics.productivityScore}
             <span className="text-base text-muted-foreground">/100</span>
           </p>
         </Card>
         <Card className="rounded-[1.5rem] border-border bg-card/50 p-5">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            Velocity
-          </p>
+          <p className="text-xs font-medium text-muted-foreground">Velocity</p>
           <p className="mt-1 flex items-center gap-1.5 text-lg font-bold capitalize text-foreground">
             <TrendIcon className="h-5 w-5 text-primary" /> {analytics.velocityTrend}
           </p>
         </Card>
         <Card className="rounded-[1.5rem] border-border bg-card/50 p-5">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            Est. finish
-          </p>
+          <p className="text-xs font-medium text-muted-foreground">Est. finish</p>
           <p className="mt-1 text-lg font-bold text-foreground">
             {analytics.estimatedCompletionDate
               ? format(analytics.estimatedCompletionDate, "MMM d, yyyy")
@@ -130,9 +124,7 @@ export function SmartAnalytics({
 
       {/* Productivity breakdown */}
       <Card className="rounded-[1.5rem] border-border bg-card/50 p-6">
-        <h4 className="mb-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          Productivity breakdown
-        </h4>
+        <h4 className="mb-4 text-xs font-medium text-muted-foreground">Productivity breakdown</h4>
         <div className="space-y-3">
           {breakdownBars.map((b) => (
             <div key={b.label}>
@@ -155,7 +147,7 @@ export function SmartAnalytics({
       {mounted && (
         <div className="grid gap-4 lg:grid-cols-2">
           <Card className="rounded-[1.5rem] border-border bg-card/50 p-6">
-            <h4 className="mb-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            <h4 className="mb-4 text-xs font-medium text-muted-foreground">
               Completions · 30 days
             </h4>
             <ResponsiveContainer width="100%" height={180}>
@@ -202,9 +194,7 @@ export function SmartAnalytics({
           </Card>
 
           <Card className="rounded-[1.5rem] border-border bg-card/50 p-6">
-            <h4 className="mb-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Weekly velocity
-            </h4>
+            <h4 className="mb-4 text-xs font-medium text-muted-foreground">Weekly velocity</h4>
             {velocity.length === 0 ? (
               <p className="py-12 text-center text-sm text-muted-foreground">
                 Complete tasks to see your weekly velocity.
@@ -250,9 +240,7 @@ export function SmartAnalytics({
       {/* Insights */}
       {analytics.insights.length > 0 && (
         <Card className="rounded-[1.5rem] border-border bg-card/50 p-6">
-          <h4 className="mb-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            Insights
-          </h4>
+          <h4 className="mb-4 text-xs font-medium text-muted-foreground">Insights</h4>
           <ul className="space-y-3">
             {analytics.insights.map((ins, i) => {
               const s = insightStyle[ins.type]

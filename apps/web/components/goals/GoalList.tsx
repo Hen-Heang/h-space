@@ -42,7 +42,7 @@ import {
   type Goal,
   type SortOption,
 } from "@/lib/goals"
-import { computeGoalProgress } from "@/lib/goal-progress"
+import { computeGoalProgress, goalProgressLabels } from "@/lib/goal-progress"
 import { computeListGoalHealth } from "@/lib/goal-health"
 import { selectNextBestAction } from "@/lib/next-best-action"
 import { todayInAppTimezone } from "@/lib/task-status"
@@ -175,7 +175,7 @@ function GoalActions({
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Goal actions"
+            aria-label={`Actions for "${goal.title || "Untitled goal"}"`}
             className={cn(size, "rounded-lg hover:bg-foreground/5")}
           >
             <MoreHorizontal className="h-4 w-4" />
@@ -472,11 +472,14 @@ export function GoalList({
             const deadlineFooterText = formatDeadlineFooter(goal, deadlineInfo)
             // Outcome progress (weighted key results) takes priority over the
             // legacy done/total task percentage — see lib/goal-progress.ts.
+            // The bar keeps that priority; the labels always say which measure
+            // it is ("Outcome 40%" vs "3/5 tasks"), never a bare percentage.
             const goalProgress = computeGoalProgress(goal.taskCounts, goal.keyResults ?? [])
-            const total = goalProgress.activityProgress.total
-            const done = goalProgress.activityProgress.completed
+            const labels = goalProgressLabels(goalProgress)
             const progress =
               goalProgress.outcomeProgress ?? goalProgress.activityProgress.percentage
+            // Only a real target date is worth a line; "No deadline" is noise.
+            const deadlineText = goal.target_date ? deadlineFooterText : null
             const health = computeListGoalHealth(goal, new Date())
             // Deterministic next-best-action, reusing the same engine as the
             // goal detail Overview tab (lib/next-best-action.ts) — no ranking
@@ -559,20 +562,29 @@ export function GoalList({
                       <h3 className="min-w-0 flex-1 text-base font-medium leading-snug text-foreground">
                         {titleLink}
                       </h3>
-                      <span className="hidden shrink-0 pt-0.5 text-sm font-semibold tabular-nums text-foreground sm:inline">
-                        {progress}%
-                      </span>
+                      {labels.outcome && (
+                        <span className="hidden shrink-0 pt-0.5 text-sm font-semibold tabular-nums text-foreground sm:inline">
+                          {labels.outcome}
+                        </span>
+                      )}
                     </div>
                     {/* Spacing, not "·" separators, between items: the line
                         wraps on phones and a dot would dangle at line ends. */}
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
                       {status}
-                      {!isCompleted && deadlineFooterText && <span>{deadlineFooterText}</span>}
-                      <span className="tabular-nums">
-                        {done}/{total} tasks
-                        <span className="sm:hidden"> · {progress}%</span>
-                      </span>
+                      {!isCompleted && deadlineText && <span>{deadlineText}</span>}
+                      {labels.outcome && (
+                        <span className="font-medium tabular-nums text-foreground sm:hidden">
+                          {labels.outcome}
+                        </span>
+                      )}
+                      <span className="tabular-nums">{labels.tasks}</span>
                     </div>
+                    {!isCompleted && health.status !== "on_track" && (
+                      <p className="mt-1 text-xs font-medium text-muted-foreground">
+                        {health.reason}
+                      </p>
+                    )}
                     <ProgressBar progress={progress} className="mt-2 max-w-sm" />
                     {!isCompleted && (
                       <p className="mt-1.5 flex min-w-0 gap-1 text-sm text-muted-foreground">
@@ -632,9 +644,11 @@ export function GoalList({
 
                     <div className="mt-4 space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-muted-foreground">Progress</span>
+                        <span className="text-sm text-muted-foreground">
+                          {labels.outcome ? "Outcome" : "Tasks done"}
+                        </span>
                         <span className="text-sm font-semibold tabular-nums text-foreground">
-                          {progress}%
+                          {labels.outcome ? `${goalProgress.outcomeProgress}%` : labels.tasks}
                         </span>
                       </div>
                       <ProgressBar progress={progress} />
@@ -643,14 +657,16 @@ export function GoalList({
                     {!isCompleted && <NextActionBlock nextAction={nextAction} className="mt-4" />}
 
                     <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-4 text-sm text-muted-foreground">
-                      <span className="flex items-center gap-1.5">
-                        <ClipboardList size={14} aria-hidden="true" />
-                        {done}/{total} tasks
-                      </span>
-                      {!isCompleted && deadlineFooterText && (
+                      {labels.outcome && (
+                        <span className="flex items-center gap-1.5 tabular-nums">
+                          <ClipboardList size={14} aria-hidden="true" />
+                          {labels.tasks}
+                        </span>
+                      )}
+                      {!isCompleted && deadlineText && (
                         <span className="flex items-center gap-1.5">
                           <CalendarDays size={14} aria-hidden="true" />
-                          {deadlineFooterText}
+                          {deadlineText}
                         </span>
                       )}
                     </div>

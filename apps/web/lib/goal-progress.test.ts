@@ -3,6 +3,7 @@ import {
   allKeyResultsAchieved,
   clampPercent,
   computeGoalProgress,
+  goalProgressLabels,
   keyResultProgress,
   legacyActivityProgress,
   weightedKeyResultProgress,
@@ -233,5 +234,26 @@ describe("allKeyResultsAchieved", () => {
         kr({ current_value: 0, target_value: 100, status: "archived" }),
       ]),
     ).toBe(true)
+  })
+})
+
+describe("goalProgressLabels", () => {
+  it("names key-result progress Outcome and task completion as a count", () => {
+    const progress = computeGoalProgress({ total: 5, completed: 3 }, [
+      kr({ current_value: 40, target_value: 100 }),
+    ])
+    expect(goalProgressLabels(progress)).toEqual({ outcome: "Outcome 40%", tasks: "3/5 tasks" })
+  })
+
+  it("has no outcome label without key results, even when tasks are all done", () => {
+    const progress = computeGoalProgress({ total: 2, completed: 2 }, [])
+    expect(goalProgressLabels(progress)).toEqual({ outcome: null, tasks: "2/2 tasks" })
+  })
+
+  it("keeps a 0% outcome visible rather than hiding it", () => {
+    const progress = computeGoalProgress({ total: 0, completed: 0 }, [
+      kr({ current_value: 0, target_value: 10 }),
+    ])
+    expect(goalProgressLabels(progress)).toEqual({ outcome: "Outcome 0%", tasks: "0/0 tasks" })
   })
 })

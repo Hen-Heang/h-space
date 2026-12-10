@@ -133,9 +133,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // Chat renders its own compact top bar (mode switcher + a "Back to home"
   // button), so the shell header would be a second one — but the escape route
-  // is still always visible, which is what matters. The assistant itself is
-  // opened from the "Ask Hengo" button in both top bars; there is no floating
-  // launcher.
+  // is still always visible, which is what matters. `/chat` has no top-bar
+  // button or floating launcher; it is reached from the Quick Switcher or the
+  // More sheet.
   const showMobileHeader = isMobile && !isChromeless && !isChatRoute
   // Unmounted (not just hidden) when the keyboard is up, so nothing inside
   // stays focusable behind the keyboard.

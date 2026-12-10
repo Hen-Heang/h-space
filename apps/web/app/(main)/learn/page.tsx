@@ -1,86 +1,79 @@
 "use client"
 
-import { motion, useReducedMotion } from "motion/react"
+import { Suspense } from "react"
+import Link from "next/link"
+import { useSearchParams } from "next/navigation"
+import { ArrowLeft } from "lucide-react"
 
+import { DailyStudyPlanPage } from "@/components/daily-study/DailyStudyPlanPage"
 import { WorkspaceTabs } from "@/components/layout/WorkspaceTabs"
-import { ContinueCard } from "@/components/learn/ContinueCard"
 import { LearningSubjects } from "@/components/learn/LearningSubjects"
 import { LibraryList } from "@/components/learn/LibraryList"
+import { PracticeSession } from "@/components/learn/PracticeSession"
 import { QuickAccessGrid } from "@/components/learn/QuickAccessGrid"
 import { StudySkillSummary } from "@/components/learn/StudySkillSummary"
-import { TodayPlanList } from "@/components/learn/TodayPlanList"
 import { WorkFocusCard } from "@/components/learn/WorkFocusCard"
-import { useDailyMission } from "@/hooks/useDailyMission"
+import { Button } from "@/components/ui/button"
 import { useSkillMastery } from "@/hooks/useSkillMastery"
-import { useVocabDueCount } from "@/hooks/useVocab"
+import { useVocab } from "@/hooks/useVocab"
 import { summarizeStudyGroups } from "@/lib/learning/skill-groups"
-import { containerVariants, itemVariants } from "@/lib/motion"
 
-// The Learning Hub. One primary action (Continue — the daily mission's next
-// step), then today's plan, the "Korean for my work" focus entry, the four
-// everyday skills, practice scores, and the
-// rest of the workspace as a Library. Every number is read from an existing
-// query cache: the mission (kori_daily_missions), live vocabulary due count,
-// and skill mastery. Nothing here computes its own priority.
+// Learning › Today. It merges the old Learning Hub and Practice pages
+// (2026-12-10): both showed the same daily mission (useDailyMission), so it is
+// shown once, as the one-item-at-a-time practice flow. The weekday study plan
+// (/practice/today before) opens here as ?view=plan. Every number comes from
+// an existing query cache — the mission, the vocab deck (shared with the
+// practice flow's own preview, so it's fetched once) and skill mastery.
 export default function LearnPage() {
-  // Framer's stagger/slide-in entrance isn't covered by the sitewide
-  // prefers-reduced-motion CSS rule (that only catches CSS transitions), so
-  // it's opted out explicitly here — content just appears, no motion.
-  const reduceMotion = useReducedMotion()
-  const container = reduceMotion ? undefined : containerVariants
-  const item = reduceMotion ? undefined : itemVariants
-
-  const { mastery, loading: masteryLoading } = useSkillMastery()
-  const {
-    mission,
-    loading: missionLoading,
-    error: missionError,
-    refreshMission,
-  } = useDailyMission()
-  const { dueCount, loading: dueLoading } = useVocabDueCount()
-  const groups = summarizeStudyGroups(mastery)
-
   return (
-    <motion.div
-      initial={reduceMotion ? false : "hidden"}
-      animate="visible"
-      variants={container}
-      className="space-y-6 pb-12"
-    >
-      <motion.div variants={item} className="space-y-3">
+    <div className="space-y-6 pb-12">
+      <div className="space-y-3">
         <WorkspaceTabs sectionId="learn" />
         <p className="text-sm text-muted-foreground">
-          Korean for work and daily life — pick up where you left off.
+          Korean for work and daily life — today&apos;s practice, one step at a time.
         </p>
-      </motion.div>
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
-        <motion.div variants={item} className="space-y-6">
-          <ContinueCard
-            mission={mission}
-            loading={missionLoading}
-            error={missionError}
-            onRetry={() => void refreshMission()}
-            dueCount={dueCount}
-            dueLoading={dueLoading}
-          />
-          {mission && <TodayPlanList mission={mission} vocabDue={dueLoading ? null : dueCount} />}
-        </motion.div>
-
-        <motion.div variants={item} className="space-y-6">
-          <WorkFocusCard />
-          <QuickAccessGrid vocabDue={dueLoading ? null : dueCount} />
-          <StudySkillSummary groups={groups} loading={masteryLoading} />
-        </motion.div>
       </div>
+      <Suspense fallback={null}>
+        <TodayContent />
+      </Suspense>
+    </div>
+  )
+}
 
-      <motion.div variants={item}>
-        <LibraryList />
-      </motion.div>
+function TodayContent() {
+  const searchParams = useSearchParams()
+  const { mastery, loading: masteryLoading } = useSkillMastery()
+  const { dueCount, loading: dueLoading } = useVocab()
 
-      <motion.div variants={item}>
-        <LearningSubjects />
-      </motion.div>
-    </motion.div>
+  if (searchParams.get("view") === "plan") {
+    return (
+      <div className="space-y-4">
+        <Button asChild variant="ghost" className="-ml-3">
+          <Link href="/learn">
+            <ArrowLeft aria-hidden="true" />
+            Today&apos;s practice
+          </Link>
+        </Button>
+        <DailyStudyPlanPage />
+      </div>
+    )
+  }
+
+  const groups = summarizeStudyGroups(mastery)
+  const vocabDue = dueLoading ? null : dueCount
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
+        <PracticeSession />
+        <div className="space-y-6">
+          <WorkFocusCard />
+          <QuickAccessGrid vocabDue={vocabDue} />
+          <StudySkillSummary groups={groups} loading={masteryLoading} />
+        </div>
+      </div>
+      <LibraryList />
+      <LearningSubjects />
+    </div>
   )
 }

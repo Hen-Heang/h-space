@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { ArrowUpRight, ListPlus, MessageCircle, Plus, Search, Zap } from "lucide-react"
 
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -16,6 +17,7 @@ import { Input } from "@/components/ui/input"
 import { readRecentNavIds } from "@/lib/last-visited"
 import {
   aiCoachItem,
+  isAiOnlyHref,
   linkPath,
   navSections,
   settingsItem,
@@ -172,6 +174,7 @@ export function QuickSwitcher({
   const [activeIndex, setActiveIndex] = useState(0)
   const [recentIds, setRecentIds] = useState<string[]>([])
   const listRef = useRef<HTMLDivElement>(null)
+  const aiEnabled = useAiEnabled()
 
   const open = controlledOpen ?? uncontrolledOpen
 
@@ -229,8 +232,16 @@ export function QuickSwitcher({
       { id: "actions", label: "Actions", entries: actions },
     ]
 
-    return candidates.filter((group) => group.entries.length > 0)
-  }, [query, recentIds, pathname])
+    // While AI is off, pages and actions that only call AI aren't offered.
+    const visible = aiEnabled
+      ? candidates
+      : candidates.map((group) => ({
+          ...group,
+          entries: group.entries.filter((entry) => !isAiOnlyHref(entry.href)),
+        }))
+
+    return visible.filter((group) => group.entries.length > 0)
+  }, [query, recentIds, pathname, aiEnabled])
 
   // Flat order for keyboard navigation across group boundaries.
   const flat = useMemo(() => groups.flatMap((group) => group.entries), [groups])
@@ -359,7 +370,7 @@ export function QuickSwitcher({
             {groups.length > 0 ? (
               groups.map((group) => (
                 <div key={group.id} className="pb-1">
-                  <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                  <p className="px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">
                     {group.label}
                   </p>
                   {group.entries.map((entry) => {

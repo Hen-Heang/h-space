@@ -129,10 +129,16 @@ inside surface padding.
 | Empty state      | `EmptyState` (`empty-state.tsx`)                    | Icon (optional) + one sentence + one next action.                    |
 | Overlay          | `Dialog`, `Sheet` (bottom on phones), `AlertDialog` | Radix. Scroll inside, safe-area padding.                             |
 
-Home follows the same flat-section rule: `CompactSummary` composes `PageSection`
-without a surface, and `AppShortcut` keeps app links compact. Use `RowList` for
-task, goal, habit, and recent-destination groups; the full catalog remains at
-`/apps`.
+Home follows the same flat-section rule: one stack of peer `PageSection`s
+(Today · Goals | Habits today · Korean practice · Shortcuts), each an `h2`
+with at most one link — no section heading nested under another.
+`CompactSummary` composes `PageSection` without a surface, and `AppShortcut`
+keeps links compact. Use `RowList` for task, goal and habit groups. Shortcuts
+is one list (recent destinations, then apps) where each destination appears
+once and pages Home already links to are left out (`mergeHomeShortcuts`); the
+full catalog remains at `/apps`. A goal's **health** is its status beside the
+title; **task completion** is a separate neutral "n of m tasks done" bar —
+never the accent, because finishing tasks isn't reaching the outcome.
 
 `Card` and `Button` lost their drop shadows in Phase 1, so every existing card
 already reads flatter. Elevated shadows remain only on overlays (dialogs,

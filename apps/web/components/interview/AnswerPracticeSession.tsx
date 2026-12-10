@@ -36,6 +36,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { Button } from "@/components/ui/button"
 import { useAnswerMode } from "@/hooks/useAnswerMode"
 import { interviewProgressQueryKey, interviewQuestionsQueryKey } from "@/hooks/useExamPrepHome"
@@ -163,6 +164,9 @@ export function AnswerPracticeSession({ preset }: { preset: AnswerPracticePreset
   const [aiStatus, setAiStatus] = useState<"idle" | "loading" | "failed">("idle")
   const [addingMore, setAddingMore] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
+  // While API-powered AI is off (SEC-01A) answers can still be compared with
+  // the model answer, but not checked, and there are no AI questions.
+  const aiEnabled = useAiEnabled()
   const [pendingSettings, setPendingSettings] = useState<PracticeSettings | null>(null)
   const sessionIdRef = useRef("")
   const indexRef = useRef(0)
@@ -540,7 +544,7 @@ export function AnswerPracticeSession({ preset }: { preset: AnswerPracticePreset
         <PracticeSummary
           runs={runs}
           onPracticeAgain={practiceAgain}
-          onMoreLikeThis={source === "ai" ? moreLikeThis : undefined}
+          onMoreLikeThis={aiEnabled && source === "ai" ? moreLikeThis : undefined}
           addingMore={addingMore}
         />
         {sheet}
@@ -577,9 +581,11 @@ export function AnswerPracticeSession({ preset }: { preset: AnswerPracticePreset
             <p className="text-sm text-muted-foreground">
               {setupError || "Your question bank is empty, so there's nothing to practice yet."}
             </p>
-            <Button variant="outline" onClick={() => startAi()} className="h-11">
-              Practice with AI questions
-            </Button>
+            {aiEnabled && (
+              <Button variant="outline" onClick={() => startAi()} className="h-11">
+                Practice with AI questions
+              </Button>
+            )}
           </div>
         ) : (
           <div className="space-y-3" aria-busy="true" aria-label="Loading your questions">
@@ -774,7 +780,9 @@ export function AnswerPracticeSession({ preset }: { preset: AnswerPracticePreset
             Skip this question
           </Button>
           <StickyActionBar label="Answer actions" pinned={answer.length > 0 || checking}>
-            {cfg.primaryReview === "check" ? (
+            {!aiEnabled ? (
+              compareButton(true)
+            ) : cfg.primaryReview === "check" ? (
               <>
                 {checkButton(true)}
                 {compareButton(false)}
@@ -798,7 +806,7 @@ export function AnswerPracticeSession({ preset }: { preset: AnswerPracticePreset
 function BackToExamPrep() {
   return (
     <Button asChild variant="ghost" size="sm" className="-ml-2 h-10">
-      <Link href="/interview">
+      <Link href="/korean-coach?section=exam">
         <ArrowLeft aria-hidden="true" /> Exam Prep
       </Link>
     </Button>

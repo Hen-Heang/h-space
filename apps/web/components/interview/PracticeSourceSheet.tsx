@@ -5,6 +5,7 @@ import { Sparkles } from "lucide-react"
 
 import { LevelPicker } from "@/components/interview/LevelPicker"
 import { Badge } from "@/components/ui/badge"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -59,6 +60,7 @@ export function PracticeSourceSheet({
   const sourceLabelId = useId()
   const difficultyLabelId = useId()
   const [draft, setDraft] = useState(current)
+  const aiEnabled = useAiEnabled()
   // Reopening starts from the session's settings, not a stale draft.
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) {
@@ -85,11 +87,16 @@ export function PracticeSourceSheet({
         : "Finish a few questions first to find your weak ones.",
       disabled: !weakAvailable,
     },
-    {
-      id: "ai",
-      label: "AI questions",
-      description: "New questions in the exam's style. Uses an AI call.",
-    },
+    // Not offered while API-powered AI is off (SEC-01A).
+    ...(aiEnabled
+      ? [
+          {
+            id: "ai" as const,
+            label: "AI questions",
+            description: "New questions in the exam's style. Uses an AI call.",
+          },
+        ]
+      : []),
   ]
 
   return (
