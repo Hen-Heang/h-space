@@ -107,7 +107,7 @@ describe("buildVoiceSessionReport", () => {
       scenarioTitle: "Daily Standup",
       scenarioCompleted: false,
     })
-    expect(report.recommendedPractice.href).toBe("/practice")
+    expect(report.recommendedPractice.href).toBe("/learn")
     expect(report.strengths.length).toBeGreaterThan(0)
   })
 

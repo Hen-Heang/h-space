@@ -16,14 +16,14 @@ import {
   ROW_LINE,
   ROW_TITLE,
 } from "@/components/finance/ui/finance-primitives"
-import { shortTransactionDate, transactionAmountLabel } from "@/lib/finance/overview-display"
+import { transactionAmountLabel } from "@/lib/finance/overview-display"
 import { transactionCategoryLabel, transactionDetails } from "@/lib/finance/transactions-display"
 import { cn } from "@/lib/utils"
 import type { Transaction } from "@/types/finance"
 
 /**
  * One transaction as a plain row inside a day group's list: title and amount
- * on the first line, category · date on the second. The row opens the editor
+ * on the first line, category on the second (the day header above carries the date). The row opens the editor
  * (or toggles it in selection mode). Payment method, USD original and rate,
  * note and the time it was added sit in the row's "⋯" menu above Edit and
  * Delete, and all of them are in the editor.
@@ -79,7 +79,7 @@ export function TransactionRow({
             </span>
           </span>
           <span className="mt-0.5 block truncate text-sm text-muted-foreground">
-            {transactionCategoryLabel(transaction)} · {shortTransactionDate(transaction.date)}
+            {transactionCategoryLabel(transaction)}
           </span>
         </span>
         {selection && (

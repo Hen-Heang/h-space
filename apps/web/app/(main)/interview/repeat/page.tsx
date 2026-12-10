@@ -11,7 +11,7 @@ export default function ListenRepeatPage() {
     <div className="mx-auto max-w-3xl space-y-4 pb-16">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button asChild variant="ghost" size="sm" className="-ml-2 h-10">
-          <Link href="/interview">
+          <Link href="/korean-coach?section=exam">
             <ArrowLeft aria-hidden="true" /> Exam Prep
           </Link>
         </Button>

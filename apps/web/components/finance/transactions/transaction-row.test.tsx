@@ -48,12 +48,12 @@ function renderRow(props: Partial<Parameters<typeof TransactionRow>[0]> = {}) {
 }
 
 describe("TransactionRow", () => {
-  it("shows title and amount, then category · date, and keeps secondary facts out of the row", () => {
+  it("shows title and amount, then the category (the day header carries the date), and keeps secondary facts out of the row", () => {
     renderRow()
     const row = screen.getByRole("button", { name: /^Corner market/ })
     expect(row.textContent ?? "").toContain("Corner market")
     expect(row.textContent ?? "").toContain("12,500")
-    expect(row.textContent ?? "").toContain("Groceries · Nov 5")
+    expect(row.textContent ?? "").toContain("Groceries")
     expect(row.textContent ?? "").not.toContain("Card")
     expect(row.textContent ?? "").not.toContain("Synthetic note")
     expect(row.textContent ?? "").not.toContain("$9.50")
@@ -93,7 +93,7 @@ describe("TransactionRow", () => {
   it("falls back to a neutral category label", () => {
     renderRow({ transaction: tx({ categoryName: null, type: "income" }) })
     expect(screen.getByRole("button", { name: /^Corner market/ }).textContent ?? "").toContain(
-      "Income · Nov 5",
+      "Income",
     )
   })
 })

@@ -52,6 +52,6 @@ export function getStudyFocus(stats: DashboardStats): StudyFocus {
     description:
       "Your consistency looks solid. Learn today's phrase and write your own sentence with it to turn passive understanding into active Korean production.",
     ctaLabel: "Open today's mission",
-    ctaHref: "/practice",
+    ctaHref: "/learn",
   }
 }

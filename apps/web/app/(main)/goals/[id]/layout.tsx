@@ -167,10 +167,12 @@ export default function GoalDetailLayout({ children }: { children: ReactNode }) 
           goal={goal}
           deadlineInfo={detail.deadlineInfo}
           health={detail.health}
-          progressLabel={
-            detail.progress.hasActiveKeyResults ? "Outcome progress" : "Activity progress"
-          }
-          progressValue={detail.displayProgress}
+          taskProgress={{
+            completed: detail.progress.activityProgress.completed,
+            total: detail.progress.activityProgress.total,
+          }}
+          outcomeProgress={detail.progress.outcomeProgress}
+          onUpdateKeyResult={() => router.push(`/goals/${id}/plan`)}
           isMutatingStatus={detail.isMutatingStatus}
           isOwner={detail.isOwner}
           memberCount={detail.memberCount}

@@ -102,11 +102,11 @@ describe("MobileBottomNav", () => {
 
   // Notes is retired by default (NEXT_PUBLIC_FEATURE_NOTES unset): the last
   // tab is Learn. lib/navigation.test.ts covers the flag-on bar.
-  it("renders Home · Plan · Finance · Learn plus a More trigger", () => {
+  it("renders Home · Planner · Finance · Learning plus a More trigger", () => {
     setup("/home")
     const nav = screen.getByRole("navigation", { name: "Primary" })
     expect(within(nav).getAllByRole("listitem")).toHaveLength(5)
-    for (const label of ["Home", "Plan", "Finance", "Learn", "More"]) {
+    for (const label of ["Home", "Planner", "Finance", "Learning", "More"]) {
       expect(within(nav).getByText(label)).toBeTruthy()
     }
     expect(within(nav).getByRole("button", { name: "More" })).toBeTruthy()
@@ -150,7 +150,9 @@ describe("MobileBottomNav", () => {
   it("lights the Learn tab on every Learning route, not just /learn", () => {
     for (const route of ["/learn", "/vocab", "/practice", "/korean-coach", "/history"]) {
       setup(route)
-      expect(screen.getByRole("link", { name: "Learn" }).getAttribute("aria-current")).toBe("page")
+      expect(screen.getByRole("link", { name: "Learning" }).getAttribute("aria-current")).toBe(
+        "page",
+      )
       cleanup()
     }
   })
@@ -158,7 +160,9 @@ describe("MobileBottomNav", () => {
   it("lights the Plan tab across the Planner (Calendar, Tasks, Inbox)", () => {
     for (const route of ["/goals", "/goals/calendar", "/goals/tasks", "/inbox"]) {
       setup(route)
-      expect(screen.getByRole("link", { name: "Plan" }).getAttribute("aria-current")).toBe("page")
+      expect(screen.getByRole("link", { name: "Planner" }).getAttribute("aria-current")).toBe(
+        "page",
+      )
       cleanup()
     }
   })
@@ -497,7 +501,7 @@ describe("WorkspaceTabs", () => {
       within(nav)
         .getAllByRole("link")
         .map((el) => el.textContent),
-    ).toEqual(["Tasks", "Goals", "Inbox"])
+    ).toEqual(["Tasks", "Goals", "Calendar", "Inbox"])
     const current = within(nav)
       .getAllByRole("link")
       .filter((el) => el.getAttribute("aria-current") === "page")
@@ -513,6 +517,45 @@ describe("WorkspaceTabs", () => {
     expect(screen.getByRole("link", { name: "Timeline" }).getAttribute("aria-current")).toBe("page")
     expect(screen.queryByRole("link", { name: "Notes" })).toBeNull()
   })
+
+  it("shows Learning as Today · Library · Speak while AI is on", () => {
+    mockPathname.value = "/vocab"
+    render(
+      <AiFeaturesProvider enabled>
+        <WorkspaceTabs sectionId="learn" />
+      </AiFeaturesProvider>,
+    )
+    const nav = screen.getByRole("navigation", { name: "Workspace sections" })
+    const links = within(nav).getAllByRole("link")
+    expect(links.map((el) => el.textContent)).toEqual(["Today", "Library", "Speak"])
+    expect(links.filter((el) => el.getAttribute("aria-current") === "page")).toHaveLength(1)
+    expect(screen.getByRole("link", { name: "Library" }).getAttribute("aria-current")).toBe("page")
+  })
+
+  it("hides the AI-only Speak tab while AI is off", () => {
+    mockPathname.value = "/learn"
+    render(
+      <AiFeaturesProvider enabled={false}>
+        <WorkspaceTabs sectionId="learn" />
+      </AiFeaturesProvider>,
+    )
+    const nav = screen.getByRole("navigation", { name: "Workspace sections" })
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((el) => el.textContent),
+    ).toEqual(["Today", "Library"])
+  })
+
+  it("keeps Speak visible (and current) on its own page so the row shows where you are", () => {
+    mockPathname.value = "/korean-coach"
+    render(
+      <AiFeaturesProvider enabled={false}>
+        <WorkspaceTabs sectionId="learn" />
+      </AiFeaturesProvider>,
+    )
+    expect(screen.getByRole("link", { name: "Speak" }).getAttribute("aria-current")).toBe("page")
+  })
 })
 
 describe("getHeaderTrail", () => {
@@ -526,6 +569,13 @@ describe("getHeaderTrail", () => {
       title: "Goals",
       crumbs: [{ label: "Planner", href: "/goals/tasks" }],
     })
+  })
+
+  it("gives Finance no My Apps crumb, matching the sidebar", () => {
+    expect(getHeaderTrail("/finance/transactions").crumbs.map((c) => c.label)).not.toContain(
+      "My Apps",
+    )
+    expect(getHeaderTrail("/vault").crumbs[0]?.label).toBe("My Apps")
   })
 
   it("drops the crumb when it would repeat the title", () => {
@@ -571,7 +621,7 @@ describe("QuickSwitcher", () => {
     }
     // Retired Notes is not a Quick Switcher result.
     expect(screen.queryByRole("option", { name: /^notes$/i })).toBeNull()
-    expect(screen.getByRole("option", { name: /vocabulary/i })).toBeTruthy()
+    expect(screen.getByRole("option", { name: /library/i })).toBeTruthy()
     expect(screen.getByRole("option", { name: /^goals$/i })).toBeTruthy()
   })
 
@@ -634,7 +684,7 @@ describe("QuickSwitcher", () => {
     await waitFor(() => expect(screen.getByRole("listbox")).toBeTruthy())
     const input = screen.getByRole("combobox")
     fireEvent.change(input, { target: { value: "flashcards" } })
-    expect(screen.getByRole("option", { name: /vocabulary/i })).toBeTruthy()
+    expect(screen.getByRole("option", { name: /library/i })).toBeTruthy()
   })
 
   it("finds both Ask Hengo modes by searching 'ask hengo'", async () => {

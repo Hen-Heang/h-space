@@ -158,7 +158,7 @@ export default function ReadingUnitPage() {
         description="It may have been deleted, or the link is wrong."
         action={
           <Button asChild variant="outline">
-            <Link href="/phrasebook?mode=reading">Back to reading units</Link>
+            <Link href="/vocab?type=reading">Back to reading units</Link>
           </Button>
         }
       />
@@ -252,7 +252,7 @@ export default function ReadingUnitPage() {
     try {
       await deleteReadingUnit(unit.id)
       toast.success("Unit deleted.")
-      router.push("/phrasebook?mode=reading")
+      router.push("/vocab?type=reading")
     } catch (err) {
       toast.error(getApiErrorMessage(err, "Could not delete this unit."))
     }
@@ -271,7 +271,7 @@ export default function ReadingUnitPage() {
       {/* ── Header ── */}
       <motion.div variants={itemVariants} className="space-y-4">
         {/* Phones get MobileHeader's back button, so this is desktop-only. */}
-        <BackLink href="/phrasebook?mode=reading" label="All units" desktopOnly />
+        <BackLink href="/vocab?type=reading" label="All units" desktopOnly />
 
         <div className="app-surface p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
