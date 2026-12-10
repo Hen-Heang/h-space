@@ -259,7 +259,7 @@ function StepAction({ item }: { item: MissionItem }) {
   // a scenario would otherwise create a conversation nobody can answer.
   const aiOffNote = (
     <p className="mt-6 text-sm text-muted-foreground">
-      This step uses AI, which is switched off for now.
+      AI practice is turned off.
     </p>
   )
   if (!aiEnabled && item.type === "scenario") return aiOffNote
