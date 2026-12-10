@@ -217,7 +217,7 @@ describe("MoreSheet", () => {
       .getAllByRole("link")
       .map((el) => el.getAttribute("href"))
     expect(hrefs).toEqual(moreNavItems.map((item) => item.href))
-    expect(hrefs).toEqual(["/ask-hengo/memories", "/growth", "/apps", "/chat", "/settings"])
+    expect(hrefs).toEqual(["/ask-hengo/memories", "/growth/habits", "/apps", "/chat", "/settings"])
     // The sheet is the short list only: no per-page rows, no second nav.
     expect(within(dialog).getAllByRole("link")).toHaveLength(hrefs.length)
     expect(within(dialog).getAllByRole("navigation")).toHaveLength(1)
@@ -232,7 +232,7 @@ describe("MoreSheet", () => {
     const hrefs = within(lead)
       .getAllByRole("link")
       .map((el) => el.getAttribute("href"))
-    expect(hrefs).toEqual(["/ask-hengo/memories", "/growth", "/apps", "/settings"])
+    expect(hrefs).toEqual(["/ask-hengo/memories", "/growth/habits", "/apps", "/settings"])
   })
 
   it("marks the current workspace and closes on navigation", () => {
@@ -505,13 +505,37 @@ describe("WorkspaceTabs", () => {
   })
 
   it("renders actions beside the tabs", () => {
-    mockPathname.value = "/timeline"
-    render(
-      <WorkspaceTabs sectionId="memory" actions={<button type="button">Log activity</button>} />,
-    )
-    expect(screen.getByRole("button", { name: "Log activity" })).toBeTruthy()
-    expect(screen.getByRole("link", { name: "Timeline" }).getAttribute("aria-current")).toBe("page")
+    mockPathname.value = "/ask-hengo/memories"
+    render(<WorkspaceTabs sectionId="memory" actions={<button type="button">New memory</button>} />)
+    expect(screen.getByRole("button", { name: "New memory" })).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Memories" }).getAttribute("aria-current")).toBe("page")
     expect(screen.queryByRole("link", { name: "Notes" })).toBeNull()
+  })
+
+  it("shows Growth as Habits · Reflect · Recovery · Progress", () => {
+    mockPathname.value = "/growth/habits"
+    render(<WorkspaceTabs sectionId="grow" />)
+    const nav = screen.getByRole("navigation")
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((el) => el.textContent),
+    ).toEqual(["Habits", "Reflect", "Recovery", "Progress"])
+  })
+
+  it("keeps Recovery current on its Plan and Insights screens", () => {
+    for (const pathname of ["/growth/recovery/plan", "/growth/recovery/insights"]) {
+      mockPathname.value = pathname
+      const { unmount } = render(<WorkspaceTabs sectionId="grow" />)
+      const current = within(screen.getByRole("navigation"))
+        .getAllByRole("link")
+        .filter((el) => el.getAttribute("aria-current") === "page")
+      expect(
+        current.map((el) => el.textContent),
+        pathname,
+      ).toEqual(["Recovery"])
+      unmount()
+    }
   })
 
   it("shows Learning as Today · Library · Speak while AI is on", () => {
@@ -721,7 +745,7 @@ describe("QuickSwitcher", () => {
     const input = screen.getByRole("combobox")
     fireEvent.change(input, { target: { value: "statistics" } })
     fireEvent.keyDown(input, { key: "Enter" })
-    expect(push).toHaveBeenCalledWith("/statistics")
+    expect(push).toHaveBeenCalledWith("/progress")
   })
 
   it("shows an empty state for a query that matches nothing", async () => {

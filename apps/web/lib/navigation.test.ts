@@ -114,15 +114,14 @@ describe("nav model integrity", () => {
       "/goals/calendar",
       "/roadmap",
       "/inbox",
-      "/growth",
       "/growth/habits",
+      "/growth/journal",
+      "/growth/journal?template=morning",
       "/growth/recovery",
       "/progress",
-      "/achievements",
-      "/statistics",
-      "/history",
-      "/timeline",
-      "/review/morning",
+      "/progress?tab=achievements",
+      "/progress?tab=timeline",
+      "/progress?part=korean",
       "/ask-hengo/memories",
       "/chat",
       "/chat?mode=analyze",
@@ -263,6 +262,8 @@ describe("section (workspace) selection", () => {
     // Retired Notes has no owning section (its routes redirect to /inbox).
     expect(getSectionForPath("/notes")).toBeUndefined()
     expect(getSectionForPath("/timeline")?.id).toBe("memory")
+    expect(getSectionForPath("/progress", "tab=timeline")?.id).toBe("grow")
+    expect(getSectionForPath("/progress", "part=korean")?.id).toBe("grow")
     expect(getSectionForPath("/history")?.id).toBe("learn")
     expect(getSectionForPath("/apps")?.id).toBe("apps")
     expect(getSectionForPath("/inbox")?.id).toBe("plan")
@@ -275,7 +276,8 @@ describe("section (workspace) selection", () => {
   })
 
   it("resolves the active item for header titles", () => {
-    expect(getActiveNavItem("/statistics")?.label).toBe("Statistics")
+    expect(getActiveNavItem("/progress")?.label).toBe("Progress")
+    expect(getActiveNavItem("/growth/journal", "template=weekly")?.label).toBe("Reflect")
     expect(getActiveNavItem("/chat", "mode=corrections")?.label).toBe("Corrections")
   })
 
@@ -389,12 +391,19 @@ describe("workspace tabs (secondary navigation)", () => {
   })
 
   it("gives Memory, Growth and My Apps their pages", () => {
-    expect(ids(workspaceTabs.memory)).toEqual(["memory-hub", "review-timeline"])
+    // Timeline is a Progress tab since 2026-12-10.
+    expect(ids(workspaceTabs.memory)).toEqual(["memory-hub"])
     expect(ids(workspaceTabs.grow)).toEqual([
-      "growth-hub",
       "growth-habits",
       "growth-journal",
+      "growth-recovery",
       "grow-progress",
+    ])
+    expect(workspaceTabs.grow!.map((i) => i.label)).toEqual([
+      "Habits",
+      "Reflect",
+      "Recovery",
+      "Progress",
     ])
     expect(ids(workspaceTabs.apps)).toEqual(["apps-catalog", "apps-vault"])
     expect(navItem("apps-luyra")).toMatchObject({
@@ -441,10 +450,19 @@ describe("workspace tabs (secondary navigation)", () => {
     expect(getActiveTab(plan, "/goals/abc-123")?.id).toBe("goals-goals")
     expect(getActiveTab(plan, "/inbox")?.id).toBe("plan-inbox")
     const grow = workspaceTabs.grow!
-    expect(getActiveTab(grow, "/growth")?.id).toBe("growth-hub")
     expect(getActiveTab(grow, "/growth/habits")?.id).toBe("growth-habits")
-    // Recovery is reached from the Growth overview, not a tab.
-    expect(getActiveTab(grow, "/growth/recovery")).toBeUndefined()
+    expect(getActiveTab(grow, "/growth/habits/abc-123")?.id).toBe("growth-habits")
+    expect(getActiveTab(grow, "/growth/journal")?.id).toBe("growth-journal")
+    // Recovery is a tab; its Plan and Insights screens keep it lit.
+    for (const route of [
+      "/growth/recovery",
+      "/growth/recovery/plan",
+      "/growth/recovery/insights",
+      "/growth/recovery/abc-123",
+    ]) {
+      expect(getActiveTab(grow, route)?.id, route).toBe("growth-recovery")
+    }
+    expect(getActiveTab(grow, "/progress")?.id).toBe("grow-progress")
   })
 
   it("gives Learning three tabs and always lights the one that owns the page", () => {
@@ -494,7 +512,7 @@ describe("mobile bottom bar + More", () => {
     ])
     expect(moreNavItems.map((i) => linkPath(i.href))).toEqual([
       "/ask-hengo/memories",
-      "/growth",
+      "/growth/habits",
       "/apps",
       "/chat",
       "/settings",
@@ -505,8 +523,10 @@ describe("mobile bottom bar + More", () => {
     const row = (label: string) => moreNavItems.find((i) => i.label === label)!
     const lit = (pathname: string, label: string, searchParams?: string) =>
       isNavigationItemActive({ pathname, searchParams, item: row(label) })
-    expect(lit("/timeline", "Memory")).toBe(true)
+    expect(lit("/ask-hengo/memories", "Memory")).toBe(true)
     expect(lit("/growth/habits", "Growth")).toBe(true)
+    expect(lit("/progress", "Growth", "tab=timeline")).toBe(true)
+    expect(lit("/progress", "Memory", "tab=timeline")).toBe(false)
     expect(lit("/vault", "My Apps")).toBe(true)
     expect(lit("/apps", "My Apps")).toBe(true)
     // Finance has its own tab: the My Apps row stays dark there.
@@ -614,23 +634,30 @@ describe("workspace registry details", () => {
     const memory = navSections.find((s) => s.id === "memory")!
     expect(memory).toMatchObject({ label: "Memory", href: "/ask-hengo/memories" })
     expect(memory.items.map((i) => i.id)).toEqual(["memory-hub", "review-timeline"])
+    expect(navItem("review-timeline").href).toBe("/progress?tab=timeline")
   })
 
-  it("gives Growth a landing page that doesn't claim its children", () => {
+  it("opens Growth on Habits and keeps the old Growth ids pointing at their new homes", () => {
     const grow = navSections.find((s) => s.id === "grow")!
-    expect(grow.href).toBe("/growth")
+    expect(grow.href).toBe("/growth/habits")
+    // /growth is a redirect stub; its item stays registered for old links.
     expect(getActiveNavItem("/growth")?.id).toBe("growth-hub")
+    expect(navItem("growth-hub").href).toBe("/growth/habits")
     expect(getActiveNavItem("/growth/habits")?.label).toBe("Habits")
-    expect(getActiveNavItem("/growth/journal")?.label).toBe("Reflections")
+    expect(getActiveNavItem("/growth/journal")?.label).toBe("Reflect")
+    expect(navItem("review-hub").href).toBe("/growth/journal?template=morning")
+    expect(navItem("review-achievements").href).toBe("/progress?tab=achievements")
+    expect(navItem("review-statistics").href).toBe("/progress")
     for (const route of ["/review/morning", "/achievements", "/statistics"]) {
       expect(getSectionForPath(route)?.id).toBe("grow")
     }
     expect(getActiveNavItem("/progress")?.label).toBe("Progress")
   })
 
-  it("files Korean correction History under Learning and keeps its title", () => {
+  it("files Korean correction History under Learning, with its page in Progress", () => {
     expect(getSectionForPath("/history")?.id).toBe("learn")
     expect(getActiveNavItem("/history")?.label).toBe("History")
+    expect(navItem("history-hub").href).toBe("/progress?part=korean")
     expect(getActiveNavItem("/timeline")?.label).toBe("Timeline")
   })
 
@@ -737,11 +764,7 @@ describe("with Notes turned back on (NEXT_PUBLIC_FEATURE_NOTES=true)", () => {
     const memory = nav.navSections.find((s) => s.id === "memory")!
     expect(memory).toMatchObject({ label: "Notes", href: "/notes" })
     expect(memory.items.map((i) => i.id)).toEqual(["memory-notes", "memory-hub", "review-timeline"])
-    expect(nav.workspaceTabs.memory?.map((i) => i.id)).toEqual([
-      "memory-notes",
-      "memory-hub",
-      "review-timeline",
-    ])
+    expect(nav.workspaceTabs.memory?.map((i) => i.id)).toEqual(["memory-notes", "memory-hub"])
     expect(nav.workspaceNavItems.map((i) => i.label)).toContain("Notes")
     expect(nav.mobileNavItems.map((i) => i.shortLabel ?? i.label)).toEqual([
       "Home",

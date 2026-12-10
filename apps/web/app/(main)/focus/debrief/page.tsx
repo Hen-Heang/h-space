@@ -7,7 +7,7 @@ export default function FocusDebriefRedirect() {
   const router = useRouter()
 
   useEffect(() => {
-    router.replace("/growth/recovery/debrief")
+    router.replace("/growth/recovery/insights?section=debrief")
   }, [router])
 
   return null
