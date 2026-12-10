@@ -4,7 +4,7 @@ import type { Metadata } from "next"
 import { ArrowLeft } from "lucide-react"
 
 export const metadata: Metadata = {
-  title: "Terms of Service — H-Space",
+  title: "Terms of Service",
 }
 
 export default function TermsPage() {
@@ -34,7 +34,9 @@ export default function TermsPage() {
 
       <article className="prose prose-sm dark:prose-invert max-w-none break-words [overflow-wrap:anywhere] prose-headings:font-semibold prose-headings:tracking-tight">
         <h1>Terms of Service</h1>
-        <p className="text-muted-foreground">Last updated: 2026</p>
+        <p className="text-muted-foreground">
+          Last updated: <time dateTime="2026-12-10">December 10, 2026</time>
+        </p>
 
         <p>
           These terms govern your use of H-Space, a personal software workspace that includes the
@@ -85,6 +87,7 @@ export default function TermsPage() {
         </p>
 
         <h2>Contact</h2>
+        {/* TODO(open question): add a dedicated contact email once the owner picks one. */}
         <p>Questions about these terms can be sent through your H-Space account settings.</p>
       </article>
     </main>

@@ -12,7 +12,8 @@ import { Toaster } from "@/components/ui/sonner"
 export function AppProviders({
   children,
   aiEnabled = false,
-}: Readonly<{ children: React.ReactNode; aiEnabled?: boolean }>) {
+  nonce,
+}: Readonly<{ children: React.ReactNode; aiEnabled?: boolean; nonce?: string }>) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -26,7 +27,7 @@ export function AppProviders({
   )
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem nonce={nonce}>
       <QueryClientProvider client={queryClient}>
         <UserCacheReset />
         {/* globals.css's prefers-reduced-motion rule only covers CSS; Motion's

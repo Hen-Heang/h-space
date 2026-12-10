@@ -4,7 +4,7 @@ import type { Metadata } from "next"
 import { ArrowLeft } from "lucide-react"
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — H-Space",
+  title: "Privacy Policy",
 }
 
 export default function PrivacyPage() {
@@ -34,11 +34,14 @@ export default function PrivacyPage() {
 
       <article className="prose prose-sm dark:prose-invert max-w-none break-words [overflow-wrap:anywhere] prose-headings:font-semibold prose-headings:tracking-tight prose-code:text-xs">
         <h1>Privacy Policy</h1>
-        <p className="text-muted-foreground">Last updated: 2026</p>
+        <p className="text-muted-foreground">
+          Last updated: <time dateTime="2026-12-10">December 10, 2026</time>
+        </p>
 
         <p>
-          This describes what H-Space collects and how it&apos;s used. H-Space supports personal
-          learning and productivity features and only collects what those features need.
+          This describes what H-Space collects and how it&apos;s used. H-Space is a personal
+          workspace covering Planner, Finance, Vault, Learning and My Apps, and only collects what
+          those features need.
         </p>
 
         <h2>What we collect</h2>
@@ -56,6 +59,22 @@ export default function PrivacyPage() {
             <strong>Study activity</strong> — vocabulary decks and review history, chat
             conversations, corrections, interview practice sessions and scores, reading/listening
             progress, goals and tasks, and notes you write.
+          </li>
+          <li>
+            <strong>Planner</strong> — tasks, goals, inbox items, habits and reminders you create.
+          </li>
+          <li>
+            <strong>Finance</strong> — the accounts, transactions, budgets, categories and reports
+            you enter or import, plus your currency and reminder preferences.
+          </li>
+          <li>
+            <strong>Vault</strong> — saved account entries (names, login identifiers, notes). Secret
+            values are encrypted in your browser with your vault password before they are stored, so
+            we cannot read them, and the password itself is never sent to us.
+          </li>
+          <li>
+            <strong>Learning</strong> — see study activity above: vocabulary, phrasebook, review
+            history and practice results.
           </li>
           <li>
             <strong>Device information</strong> — a push-notification token if you opt in to
@@ -81,6 +100,11 @@ export default function PrivacyPage() {
             analyzer, message generator, interview simulator, listening generator, text-to-speech)
             in order to generate a response. It is not used to train H-Space&apos;s own product
             beyond that request.
+          </li>
+          <li>
+            <strong>Open-Meteo</strong> provides the weather shown in the calendar. Your browser
+            requests a daily forecast for a fixed location; none of your account details or position
+            are sent.
           </li>
           <li>
             <strong>Google</strong> is used if you choose &quot;Sign in with Google,&quot; to verify
@@ -109,6 +133,7 @@ export default function PrivacyPage() {
         </p>
 
         <h2>Contact</h2>
+        {/* TODO(open question): add a dedicated contact email once the owner picks one. */}
         <p>Questions about this policy can be sent through your H-Space account settings.</p>
       </article>
     </main>
