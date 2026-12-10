@@ -57,7 +57,7 @@ vi.mock("@/hooks/useLogActivity", () => ({ useLogActivity: () => ({ logActivity:
 vi.mock("@/hooks/useSessionTimer", () => ({ useSessionTimer: () => {} }))
 
 import { AiFeaturesProvider } from "@/components/providers/ai-features"
-import ListeningPage from "./page"
+import { ListeningLessons as ListeningPage } from "./ListeningLessons"
 
 function renderPage(aiEnabled = true) {
   return render(
@@ -87,15 +87,9 @@ async function generateLesson() {
   await screen.findByRole("heading", { name: "Morning sync" })
 }
 
-describe("ListeningPage", () => {
-  it("shows a notice instead of lessons while AI is off, and asks for nothing", () => {
-    api.getTopics.mockClear()
-    renderPage(false)
-    expect(screen.getByText("Listening lessons use AI")).toBeTruthy()
-    expect(screen.queryByRole("button", { name: /generate lesson/i })).toBeNull()
-    expect(api.getTopics).not.toHaveBeenCalled()
-  })
-
+// While AI is off the Speak page doesn't render this section at all and shows
+// one neutral note instead (see app/(main)/korean-coach/page.test.tsx).
+describe("ListeningLessons", () => {
   it("has no page-level h1 and marks the selected topic as pressed", async () => {
     renderPage()
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull()

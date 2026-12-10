@@ -28,7 +28,7 @@ import type { LessonAttemptResult, LessonExercise } from "@/lib/types"
 
 type Phase = "teach" | "practice" | "result"
 
-const FOUNDATIONS_HREF = "/phrasebook?mode=foundations"
+const FOUNDATIONS_HREF = "/vocab?type=grammar"
 
 // Local correctness check for immediate per-question feedback. The authoritative
 // score still comes from `complete()` (server-side when wired) at the end.

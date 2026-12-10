@@ -9,7 +9,7 @@ export default function DailyPhraseRedirect() {
   const router = useRouter()
 
   useEffect(() => {
-    router.replace("/practice")
+    router.replace("/learn")
   }, [router])
 
   return null

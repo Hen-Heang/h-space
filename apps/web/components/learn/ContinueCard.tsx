@@ -50,7 +50,7 @@ export function ContinueCard({
             Try again
           </Button>
           <Button variant="outline" asChild>
-            <Link href="/practice">Open Daily Practice</Link>
+            <Link href="/learn">Open Daily Practice</Link>
           </Button>
         </div>
       </section>
@@ -100,7 +100,7 @@ export function ContinueCard({
           A short plan built from your due words, mistakes, and weakest skill.
         </p>
         <Button size="lg" className="mt-5 w-full sm:w-auto" asChild>
-          <Link href="/practice">
+          <Link href="/learn">
             Start practice
             <ArrowRight aria-hidden="true" />
           </Link>

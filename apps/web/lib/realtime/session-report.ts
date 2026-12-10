@@ -133,7 +133,7 @@ function recommendPractice(
   if (scenarioTitle && scenarioCompleted === false) {
     return {
       label: "Try the scenario again",
-      href: "/practice",
+      href: "/learn",
       reason: "You're close — another run should complete the goal.",
     }
   }

@@ -1,28 +1,37 @@
 "use client"
 
 import { Suspense, useMemo, useState } from "react"
-import { useSearchParams } from "next/navigation"
-import { useQuery } from "@tanstack/react-query"
-import { GraduationCap, LibraryBig, MessageSquareText, Plus, Search, X } from "lucide-react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { Plus, Search, X } from "lucide-react"
 import { motion } from "motion/react"
 import { toast } from "sonner"
 
 import { WorkspaceTabs } from "@/components/layout/WorkspaceTabs"
+import { FoundationsHome } from "@/components/learn/FoundationsHome"
+import { PhrasebookHome } from "@/components/phrasebook/PhrasebookHome"
+import { ReadingHome } from "@/components/reading/ReadingHome"
 import { Button } from "@/components/ui/button"
+import { ChipSelect } from "@/components/ui/chip-select"
 import { ErrorBanner } from "@/components/ui/error-banner"
 import { Input } from "@/components/ui/input"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { AddWordsDialog } from "@/components/vocab/AddWordsDialog"
 import { CoreKoreanPanel } from "@/components/vocab/CoreKoreanPanel"
 import { EssentialBooksPanel } from "@/components/vocab/EssentialBooksPanel"
+import { MistakesPanel } from "@/components/vocab/MistakesPanel"
 import { PhrasesTab } from "@/components/vocab/PhrasesTab"
 import { ReviewSession, type AutoStart } from "@/components/vocab/ReviewSession"
 import { VocabDictionary } from "@/components/vocab/VocabDictionary"
 import { useLogActivity } from "@/hooks/useLogActivity"
 import { useSessionTimer } from "@/hooks/useSessionTimer"
 import { useVocab } from "@/hooks/useVocab"
-import { dailyPhraseApi } from "@/lib/api"
-import { getUserId } from "@/lib/auth-store"
+import {
+  LIBRARY_SEARCH_PLACEHOLDER,
+  LIBRARY_TYPE_LABELS,
+  LIBRARY_TYPES,
+  libraryHref,
+  parseLibraryType,
+  type LibraryType,
+} from "@/lib/learning/library"
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -51,10 +60,12 @@ export default function VocabPage() {
   )
 }
 
-// /vocab: the review batch leads (Memory Lab), then the word library. Courses
-// (Core Korean 300, the essential books) sit behind their own switch so they
-// don't push the library below the fold. Each number appears once: the batch
-// and backlog on the Memory Lab card, deck health in the library header.
+// /vocab is the Learning Library: the one due queue (Memory Lab) leads, then
+// one search box and filter chips — Words · Phrases · Grammar · Reading ·
+// Mistakes. It replaces /phrasebook (with its Foundations and Reading modes)
+// and /vocab?type=mistakes, which redirect here (2026-12-10). Each number
+// appears once: the batch and backlog on the Memory Lab card, deck health in
+// the library header.
 function VocabPageContent() {
   const {
     dueToday,
@@ -73,29 +84,21 @@ function VocabPageContent() {
   useSessionTimer("vocab")
   const [query, setQuery] = useState("")
   const [addOpen, setAddOpen] = useState(false)
-  // "/vocab?tab=phrases" (used by the daily_phrase mission step) lands
-  // directly on the Phrases tab instead of the vocabulary deck.
+  // The chip comes from the URL: ?type=phrases, or the older ?tab=phrases the
+  // daily_phrase mission step still links to.
+  const router = useRouter()
   const searchParams = useSearchParams()
-  const tabParam = searchParams.get("tab")
-  const defaultTab = tabParam === "phrases" || tabParam === "courses" ? tabParam : "vocabulary"
+  const type = parseLibraryType(searchParams)
   // Set by a deck's "Review this deck" button; consumed by ReviewSession to
   // jump straight into a scoped Memory Lab session for that category.
   const [focusCategory, setFocusCategory] = useState<string | null>(null)
   // "/vocab?review=session" opens Memory Lab straight into the next due batch,
-  // "?review=setup" into its session picker — how /practice and /learn hand a
-  // learner extra reps once the daily mission is finished. Read once into
-  // state so closing the overlay doesn't immediately re-open it.
+  // "?review=setup" into its session picker — how Today hands a learner
+  // extra reps once the daily mission is finished. Read once into state so
+  // closing the overlay doesn't immediately re-open it.
   const [autoStart, setAutoStart] = useState<AutoStart | null>(() => {
     const raw = searchParams.get("review")
     return raw === "session" || raw === "setup" ? raw : null
-  })
-
-  // Only for the Phrases tab's count — PhrasesTab reads the same cache.
-  const userId = getUserId()
-  const { data: phraseHistory } = useQuery({
-    queryKey: ["daily-phrases", "history", userId] as const,
-    queryFn: dailyPhraseApi.getHistory,
-    enabled: userId != null,
   })
 
   const topics = useMemo(
@@ -139,11 +142,11 @@ function VocabPageContent() {
           }
         />
         <p className="text-sm text-muted-foreground">
-          Capture Korean from work and daily life, then review each word at the right time.
+          Everything you collect — words, phrases, grammar, reading and mistakes — in one place.
         </p>
       </motion.div>
 
-      {/* The daily task leads the page; the full session opens in a focused overlay. */}
+      {/* The one due queue leads the page; the full session opens in a focused overlay. */}
       <motion.div variants={itemVariants} className="space-y-6">
         <ReviewSession
           dueToday={dueToday}
@@ -167,61 +170,50 @@ function VocabPageContent() {
         {error ? <ErrorBanner>{error}</ErrorBanner> : null}
       </motion.div>
 
-      {/* One tab row under the workspace tabs — Words · Courses · Phrases.
-          Library/Courses used to be a second tab row nested inside Words, so
-          the page stacked three levels of tabs. The values stay "vocabulary"
-          and "phrases" so `/vocab?tab=phrases` deep links keep working. */}
-      <motion.div variants={itemVariants}>
-        <Tabs defaultValue={defaultTab} className="gap-4">
-          <TabsList className="no-scrollbar w-fit max-w-full overflow-x-auto">
-            <TabsTrigger value="vocabulary">
-              <LibraryBig aria-hidden="true" />
-              Words
-              <span className="text-xs tabular-nums text-muted-foreground">{words.length}</span>
-            </TabsTrigger>
-            <TabsTrigger value="courses">
-              <GraduationCap aria-hidden="true" />
-              Courses
-            </TabsTrigger>
-            <TabsTrigger value="phrases">
-              <MessageSquareText aria-hidden="true" />
-              Phrases
-              <span className="text-xs tabular-nums text-muted-foreground">
-                {phraseHistory?.length ?? 0}
-              </span>
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="vocabulary" className="space-y-4">
-            {words.length > 0 ? (
-              <div className="flex items-center gap-1 rounded-lg border border-border bg-card p-1.5 transition-shadow focus-within:ring-3 focus-within:ring-ring/30">
-                <Search
-                  aria-hidden="true"
-                  size={18}
-                  className="pointer-events-none ml-2 shrink-0 text-muted-foreground"
-                />
-                <Input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search Korean, English, deck, or tag…"
-                  aria-label={`Search ${words.length} saved vocabulary words`}
-                  className="h-11 min-w-0 flex-1 border-0 bg-transparent px-2 shadow-none focus-visible:ring-0"
-                />
-                {query ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-lg"
-                    onClick={() => setQuery("")}
-                    aria-label="Clear vocabulary search"
-                    className="shrink-0 rounded-xl text-muted-foreground"
-                  >
-                    <X />
-                  </Button>
-                ) : null}
-              </div>
+      {/* One search box and one row of filter chips. The chip is in the URL
+          (?type=phrases), so links, refresh and Back keep it. */}
+      <motion.div variants={itemVariants} className="space-y-4">
+        <div className="space-y-3">
+          <div className="flex items-center gap-1 rounded-lg border border-border bg-card p-1.5 transition-shadow focus-within:ring-3 focus-within:ring-ring/30">
+            <Search
+              aria-hidden="true"
+              size={18}
+              className="pointer-events-none ml-2 shrink-0 text-muted-foreground"
+            />
+            <Input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={LIBRARY_SEARCH_PLACEHOLDER[type]}
+              aria-label={`Search ${LIBRARY_TYPE_LABELS[type].toLowerCase()}`}
+              className="h-11 min-w-0 flex-1 border-0 bg-transparent px-2 shadow-none focus-visible:ring-0"
+            />
+            {query ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-lg"
+                onClick={() => setQuery("")}
+                aria-label="Clear search"
+                className="shrink-0 rounded-xl text-muted-foreground"
+              >
+                <X />
+              </Button>
             ) : null}
+          </div>
+          <div role="group" aria-label="Show" className="-mx-1 overflow-x-auto px-1 pb-1">
+            <ChipSelect
+              className="gap-2"
+              options={[...LIBRARY_TYPES]}
+              value={type}
+              getLabel={(option) => LIBRARY_TYPE_LABELS[option as LibraryType]}
+              onChange={(next) => router.push(libraryHref(next as LibraryType), { scroll: false })}
+            />
+          </div>
+        </div>
 
+        {type === "words" ? (
+          <div className="space-y-8">
             <VocabDictionary
               words={words}
               loading={loading}
@@ -233,17 +225,31 @@ function VocabPageContent() {
               onStartAdd={() => setAddOpen(true)}
               onClearSearch={() => setQuery("")}
             />
-          </TabsContent>
-
-          <TabsContent value="courses" className="space-y-6">
-            <CoreKoreanPanel words={words} loading={loading} />
-            <EssentialBooksPanel words={words} loading={loading} />
-          </TabsContent>
-
-          <TabsContent value="phrases">
-            <PhrasesTab />
-          </TabsContent>
-        </Tabs>
+            <section aria-labelledby="courses-heading" className="space-y-4">
+              <h2 id="courses-heading" className="text-xs font-medium text-muted-foreground">
+                Courses
+              </h2>
+              <CoreKoreanPanel words={words} loading={loading} />
+              <EssentialBooksPanel words={words} loading={loading} />
+            </section>
+          </div>
+        ) : type === "phrases" ? (
+          <div className="space-y-8">
+            <PhrasebookHome query={query} />
+            <section aria-labelledby="daily-phrases-heading" className="space-y-4">
+              <h2 id="daily-phrases-heading" className="text-xs font-medium text-muted-foreground">
+                Daily phrases
+              </h2>
+              <PhrasesTab query={query} />
+            </section>
+          </div>
+        ) : type === "grammar" ? (
+          <FoundationsHome query={query} />
+        ) : type === "reading" ? (
+          <ReadingHome query={query} />
+        ) : (
+          <MistakesPanel query={query} />
+        )}
       </motion.div>
 
       <AddWordsDialog

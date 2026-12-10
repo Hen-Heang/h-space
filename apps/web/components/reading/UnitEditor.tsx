@@ -211,7 +211,7 @@ export function UnitEditor({ unit }: { unit?: ReadingUnit }) {
       <div className="space-y-4">
         {/* Phones get MobileHeader's back button, so this is desktop-only. */}
         <BackLink
-          href={isEdit ? `/reading/${unit!.id}` : "/phrasebook?mode=reading"}
+          href={isEdit ? `/reading/${unit!.id}` : "/vocab?type=reading"}
           label={isEdit ? "Back to unit" : "All units"}
           desktopOnly
         />
@@ -551,7 +551,7 @@ export function UnitEditor({ unit }: { unit?: ReadingUnit }) {
             {isEdit ? "Save changes" : "Create unit"}
           </Button>
           <Button asChild variant="ghost" size="lg">
-            <Link href={isEdit ? `/reading/${unit!.id}` : "/phrasebook?mode=reading"}>Cancel</Link>
+            <Link href={isEdit ? `/reading/${unit!.id}` : "/vocab?type=reading"}>Cancel</Link>
           </Button>
         </div>
       </div>

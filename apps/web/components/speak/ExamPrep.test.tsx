@@ -81,7 +81,7 @@ vi.mock("@/components/interview/EvaluationSummary", () => ({
 
 import { buildEvaluationPrompt } from "@/lib/interview"
 
-import InterviewPage from "./page"
+import { ExamPrep as InterviewPage } from "./ExamPrep"
 
 const isEvaluationPrompt = (message: unknown) => message === buildEvaluationPrompt()
 

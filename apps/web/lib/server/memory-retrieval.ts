@@ -244,7 +244,7 @@ export async function retrieveMemoryContext(
       snippet: snippet(
         `"${row.original_text}" → "${row.corrected_text}"${row.explanation ? ` (${row.explanation})` : ""}`,
       ),
-      href: "/korean-coach/mistakes",
+      href: "/vocab?type=mistakes",
     })
   }
 

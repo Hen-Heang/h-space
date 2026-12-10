@@ -721,7 +721,7 @@ export default function HistoryPage() {
               Korean Coach sessions
             </Link>{" "}
             ·{" "}
-            <Link href="/interview" className="underline underline-offset-2">
+            <Link href="/korean-coach?section=exam" className="underline underline-offset-2">
               Exam Prep
             </Link>
           </span>
