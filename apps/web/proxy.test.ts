@@ -18,13 +18,7 @@ const AI_PATHS = [
   "/api/ai/some/future/route",
 ]
 const NOTION_PATHS = ["/api/integrations/notion/capture", "/api/integrations/notion"]
-const OTHER_PATHS = [
-  "/api/finance/transactions",
-  "/api/vault/items",
-  "/mcp",
-  "/api/aix",
-  "/dashboard",
-]
+const OTHER_PATHS = ["/api/finance/transactions", "/api/vault/items", "/mcp", "/api/aix"]
 
 describe("SEC-01A proxy matcher", () => {
   it.each([...AI_PATHS, ...NOTION_PATHS])("runs for %s", (path) => {
@@ -33,6 +27,17 @@ describe("SEC-01A proxy matcher", () => {
 
   it.each(OTHER_PATHS)("never runs for %s", (path) => {
     expect(unstable_doesMiddlewareMatch({ config, url: path })).toBe(false)
+  })
+
+  it("runs for pages, to set the CSP nonce, but not for prefetches", () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: "/dashboard" })).toBe(true)
+    expect(
+      unstable_doesMiddlewareMatch({
+        config,
+        url: "/dashboard",
+        headers: { "next-router-prefetch": "1" },
+      }),
+    ).toBe(false)
   })
 })
 
