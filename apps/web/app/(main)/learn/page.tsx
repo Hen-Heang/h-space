@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "motion/react"
 
+import { Skeleton } from "@/components/ui/skeleton"
 import { WorkspaceTabs } from "@/components/layout/WorkspaceTabs"
 import { ContinueCard } from "@/components/learn/ContinueCard"
 import { LearningSubjects } from "@/components/learn/LearningSubjects"
@@ -64,6 +65,7 @@ export default function LearnPage() {
             dueCount={dueCount}
             dueLoading={dueLoading}
           />
+          {missionLoading && <Skeleton className="h-56 w-full rounded-lg" />}
           {mission && <TodayPlanList mission={mission} vocabDue={dueLoading ? null : dueCount} />}
         </motion.div>
 

@@ -16,6 +16,7 @@ export function useSkillMastery() {
     queryKey: skillMasteryQueryKey(userId),
     queryFn: (): Promise<SkillMastery[]> => skillsApi.getMastery(),
     enabled: userId != null,
+    staleTime: 120_000,
   })
 
   return {

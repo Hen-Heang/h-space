@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase"
-import { requireUserId } from "@/lib/auth-store"
+import { getUserId, requireUserId } from "@/lib/auth-store"
 import type { ReviewRating } from "@/lib/srs"
 import { createCorrectionFingerprint } from "@/lib/learning/korean-text"
 import { planCorrectionUpsert, type ExistingCorrectionState } from "@/lib/learning/corrections"
@@ -252,6 +252,11 @@ function workContextSummary(context: WorkContext): string {
   return parts.join(" · ")
 }
 
+function joinProgress(cards: CardRow[], progressRows: ProgressRow[]): PhraseCardWithProgress[] {
+  const byPhraseId = new Map(progressRows.map((p) => [p.phrase_id, toProgress(p)]))
+  return cards.map((row) => ({ ...toCard(row), progress: byPhraseId.get(row.id) ?? null }))
+}
+
 async function attachProgress(cards: CardRow[]): Promise<PhraseCardWithProgress[]> {
   if (cards.length === 0) return []
   const { data: progressRows, error } = await supabase
@@ -262,10 +267,7 @@ async function attachProgress(cards: CardRow[]): Promise<PhraseCardWithProgress[
       cards.map((c) => c.id),
     )
   if (error) throw error
-  const byPhraseId = new Map(
-    (progressRows as ProgressRow[]).map((p) => [p.phrase_id, toProgress(p)]),
-  )
-  return cards.map((row) => ({ ...toCard(row), progress: byPhraseId.get(row.id) ?? null }))
+  return joinProgress(cards, progressRows as ProgressRow[])
 }
 
 // ── Seeding ──────────────────────────────────────────────────────────────────
@@ -278,11 +280,21 @@ async function attachProgress(cards: CardRow[]): Promise<PhraseCardWithProgress[
 // makes concurrent callers await the same seed run instead of racing it.
 let inFlightSeed: Promise<void> | null = null
 
+// Once a run has succeeded for this user, later reads in the same page session
+// skip the two existence SELECTs (the packs only change on deploy).
+let seededForUser: string | null = null
+
 function ensureSeeded(): Promise<void> {
+  const userId = getUserId()
+  if (userId != null && seededForUser === userId) return Promise.resolve()
   if (!inFlightSeed) {
-    inFlightSeed = runSeeding().finally(() => {
-      inFlightSeed = null
-    })
+    inFlightSeed = runSeeding()
+      .then(() => {
+        seededForUser = userId
+      })
+      .finally(() => {
+        inFlightSeed = null
+      })
   }
   return inFlightSeed
 }
@@ -469,9 +481,15 @@ export const phrasebookApi = {
 
   getAllCards: async (): Promise<PhraseCardWithProgress[]> => {
     await ensureSeeded()
-    const { data, error } = await supabase.from("kori_phrase_cards").select("*").eq("active", true)
-    if (error) throw error
-    return attachProgress(data as CardRow[])
+    // Cards and progress are independent reads (RLS scopes both to the user),
+    // so they run in parallel and are joined here instead of chaining .in(ids).
+    const [cardsRes, progressRes] = await Promise.all([
+      supabase.from("kori_phrase_cards").select("*").eq("active", true),
+      supabase.from("kori_phrase_progress").select("*"),
+    ])
+    if (cardsRes.error) throw cardsRes.error
+    if (progressRes.error) throw progressRes.error
+    return joinProgress(cardsRes.data as CardRow[], progressRes.data as ProgressRow[])
   },
 
   getCard: async (id: string): Promise<PhraseCardWithProgress> => {

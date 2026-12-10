@@ -12,6 +12,7 @@ type Err = { code: string; message: string } | null
 const db: Record<string, Row[]> = {}
 let workTypeAllowed = true
 let seq = 0
+const calls: string[] = []
 
 const OLD_TYPES = [
   "vocab_review",
@@ -33,6 +34,7 @@ function builder(name: string) {
   let mode: "select" | "insert" | "update" = "select"
   let payload: Row | Row[] | null = null
   let lim = Infinity
+  let embedItems = false
 
   const run = (): { data: unknown; error: Err } => {
     if (mode === "insert") {
@@ -57,11 +59,27 @@ function builder(name: string) {
       for (const r of matched) Object.assign(r, payload)
       return { data: matched, error: null }
     }
-    return { data: matched.slice(0, lim), error: null }
+    const out = matched
+      .slice(0, lim)
+      .map((r) =>
+        embedItems
+          ? {
+              ...r,
+              kori_daily_mission_items: table("kori_daily_mission_items").filter(
+                (i) => i.mission_id === r.id,
+              ),
+            }
+          : r,
+      )
+    return { data: out, error: null }
   }
 
   const b = {
-    select: () => b,
+    select: (cols?: string) => {
+      calls.push(`${name}?select=${cols ?? "*"}`)
+      embedItems = typeof cols === "string" && cols.includes("kori_daily_mission_items(")
+      return b
+    },
     insert: (rows: Row | Row[]) => {
       mode = "insert"
       payload = rows
@@ -122,6 +140,7 @@ beforeEach(() => {
   for (const key of Object.keys(db)) delete db[key]
   workTypeAllowed = true
   seq = 0
+  calls.length = 0
   table("kori_profiles").push({ timezone: "Asia/Seoul", korean_level: "BEGINNER" })
   table("kori_korean_coach_preferences").push({
     main_goal: "workplace",
@@ -222,5 +241,18 @@ describe("missionsApi.refreshProgress for work_message", () => {
     })
     const refreshed = await missionsApi.refreshProgress()
     expect(refreshed!.items.find((i) => i.id === work.id)!.status).toBe("completed")
+  })
+})
+
+describe("missionsApi.getTodayWithProgress request shape", () => {
+  it("reads the profile once and the mission with its items in one call", async () => {
+    await missionsApi.getOrCreateToday() // creates today's mission
+    calls.length = 0
+    const mission = await missionsApi.getTodayWithProgress()
+    expect(mission.items.length).toBeGreaterThan(0)
+    expect(calls.filter((c) => c.startsWith("kori_profiles"))).toHaveLength(1)
+    const missionReads = calls.filter((c) => c.startsWith("kori_daily_missions?"))
+    expect(missionReads).toEqual(["kori_daily_missions?select=*, kori_daily_mission_items(*)"])
+    expect(calls.some((c) => c.startsWith("kori_daily_mission_items?"))).toBe(false)
   })
 })

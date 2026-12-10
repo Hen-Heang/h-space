@@ -83,6 +83,7 @@ export function useVocabDueCount() {
     queryKey: vocabDueCountQueryKey(userId),
     queryFn: vocabApi.getDueCount,
     enabled: userId != null,
+    staleTime: 60_000,
   })
   // `known` is false while loading and after an error, when `dueCount` is a
   // placeholder 0 — callers that show a number should check it first.
