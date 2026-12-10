@@ -9,10 +9,8 @@ import {
   findExpensesSince,
   findMerchantAliases,
 } from "@/lib/server/finance/repositories/finance-merchant-alias-repository"
-import {
-  lookbackStart,
-  MERCHANT_LOOKBACK_MONTHS as LOOKBACK_MONTHS,
-} from "@/lib/server/finance/services/finance-merchant-alias-service"
+import { lookbackStart } from "@/lib/server/finance/services/finance-merchant-alias-service"
+import { classifyFrequency, estimateYearlyCost } from "@/lib/finance/subscription-frequency"
 import type { SetSubscriptionStatusInput } from "@/lib/validation/finance"
 import type { DetectedSubscription } from "@/types/finance"
 
@@ -20,19 +18,6 @@ function average(values: number[]): number {
   return values.reduce((sum, v) => sum + v, 0) / values.length
 }
 
-function classifyFrequency(dates: string[]): "monthly" | "yearly" | "irregular" {
-  if (dates.length < 2) return "irregular"
-  const gaps: number[] = []
-  for (let i = 0; i < dates.length - 1; i++) {
-    const a = new Date(`${dates[i]}T00:00:00`).getTime()
-    const b = new Date(`${dates[i + 1]}T00:00:00`).getTime()
-    gaps.push(Math.round((a - b) / (24 * 60 * 60 * 1000)))
-  }
-  const avgGap = average(gaps)
-  if (avgGap >= 25 && avgGap <= 35) return "monthly"
-  if (avgGap >= 350 && avgGap <= 380) return "yearly"
-  return "irregular"
-}
 
 // Detects recurring payments from transaction history, grouped by merchant:
 // cosmetic spelling variants ("NETFLIX" / "Netflix.com") group automatically,
@@ -49,14 +34,9 @@ export async function listDetectedSubscriptions(userId: string): Promise<Detecte
   const categoryById = new Map(categories.map((c) => [c.id, c]))
 
   return groups.map((group) => {
-    const frequency = classifyFrequency(group.dates)
+    const frequency = classifyFrequency(group.dates, group.amounts)
     const avgAmount = average(group.amounts)
-    const estimatedYearlyCostKrw =
-      frequency === "monthly"
-        ? avgAmount * 12
-        : frequency === "yearly"
-          ? avgAmount
-          : avgAmount * (group.occurrenceCount / LOOKBACK_MONTHS) * 12
+    const estimatedYearlyCostKrw = estimateYearlyCost(frequency, avgAmount)
     const category = group.categoryId ? categoryById.get(group.categoryId) : undefined
 
     return {
