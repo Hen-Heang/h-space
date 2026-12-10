@@ -55,6 +55,6 @@ export function summarizeMissionProgress(mission: DailyMission): MissionProgress
  * conversation + session first.
  */
 export function hubStepHref(item: MissionItem, fallback: string | null): string {
-  if (item.type === "scenario") return "/practice"
-  return fallback ?? "/practice"
+  if (item.type === "scenario") return "/learn"
+  return fallback ?? "/learn"
 }

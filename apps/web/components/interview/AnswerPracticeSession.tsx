@@ -806,7 +806,7 @@ export function AnswerPracticeSession({ preset }: { preset: AnswerPracticePreset
 function BackToExamPrep() {
   return (
     <Button asChild variant="ghost" size="sm" className="-ml-2 h-10">
-      <Link href="/interview">
+      <Link href="/korean-coach?section=exam">
         <ArrowLeft aria-hidden="true" /> Exam Prep
       </Link>
     </Button>

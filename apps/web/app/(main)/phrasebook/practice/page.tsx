@@ -60,7 +60,7 @@ function PhrasebookPracticeInner() {
     ? `/phrasebook/${collectionId}`
     : mode === "work"
       ? "/learn"
-      : "/phrasebook"
+      : "/vocab?type=phrases"
   // True when the mission's card no longer exists (deleted or archived).
   const [missingPick, setMissingPick] = useState(false)
 

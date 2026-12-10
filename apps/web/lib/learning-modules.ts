@@ -27,7 +27,7 @@ export const quickAccessModules: LearningModule[] = [
     id: "listening",
     title: "Listening",
     description: "Dialogues with a comprehension quiz",
-    href: "/listening",
+    href: "/korean-coach?section=listening",
     icon: Headphones,
   },
   {
@@ -41,7 +41,7 @@ export const quickAccessModules: LearningModule[] = [
     id: "phrases",
     title: "Phrases",
     description: "Workplace and daily Q&A",
-    href: "/phrasebook",
+    href: "/vocab?type=phrases",
     icon: MessagesSquare,
   },
 ]

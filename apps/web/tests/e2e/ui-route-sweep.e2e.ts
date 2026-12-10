@@ -305,6 +305,16 @@ const ROUTES = [
   `/goals/${GOAL_ID}/progress`,
   "/inbox",
   "/learn",
+  // Learning's merged pages (2026-12-10): Today's weekday plan, the
+  // Library's filter chips and Speak's sections.
+  "/learn?view=plan",
+  "/vocab?type=phrases",
+  "/vocab?type=grammar",
+  "/vocab?type=reading",
+  "/vocab?type=mistakes",
+  "/korean-coach?section=listening",
+  "/korean-coach?section=scenarios",
+  "/korean-coach?section=exam",
   "/learn/today",
   "/learn/foundations",
   "/practice",
@@ -352,7 +362,7 @@ const ROUTES = [
 const WIDTHS = [320, 375, 390, 430, 768, 1024, 1440]
 
 function slug(route: string) {
-  return route.replace(/^\//, "").replace(/[/[\]]/g, "_") || "root"
+  return route.replace(/^\//, "").replace(/[/[\]?=&]/g, "_") || "root"
 }
 
 test.describe("UI route sweep", () => {

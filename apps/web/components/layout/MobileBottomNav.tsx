@@ -31,7 +31,7 @@ function TabLabel({ active, children }: { active: boolean; children: React.React
 }
 
 /**
- * Mobile bottom bar: Home · Plan · Finance · Learn (`mobileNavItems`, the
+ * Mobile bottom bar: Home · Planner · Finance · Learning (`mobileNavItems`, the
  * sidebar's order) plus a "More" trigger that opens `MoreSheet` (Settings,
  * then every page by workspace). More reads as current on any route
  * none of the four tabs owns.
