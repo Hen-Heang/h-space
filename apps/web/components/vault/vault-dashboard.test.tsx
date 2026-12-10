@@ -391,6 +391,8 @@ describe("H-Vault synced through /api/vault", () => {
     expect(screen.queryAllByRole("article")).toHaveLength(0)
     expect(screen.queryByRole("button", { name: "Add account" })).toBeNull()
     expect(screen.queryByText(/Demo mode/)).toBeNull()
+    expect(screen.queryByRole("region", { name: "Overview" })).toBeNull()
+    expect(screen.queryByText("0")).toBeNull()
     // The encrypted list is never requested while locked.
     expect(sent.some((p) => p.endsWith("/items"))).toBe(false)
   })
@@ -408,6 +410,7 @@ describe("H-Vault synced through /api/vault", () => {
       await screen.findByRole("heading", { name: "H-Vault is unavailable right now." }),
     ).toBeTruthy()
     expect(screen.getByText(/safe and still encrypted/)).toBeTruthy()
+    expect(screen.queryByRole("region", { name: "Overview" })).toBeNull()
     expect(screen.queryByRole("heading", { name: "Your vault is locked" })).toBeNull()
     expect(screen.queryByRole("button", { name: "Unlock vault" })).toBeNull()
 
