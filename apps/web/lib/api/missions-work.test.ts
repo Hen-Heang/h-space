@@ -131,7 +131,7 @@ beforeEach(() => {
 
 describe("missionsApi.getOrCreateToday with the work focus", () => {
   it("persists a work_message step pointing at a work card, within the budget", async () => {
-    const mission = await missionsApi.getOrCreateToday()
+    const mission = await missionsApi.getOrCreateToday(true)
     const work = mission.items.find((i) => i.type === "work_message")
     expect(work?.referenceIds).toHaveLength(1)
     expect(["work-1", "work-2"]).toContain(work!.referenceIds[0])
@@ -140,9 +140,9 @@ describe("missionsApi.getOrCreateToday with the work focus", () => {
   })
 
   it("returns the same persisted mission on a refresh — nothing is regenerated", async () => {
-    const first = await missionsApi.getOrCreateToday()
+    const first = await missionsApi.getOrCreateToday(true)
     workCards.mockResolvedValueOnce([{ id: "work-9" }])
-    const second = await missionsApi.getOrCreateToday()
+    const second = await missionsApi.getOrCreateToday(true)
     expect(second.id).toBe(first.id)
     expect(second.items.map((i) => i.id)).toEqual(first.items.map((i) => i.id))
     expect(table("kori_daily_missions")).toHaveLength(1)
@@ -150,7 +150,7 @@ describe("missionsApi.getOrCreateToday with the work focus", () => {
 
   it("still creates today's items when the database doesn't know work_message yet", async () => {
     workTypeAllowed = false
-    const mission = await missionsApi.getOrCreateToday()
+    const mission = await missionsApi.getOrCreateToday(true)
     expect(mission.items.length).toBeGreaterThan(0)
     expect(mission.items.some((i) => i.type === "work_message")).toBe(false)
     expect(table("kori_daily_missions")).toHaveLength(1)
@@ -159,7 +159,7 @@ describe("missionsApi.getOrCreateToday with the work focus", () => {
 
 describe("missionsApi.refreshProgress for work_message", () => {
   async function setup() {
-    const mission = await missionsApi.getOrCreateToday()
+    const mission = await missionsApi.getOrCreateToday(true)
     const work = mission.items.find((i) => i.type === "work_message")!
     table("kori_phrase_cards").push({ id: work.referenceIds[0], user_id: "user-a", active: true })
     return { mission, work }
@@ -209,7 +209,7 @@ describe("missionsApi.refreshProgress for work_message", () => {
   })
 
   it("accepts any graded reply today when the picked card was deleted", async () => {
-    const mission = await missionsApi.getOrCreateToday()
+    const mission = await missionsApi.getOrCreateToday(true)
     const work = mission.items.find((i) => i.type === "work_message")!
     // No card row: it was deleted after the mission was built.
     table("kori_phrase_attempts").push({

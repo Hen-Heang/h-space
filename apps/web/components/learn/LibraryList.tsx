@@ -1,21 +1,21 @@
 import Link from "next/link"
 import { CalendarDays, ChevronRight } from "lucide-react"
 
-import { navSections, workspaceTabs, type NavItem } from "@/lib/navigation"
+import { linkPath, navSections, workspaceTabs, type NavItem } from "@/lib/navigation"
 
 import { RoadmapLibraryItem } from "./RoadmapLibraryItem"
 
-// The rest of the Learning workspace — routes that are neither a Learning tab
-// nor the hub itself (Foundations, Reading, Scenarios, Exam Prep, History).
-// Derived from the registry so a new Learning route shows up here without a
-// second list to maintain. The weekday study plan (/practice/today) isn't a
-// registry entry, so it's appended by hand; so is the dev roadmap, which the
-// registry files under the Planner (RoadmapLibraryItem).
-const tabIds = new Set((workspaceTabs.learn ?? []).map((tab) => tab.id))
+// The rest of the Learning workspace — routes that don't open inside one of
+// its three tabs (Today, Library, Speak), such as History. Derived from the
+// registry so a new Learning route shows up here without a second list to
+// maintain. The weekday study plan (Today's ?view=plan) isn't a registry
+// entry, so it's appended by hand; so is the dev roadmap, which the registry
+// files under the Planner (RoadmapLibraryItem).
+const tabPaths = new Set((workspaceTabs.learn ?? []).map((tab) => linkPath(tab.href)))
 
 const weekdayPlan: NavItem = {
   id: "learn-weekday-plan",
-  href: "/practice/today",
+  href: "/learn?view=plan",
   label: "Weekday study plan",
   icon: CalendarDays,
   description: "A topic for each weekday, with a timed schedule",
@@ -23,7 +23,7 @@ const weekdayPlan: NavItem = {
 
 const libraryItems: NavItem[] = [
   ...(navSections.find((s) => s.id === "learn")?.items ?? []).filter(
-    (item) => !item.soon && !tabIds.has(item.id),
+    (item) => !item.soon && !tabPaths.has(linkPath(item.href)),
   ),
   weekdayPlan,
 ]

@@ -28,6 +28,7 @@ import {
   loadReadingUnits,
   subscribeReadingUnits,
 } from "@/lib/reading-store"
+import { matchesLibraryQuery } from "@/lib/learning/library"
 import { cn } from "@/lib/utils"
 import { EmptyState } from "@/components/ui/empty-state"
 
@@ -43,7 +44,8 @@ const itemVariants = {
 
 const CATEGORY_ORDER: ReadingCategory[] = ["DAILY_LIFE", "CULTURE", "BEGINNER_STORY"]
 
-export function ReadingHome() {
+/** `query` filters the unit list (the Learning Library search box). */
+export function ReadingHome({ query = "" }: { query?: string } = {}) {
   const progress = useSyncExternalStore(
     subscribeReadingProgress,
     getReadingProgress,
@@ -162,6 +164,7 @@ export function ReadingHome() {
         // original (created_at) order thanks to the stable sort.
         const categoryUnits = units
           .filter((u) => u.category === category)
+          .filter((u) => matchesLibraryQuery(query, [u.title, u.titleEnglish, u.summary]))
           .sort(
             (a, b) =>
               Number(Boolean(progress[b.id]?.pinned)) - Number(Boolean(progress[a.id]?.pinned)),

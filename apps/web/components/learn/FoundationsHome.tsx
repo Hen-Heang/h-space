@@ -18,6 +18,7 @@ import { containerVariants, itemVariants } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import type { LearnTrack } from "@/lib/types"
 import { EmptyState } from "@/components/ui/empty-state"
+import { matchesLibraryQuery } from "@/lib/learning/library"
 
 const TRACKS: Array<{
   key: LearnTrack
@@ -50,7 +51,7 @@ const TRACKS: Array<{
 ]
 
 // The open track survives the round trip into a lesson and back (the URL stays
-// /phrasebook?mode=foundations). Per tab, per visit — a convenience only.
+// /vocab?type=grammar). Per tab, per visit — a convenience only.
 const TRACK_KEY = "koriai-foundations-track"
 
 function isTrack(value: string | null): value is LearnTrack {
@@ -60,9 +61,10 @@ function isTrack(value: string | null): value is LearnTrack {
 /**
  * Korean Foundations — lesson tracks (Survival / Alphabet / Grammar) with
  * per-lesson progress. Rendered as the "Foundations" mode of the merged
- * Phrasebook hub (`/phrasebook?mode=foundations`).
+ * Phrasebook hub (`/vocab?type=grammar`).
  */
-export function FoundationsHome() {
+/** `query` filters the lesson list (the Learning Library search box). */
+export function FoundationsHome({ query = "" }: { query?: string } = {}) {
   useSessionTimer("foundations")
   const [storedTrack, writeTrack] = useBrowserStorage("session", TRACK_KEY)
   const track: LearnTrack = isTrack(storedTrack) ? storedTrack : "survival"
@@ -160,47 +162,49 @@ export function FoundationsHome() {
           </motion.div>
 
           <motion.ol variants={container} className="app-surface divide-y divide-border">
-            {lessons.map((lesson) => {
-              const status = lessonStatus(lesson)
-              const isNext = lesson.id === upNext?.id
-              return (
-                <motion.li key={lesson.id} variants={item}>
-                  <Link
-                    href={`/learn/${lesson.id}`}
-                    aria-current={isNext ? "step" : undefined}
-                    className={cn(
-                      "group flex min-h-16 items-center gap-3 px-4 py-3 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                      isNext && "bg-primary/[0.04]",
-                    )}
-                  >
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-sm font-semibold tabular-nums text-muted-foreground">
-                      {lesson.order}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold text-foreground">
-                        {lesson.title}
+            {lessons
+              .filter((lesson) => matchesLibraryQuery(query, [lesson.title, lesson.subtitle]))
+              .map((lesson) => {
+                const status = lessonStatus(lesson)
+                const isNext = lesson.id === upNext?.id
+                return (
+                  <motion.li key={lesson.id} variants={item}>
+                    <Link
+                      href={`/learn/${lesson.id}`}
+                      aria-current={isNext ? "step" : undefined}
+                      className={cn(
+                        "group flex min-h-16 items-center gap-3 px-4 py-3 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                        isNext && "bg-primary/[0.04]",
+                      )}
+                    >
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-sm font-semibold tabular-nums text-muted-foreground">
+                        {lesson.order}
                       </span>
-                      <span className="block truncate text-xs text-muted-foreground">
-                        {lesson.subtitle}
-                      </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                        <StatusBadge status={status} />
-                        <span>{lesson.level}</span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock aria-hidden="true" className="size-3" />
-                          {lesson.estimatedMinutes} min
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-foreground">
+                          {lesson.title}
                         </span>
-                        {status === "in_progress" && <span>Best {lesson.progress}%</span>}
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {lesson.subtitle}
+                        </span>
+                        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                          <StatusBadge status={status} />
+                          <span>{lesson.level}</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock aria-hidden="true" className="size-3" />
+                            {lesson.estimatedMinutes} min
+                          </span>
+                          {status === "in_progress" && <span>Best {lesson.progress}%</span>}
+                        </span>
                       </span>
-                    </span>
-                    <ChevronRight
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5"
-                    />
-                  </Link>
-                </motion.li>
-              )
-            })}
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5"
+                      />
+                    </Link>
+                  </motion.li>
+                )
+              })}
           </motion.ol>
         </>
       )}

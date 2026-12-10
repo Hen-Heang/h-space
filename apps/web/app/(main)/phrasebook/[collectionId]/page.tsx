@@ -122,7 +122,7 @@ export default function PhraseCollectionPage() {
   if (error || !collection) {
     return (
       <div className="space-y-4 pb-12">
-        <BackLink href="/phrasebook" label="Phrasebook" />
+        <BackLink href="/vocab?type=phrases" label="Phrasebook" />
         <ErrorBanner>{error || "Collection not found."}</ErrorBanner>
       </div>
     )
@@ -136,7 +136,7 @@ export default function PhraseCollectionPage() {
       className="space-y-6 pb-12"
     >
       <motion.div variants={itemVariants}>
-        <BackLink href="/phrasebook" label="Phrasebook" />
+        <BackLink href="/vocab?type=phrases" label="Phrasebook" />
       </motion.div>
 
       <motion.div

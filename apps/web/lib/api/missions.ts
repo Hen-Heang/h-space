@@ -152,7 +152,7 @@ async function loadWorkMessageCandidates(): Promise<WorkMessageCandidate[]> {
   }
 }
 
-async function buildContext(dateKey: string): Promise<MissionContext> {
+async function buildContext(dateKey: string, aiEnabled: boolean): Promise<MissionContext> {
   const [
     profileRes,
     coachPrefsRes,
@@ -194,6 +194,7 @@ async function buildContext(dateKey: string): Promise<MissionContext> {
 
   return {
     dateKey,
+    aiEnabled,
     koreanLevel: profileRes.data?.korean_level ?? "BEGINNER",
     learningGoal,
     availableMinutes: coachPrefsRes.data?.daily_practice_goal_minutes ?? DEFAULT_DAILY_GOAL_MINUTES,
@@ -250,13 +251,13 @@ export const missionsApi = {
 
   // Generates and persists today's mission on first call of the day; every
   // later call the same day returns the exact same persisted rows.
-  getOrCreateToday: async (): Promise<DailyMission> => {
+  getOrCreateToday: async (aiEnabled = false): Promise<DailyMission> => {
     const userId = requireUserId()
     const dateKey = await todayDateKey()
     const existing = await fetchMission(userId, dateKey)
     if (existing) return existing
 
-    const context = await buildContext(dateKey)
+    const context = await buildContext(dateKey, aiEnabled)
     let plan = buildDailyMission(context)
 
     const { data: missionRow, error: missionError } = await supabase

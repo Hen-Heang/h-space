@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation"
 
-// Reading is merged into Phrasebook as a "Reading" mode — same hub route,
-// same mode switcher (Phrases/Reading) — so it belongs there rather than as
-// its own page. Kept as a redirect stub so old bookmarks and links still
-// work — same pattern as /ask-hengo.
+// Reading is a filter in Learning › Library (/vocab?type=reading) since
+// 2026-12-10 (it was a Phrasebook mode before). Units stay at /reading/[id].
+// Kept as a redirect stub so old bookmarks and links still work.
 export default function ReadingRedirect() {
-  redirect("/phrasebook?mode=reading")
+  redirect("/vocab?type=reading")
 }

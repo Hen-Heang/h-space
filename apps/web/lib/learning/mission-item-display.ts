@@ -73,7 +73,7 @@ export function missionItemHref(item: MissionItem): string | null {
     case "listening":
       return `/listening${item.referenceIds[0] ? `?topic=${encodeURIComponent(item.referenceIds[0])}` : ""}`
     case "interview":
-      return "/interview"
+      return "/korean-coach?section=exam"
     case "phrase_review":
       return "/phrasebook/practice?mode=review"
     // The exact card the engine picked, so the step and its evidence match.

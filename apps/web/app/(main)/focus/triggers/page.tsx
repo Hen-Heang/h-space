@@ -7,7 +7,7 @@ export default function FocusTriggersRedirect() {
   const router = useRouter()
 
   useEffect(() => {
-    router.replace("/growth/recovery/triggers")
+    router.replace("/growth/recovery/plan#triggers")
   }, [router])
 
   return null

@@ -736,7 +736,7 @@ export default function InterviewScriptPage() {
         <div className="mx-auto flex max-w-[1180px] items-center gap-2">
           {/* Phones already get a back arrow in the shell's MobileHeader. */}
           <Link
-            href="/interview"
+            href="/korean-coach?section=exam"
             aria-label="Back to Exam Prep"
             className="hidden size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:inline-flex"
           >

@@ -5,21 +5,16 @@ import { motion } from "motion/react"
 import {
   Activity,
   ArrowRight,
-  BarChart3,
   CalendarCheck2,
   CheckCircle2,
   ClipboardCheck,
   HeartHandshake,
   History,
-  Lightbulb,
-  ListChecks,
   LockKeyhole,
-  Settings2,
   ShieldCheck,
   Sparkles,
   Target,
   Waves,
-  Waypoints,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -93,7 +88,7 @@ export function RecoveryDashboard({
       .slice(0, 1)
       .map((habit) => ({ label: `Complete ${habit.label}`, href: "/growth/habits" })),
     { label: "Review five vocabulary cards", href: "/vocab" },
-    { label: "Practice one workplace Korean phrase", href: "/practice" },
+    { label: "Practice one workplace Korean phrase", href: "/learn" },
     { label: "Take a ten-minute walk", href: "/growth/recovery/urge" },
   ]
     .filter(
@@ -141,79 +136,23 @@ export function RecoveryDashboard({
     },
   ]
 
-  const sections = [
-    {
-      href: "/growth/recovery/check-in",
-      label: "Today",
-      description: "Morning or evening check-in",
-      icon: CalendarCheck2,
-      color: "bg-blue-500/10 text-blue-600 dark:bg-blue-400/10 dark:text-blue-400",
-    },
-    {
-      href: "/growth/recovery/urge",
-      label: "Urge Rescue",
-      description: "Pause, ground, and choose a next action",
-      icon: Waves,
-      color: "bg-cyan-500/10 text-cyan-600 dark:bg-cyan-400/10 dark:text-cyan-400",
-    },
-    {
-      href: "/growth/recovery/plan",
-      label: "Recovery Plan",
-      description: "When–Then plans and environment protection",
-      icon: ListChecks,
-      color: "bg-muted text-muted-foreground",
-    },
-    {
-      href: "/growth/recovery/triggers",
-      label: "Trigger Map",
-      description: "Edit tags and understand patterns",
-      icon: Waypoints,
-      color: "bg-amber-500/10 text-amber-600 dark:bg-amber-400/10 dark:text-amber-400",
-    },
-    {
-      href: "/growth/recovery/insights",
-      label: "Progress & Insights",
-      description: "Transparent, deterministic trends",
-      icon: BarChart3,
-      color: "bg-sky-500/10 text-sky-600 dark:bg-sky-400/10 dark:text-sky-400",
-    },
-    {
-      href: "/growth/recovery/review",
-      label: "Weekly Review",
-      description: "Learn, adjust, and choose one experiment",
-      icon: Lightbulb,
-      color: "bg-yellow-500/10 text-yellow-600 dark:bg-yellow-400/10 dark:text-yellow-400",
-    },
-    {
-      href: "/growth/recovery/settings",
-      label: "Privacy Settings",
-      description: "Lock, notifications, export, and delete",
-      icon: Settings2,
-      color: "bg-slate-500/10 text-slate-600 dark:bg-slate-400/10 dark:text-slate-400",
-    },
-  ]
-
   return (
-    <div className="space-y-6 pb-12 sm:space-y-7">
+    <div className="space-y-6 sm:space-y-7">
       <motion.header
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-lg border border-primary/15 bg-slate-950 p-5 text-white shadow-sm sm:p-6"
+        className="rounded-lg border border-border bg-card p-5 shadow-sm sm:p-6"
       >
-        <div
-          className="absolute -right-16 -top-20 size-44 rounded-full bg-blue-500/15 blur-3xl"
-          aria-hidden="true"
-        />
-        <div className="relative">
+        <div>
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-medium text-blue-300">Recovery workspace</p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-[1.75rem]">
+              <p className="text-xs font-medium text-muted-foreground">Today</p>
+              <h2 className="mt-1 text-xl font-semibold tracking-tight text-foreground">
                 {greeting()}
                 {displayName ? `, ${displayName.split(" ")[0]}` : ""}
               </h2>
             </div>
-            <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 text-xs text-white/70">
+            <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3 text-xs text-muted-foreground">
               {recoveryLockEnabled ? (
                 <LockKeyhole size={14} aria-hidden="true" />
               ) : (
@@ -222,22 +161,18 @@ export function RecoveryDashboard({
               {recoveryLockEnabled ? "Lock on" : "Private"}
             </span>
           </div>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-white/75">
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
             {target.recoveryStatement ||
               "Create space between a difficult moment and your next action."}
           </p>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-            <Button asChild className="h-11 bg-white text-slate-950 hover:bg-white/90 sm:min-w-48">
+            <Button asChild className="h-11 sm:min-w-48">
               <Link href="/growth/recovery/urge">
-                <Waves size={18} aria-hidden="true" />I Have an Urge
+                <Waves size={18} aria-hidden="true" />I have an urge · Pause
               </Link>
             </Button>
-            <Button
-              asChild
-              variant="outline"
-              className="h-11 border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white"
-            >
-              <Link href="/growth/recovery/check-in">
+            <Button asChild variant="outline" className="h-11">
+              <Link href="#check-in">
                 <CalendarCheck2 size={18} aria-hidden="true" />
                 Check in
               </Link>
@@ -437,37 +372,6 @@ export function RecoveryDashboard({
           </p>
         </div>
       )}
-
-      <section aria-labelledby="recovery-tools-title">
-        <p className="app-kicker">Recovery tools</p>
-        <h2 id="recovery-tools-title" className="mt-1 text-xl font-semibold">
-          Use the right tool for the moment
-        </h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {sections.map(({ href, label, description, icon: Icon, color }) => (
-            <Link
-              key={href}
-              href={href}
-              className="group flex min-h-20 items-center gap-3 rounded-lg border border-border/70 bg-card p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span
-                className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${color}`}
-              >
-                <Icon size={18} aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">{label}</p>
-                <p className="mt-1 text-sm leading-5 text-muted-foreground">{description}</p>
-              </div>
-              <ArrowRight
-                size={16}
-                className="text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </Link>
-          ))}
-        </div>
-      </section>
     </div>
   )
 }

@@ -244,7 +244,7 @@ export async function retrieveMemoryContext(
       snippet: snippet(
         `"${row.original_text}" → "${row.corrected_text}"${row.explanation ? ` (${row.explanation})` : ""}`,
       ),
-      href: "/korean-coach/mistakes",
+      href: "/vocab?type=mistakes",
     })
   }
 
@@ -279,7 +279,7 @@ export async function retrieveMemoryContext(
       snippet: snippet(
         `${row.occurred_at.slice(0, 10)}${row.category ? ` (${row.category})` : ""}${row.notes ? ` — ${row.notes}` : ""}`,
       ),
-      href: "/timeline",
+      href: "/progress?tab=timeline",
     })
   }
 

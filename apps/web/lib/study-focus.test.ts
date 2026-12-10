@@ -64,7 +64,7 @@ describe("getStudyFocus", () => {
         }),
       ),
     ).toMatchObject({
-      ctaHref: "/practice",
+      ctaHref: "/learn",
       badge: "Keep momentum",
     })
   })

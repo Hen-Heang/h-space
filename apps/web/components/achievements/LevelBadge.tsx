@@ -1,42 +1,37 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Trophy } from "lucide-react"
 
-import { achievementsApi } from "@/lib/api"
+import { useAchievementSummary } from "@/hooks/useAchievementSummary"
 import { cn } from "@/lib/utils"
-import type { LevelInfo } from "@/lib/types"
 
 // Compact XP/level pill surfaced in the shell header — Achievements lives
 // behind a single click everywhere, not just on its own hidden-away page.
+// Shares the summary query with Progress, so opening Achievements or Stats
+// doesn't fetch it again.
 export function LevelBadge({ className }: { className?: string }) {
-  const [level, setLevel] = useState<LevelInfo | null>(null)
+  const { data, refetch } = useAchievementSummary()
+  const level = data?.level ?? null
   const pathname = usePathname()
+  const lastPath = useRef(pathname)
+
+  // The badge lives in the persistent app shell, so it never remounts on
+  // navigation — refetch on every route change (and tab refocus) so XP
+  // earned mid-session and on other pages actually shows up here.
+  useEffect(() => {
+    if (pathname === lastPath.current) return
+    lastPath.current = pathname
+    void refetch()
+  }, [pathname, refetch])
 
   useEffect(() => {
-    let active = true
-    // The badge lives in the persistent app shell, so it never remounts on
-    // navigation — refetch on every route change (and tab refocus) so XP
-    // earned mid-session and on other pages actually shows up here.
-    function refresh() {
-      achievementsApi
-        .getSummary()
-        .then((summary) => {
-          if (active) setLevel(summary.level)
-        })
-        .catch(() => {
-          /* badge is decorative — fail silently */
-        })
-    }
-    refresh()
+    const refresh = () => void refetch()
     window.addEventListener("focus", refresh)
-    return () => {
-      active = false
-      window.removeEventListener("focus", refresh)
-    }
-  }, [pathname])
+    return () => window.removeEventListener("focus", refresh)
+  }, [refetch])
 
   if (!level) {
     return (
@@ -57,7 +52,7 @@ export function LevelBadge({ className }: { className?: string }) {
 
   return (
     <Link
-      href="/achievements"
+      href="/progress?tab=achievements"
       title={`Level ${level.level} · ${level.totalXp} XP${level.xpForNextLevel ? ` · ${level.xpIntoLevel}/${level.xpForNextLevel} to next level` : ""}`}
       className={cn(
         "flex flex-col gap-1 rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1.5 text-amber-700 transition-transform hover:scale-105 active:scale-95 dark:text-amber-400",

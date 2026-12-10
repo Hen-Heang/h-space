@@ -158,7 +158,7 @@ export function UrgeRescueFlow({
           "hengo-recovery-debrief",
           JSON.stringify({ eventId: event.id, habitId: target.id }),
         )
-        router.push("/growth/recovery/debrief")
+        router.push("/growth/recovery/insights?section=debrief")
         return
       }
       setStage("complete")

@@ -28,6 +28,17 @@ describe("SEC-01A proxy matcher", () => {
   it.each(OTHER_PATHS)("never runs for %s", (path) => {
     expect(unstable_doesMiddlewareMatch({ config, url: path })).toBe(false)
   })
+
+  it("runs for pages, prefetches included, so the auth guard can't be skipped", () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: "/dashboard" })).toBe(true)
+    expect(
+      unstable_doesMiddlewareMatch({
+        config,
+        url: "/dashboard",
+        headers: { "next-router-prefetch": "1" },
+      }),
+    ).toBe(true)
+  })
 })
 
 describe("SEC-01A proxy with the switches off (default)", () => {
@@ -117,5 +128,32 @@ describe("auth guard", () => {
       "https://h-space.test/login?next=%2Fnotes%2Fabc%3Fx%3D1",
     )
     expect((await proxy(get("/home"))).headers.get("location")).toBe("https://h-space.test/login")
+  })
+})
+
+describe("CSP nonce for pages", () => {
+  const page = () => proxy(new NextRequest("https://h-space.test/login"))
+
+  it("sets a per-request nonce CSP without unsafe-inline scripts", async () => {
+    const csp = (await page()).headers.get("content-security-policy") ?? ""
+    const scripts = csp.split("; ").find((d) => d.startsWith("script-src ")) ?? ""
+    expect(scripts).toMatch(/'nonce-[A-Za-z0-9+/=]+'/)
+    expect(scripts).not.toContain("'unsafe-inline'")
+    expect(csp).toContain("https://api.openai.com")
+  })
+
+  it("uses a fresh nonce each request", async () => {
+    const get = async () => (await page()).headers.get("content-security-policy")
+    expect(await get()).not.toBe(await get())
+  })
+
+  it("does not send a page CSP on the signed-out redirect, but does on a public page", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.test")
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test")
+    const redirect = await proxy(new NextRequest("https://h-space.test/home"))
+    expect(redirect.status).toBe(307)
+    const login = await page()
+    expect(passedThrough(login)).toBe(true)
+    expect(login.headers.get("content-security-policy")).toContain("'nonce-")
   })
 })

@@ -69,10 +69,25 @@ describe("nav model integrity", () => {
     expect(primarySections.map((s) => s.id)).not.toContain("today")
   })
 
-  it("renames the old learning 'Today' entry to Practice", () => {
+  it("leads Learning with its three tabs, keeping every older id", () => {
     const learn = navSections.find((s) => s.id === "learn")!
-    expect(learn.items[0]).toMatchObject({ href: "/practice", label: "Practice" })
-    expect(learn.items.map((i) => i.label)).not.toContain("Today")
+    expect(learn.items.slice(0, 3).map((i) => [i.id, i.href, i.label])).toEqual([
+      ["learn-hub", "/learn", "Today"],
+      ["learn-vocab", "/vocab", "Library"],
+      ["learn-korean-coach", "/korean-coach", "Speak"],
+    ])
+    // Stored nav ids never change; merged pages point at their new home.
+    for (const [id, href] of [
+      ["learn-practice", "/learn"],
+      ["learn-phrasebook", "/vocab?type=phrases"],
+      ["learn-foundations", "/vocab?type=grammar"],
+      ["learn-reading", "/vocab?type=reading"],
+      ["learn-listening", "/korean-coach?section=listening"],
+      ["learn-scenarios", "/korean-coach?section=scenarios"],
+      ["learn-interview", "/korean-coach?section=exam"],
+    ]) {
+      expect(navItem(id).href).toBe(href)
+    }
   })
 
   it("represents /home as the global Overview destination", () => {
@@ -83,28 +98,30 @@ describe("nav model integrity", () => {
     const hrefs = allNavItems.map((i) => i.href)
     for (const href of [
       "/home",
-      "/practice",
       "/vocab",
       "/learn",
-      "/phrasebook?mode=reading",
-      "/listening",
-      "/scenarios",
-      "/interview",
+      "/vocab?type=phrases",
+      "/vocab?type=grammar",
+      "/vocab?type=reading",
+      "/vocab?type=mistakes",
+      "/korean-coach",
+      "/korean-coach?section=listening",
+      "/korean-coach?section=scenarios",
+      "/korean-coach?section=exam",
       "/goals/overview",
       "/goals",
       "/goals/tasks",
       "/goals/calendar",
       "/roadmap",
       "/inbox",
-      "/growth",
       "/growth/habits",
+      "/growth/journal",
+      "/growth/journal?template=morning",
       "/growth/recovery",
       "/progress",
-      "/achievements",
-      "/statistics",
-      "/history",
-      "/timeline",
-      "/review/morning",
+      "/progress?tab=achievements",
+      "/progress?tab=timeline",
+      "/progress?part=korean",
       "/ask-hengo/memories",
       "/chat",
       "/chat?mode=analyze",
@@ -245,6 +262,8 @@ describe("section (workspace) selection", () => {
     // Retired Notes has no owning section (its routes redirect to /inbox).
     expect(getSectionForPath("/notes")).toBeUndefined()
     expect(getSectionForPath("/timeline")?.id).toBe("memory")
+    expect(getSectionForPath("/progress", "tab=timeline")?.id).toBe("grow")
+    expect(getSectionForPath("/progress", "part=korean")?.id).toBe("grow")
     expect(getSectionForPath("/history")?.id).toBe("learn")
     expect(getSectionForPath("/apps")?.id).toBe("apps")
     expect(getSectionForPath("/inbox")?.id).toBe("plan")
@@ -257,7 +276,8 @@ describe("section (workspace) selection", () => {
   })
 
   it("resolves the active item for header titles", () => {
-    expect(getActiveNavItem("/statistics")?.label).toBe("Statistics")
+    expect(getActiveNavItem("/progress")?.label).toBe("Progress")
+    expect(getActiveNavItem("/growth/journal", "template=weekly")?.label).toBe("Reflect")
     expect(getActiveNavItem("/chat", "mode=corrections")?.label).toBe("Corrections")
   })
 
@@ -363,20 +383,27 @@ describe("global sidebar: workspaces and tools", () => {
 describe("workspace tabs (secondary navigation)", () => {
   const ids = (items: NavItem[] | undefined) => (items ?? []).map((i) => i.id)
 
-  it("gives the Planner Tasks · Goals · Inbox, keeping Calendar and Overview as routes", () => {
-    expect(workspaceTabs.plan!.map((i) => i.label)).toEqual(["Tasks", "Goals", "Inbox"])
+  it("gives the Planner Tasks · Goals · Calendar · Inbox, keeping Overview as a route", () => {
+    expect(workspaceTabs.plan!.map((i) => i.label)).toEqual(["Tasks", "Goals", "Calendar", "Inbox"])
     // No longer tabs, still registered: titles, Quick Switcher, bookmarks.
     expect(getActiveNavItem("/goals/calendar")?.id).toBe("goals-calendar")
     expect(getActiveNavItem("/goals/overview")?.id).toBe("goals-overview")
   })
 
   it("gives Memory, Growth and My Apps their pages", () => {
-    expect(ids(workspaceTabs.memory)).toEqual(["memory-hub", "review-timeline"])
+    // Timeline is a Progress tab since 2026-12-10.
+    expect(ids(workspaceTabs.memory)).toEqual(["memory-hub"])
     expect(ids(workspaceTabs.grow)).toEqual([
-      "growth-hub",
       "growth-habits",
       "growth-journal",
+      "growth-recovery",
       "grow-progress",
+    ])
+    expect(workspaceTabs.grow!.map((i) => i.label)).toEqual([
+      "Habits",
+      "Reflect",
+      "Recovery",
+      "Progress",
     ])
     expect(ids(workspaceTabs.apps)).toEqual(["apps-catalog", "apps-vault"])
     expect(navItem("apps-luyra")).toMatchObject({
@@ -417,49 +444,60 @@ describe("workspace tabs (secondary navigation)", () => {
   it("picks exactly one active tab even where prefixes overlap", () => {
     const plan = workspaceTabs.plan!
     expect(getActiveTab(plan, "/goals/tasks")?.id).toBe("goals-tasks")
-    // Calendar is its own registered route, so it doesn't light Goals.
-    expect(getActiveTab(plan, "/goals/calendar")).toBeUndefined()
+    // Calendar is its own tab, so it does not light Goals.
+    expect(getActiveTab(plan, "/goals/calendar")?.id).toBe("goals-calendar")
     expect(getActiveTab(plan, "/goals")?.id).toBe("goals-goals")
     expect(getActiveTab(plan, "/goals/abc-123")?.id).toBe("goals-goals")
     expect(getActiveTab(plan, "/inbox")?.id).toBe("plan-inbox")
     const grow = workspaceTabs.grow!
-    expect(getActiveTab(grow, "/growth")?.id).toBe("growth-hub")
     expect(getActiveTab(grow, "/growth/habits")?.id).toBe("growth-habits")
-    // Recovery is reached from the Growth overview, not a tab.
-    expect(getActiveTab(grow, "/growth/recovery")).toBeUndefined()
+    expect(getActiveTab(grow, "/growth/habits/abc-123")?.id).toBe("growth-habits")
+    expect(getActiveTab(grow, "/growth/journal")?.id).toBe("growth-journal")
+    // Recovery is a tab; its Plan and Insights screens keep it lit.
+    for (const route of [
+      "/growth/recovery",
+      "/growth/recovery/plan",
+      "/growth/recovery/insights",
+      "/growth/recovery/abc-123",
+    ]) {
+      expect(getActiveTab(grow, route)?.id, route).toBe("growth-recovery")
+    }
+    expect(getActiveTab(grow, "/progress")?.id).toBe("grow-progress")
   })
 
-  it("gives Learning its everyday areas and lights the right one on sub-routes", () => {
+  it("gives Learning three tabs and always lights the one that owns the page", () => {
     const learn = workspaceTabs.learn!
-    expect(learn.map((i) => i.label)).toEqual([
-      "Vocabulary",
-      "Learning Hub",
-      "Practice",
-      "Phrasebook",
-      "Korean Coach",
-      "Listening",
-    ])
-    expect(getActiveTab(learn, "/learn")?.id).toBe("learn-hub")
-    expect(getActiveTab(learn, "/practice/today")?.id).toBe("learn-practice")
-    expect(getActiveTab(learn, "/vocab")?.id).toBe("learn-vocab")
-    // Tabs match without search params, so ?mode=reading|foundations keeps Phrasebook lit.
-    expect(getActiveTab(learn, "/phrasebook")?.id).toBe("learn-phrasebook")
-    expect(getActiveTab(learn, "/phrasebook/practice")?.id).toBe("learn-phrasebook")
-    expect(getActiveTab(learn, "/korean-coach/practice/abc")?.id).toBe("learn-korean-coach")
-    expect(getActiveTab(learn, "/listening")?.id).toBe("learn-listening")
-    // Library routes aren't tabs.
+    expect(learn.map((i) => i.label)).toEqual(["Today", "Library", "Speak"])
+    const cases: Array<[string, string]> = [
+      ["/learn", "learn-hub"],
+      ["/vocab", "learn-vocab"],
+      ["/learn/lesson-1", "learn-vocab"],
+      ["/phrasebook/practice", "learn-vocab"],
+      ["/phrasebook/abc", "learn-vocab"],
+      ["/reading/unit-1", "learn-vocab"],
+      ["/korean-coach", "learn-korean-coach"],
+      ["/korean-coach/practice/abc", "learn-korean-coach"],
+      ["/korean-coach/history", "learn-korean-coach"],
+      ["/interview/script", "learn-korean-coach"],
+    ]
+    for (const [path, id] of cases) {
+      expect(getActiveTab(learn, path)?.id, path).toBe(id)
+    }
+    // Tabs match without search params, so every chip and section keeps its tab lit.
+    expect(getActiveTab(learn, "/vocab", "type=mistakes")?.id).toBe("learn-vocab")
+    expect(getActiveTab(learn, "/korean-coach", "section=exam")?.id).toBe("learn-korean-coach")
+    // History has no tab; it is in Today's Library list.
     expect(getActiveTab(learn, "/history")).toBeUndefined()
-    expect(getActiveTab(learn, "/interview")).toBeUndefined()
   })
 })
 
 describe("mobile bottom bar + More", () => {
-  it("has Home · Plan · Finance · Learn before the More trigger, in the sidebar's order", () => {
+  it("has Home · Planner · Finance · Learning before the More trigger, in the sidebar's order", () => {
     expect(mobileNavItems.map((i) => i.shortLabel ?? i.label)).toEqual([
       "Home",
-      "Plan",
+      "Planner",
       "Finance",
-      "Learn",
+      "Learning",
     ])
     expect(mobileNavItems).toEqual(workspaceNavItems)
   })
@@ -474,7 +512,7 @@ describe("mobile bottom bar + More", () => {
     ])
     expect(moreNavItems.map((i) => linkPath(i.href))).toEqual([
       "/ask-hengo/memories",
-      "/growth",
+      "/growth/habits",
       "/apps",
       "/chat",
       "/settings",
@@ -485,8 +523,10 @@ describe("mobile bottom bar + More", () => {
     const row = (label: string) => moreNavItems.find((i) => i.label === label)!
     const lit = (pathname: string, label: string, searchParams?: string) =>
       isNavigationItemActive({ pathname, searchParams, item: row(label) })
-    expect(lit("/timeline", "Memory")).toBe(true)
+    expect(lit("/ask-hengo/memories", "Memory")).toBe(true)
     expect(lit("/growth/habits", "Growth")).toBe(true)
+    expect(lit("/progress", "Growth", "tab=timeline")).toBe(true)
+    expect(lit("/progress", "Memory", "tab=timeline")).toBe(false)
     expect(lit("/vault", "My Apps")).toBe(true)
     expect(lit("/apps", "My Apps")).toBe(true)
     // Finance has its own tab: the My Apps row stays dark there.
@@ -594,23 +634,30 @@ describe("workspace registry details", () => {
     const memory = navSections.find((s) => s.id === "memory")!
     expect(memory).toMatchObject({ label: "Memory", href: "/ask-hengo/memories" })
     expect(memory.items.map((i) => i.id)).toEqual(["memory-hub", "review-timeline"])
+    expect(navItem("review-timeline").href).toBe("/progress?tab=timeline")
   })
 
-  it("gives Growth a landing page that doesn't claim its children", () => {
+  it("opens Growth on Habits and keeps the old Growth ids pointing at their new homes", () => {
     const grow = navSections.find((s) => s.id === "grow")!
-    expect(grow.href).toBe("/growth")
+    expect(grow.href).toBe("/growth/habits")
+    // /growth is a redirect stub; its item stays registered for old links.
     expect(getActiveNavItem("/growth")?.id).toBe("growth-hub")
+    expect(navItem("growth-hub").href).toBe("/growth/habits")
     expect(getActiveNavItem("/growth/habits")?.label).toBe("Habits")
-    expect(getActiveNavItem("/growth/journal")?.label).toBe("Reflections")
+    expect(getActiveNavItem("/growth/journal")?.label).toBe("Reflect")
+    expect(navItem("review-hub").href).toBe("/growth/journal?template=morning")
+    expect(navItem("review-achievements").href).toBe("/progress?tab=achievements")
+    expect(navItem("review-statistics").href).toBe("/progress")
     for (const route of ["/review/morning", "/achievements", "/statistics"]) {
       expect(getSectionForPath(route)?.id).toBe("grow")
     }
     expect(getActiveNavItem("/progress")?.label).toBe("Progress")
   })
 
-  it("files Korean correction History under Learning and keeps its title", () => {
+  it("files Korean correction History under Learning, with its page in Progress", () => {
     expect(getSectionForPath("/history")?.id).toBe("learn")
     expect(getActiveNavItem("/history")?.label).toBe("History")
+    expect(navItem("history-hub").href).toBe("/progress?part=korean")
     expect(getActiveNavItem("/timeline")?.label).toBe("Timeline")
   })
 
@@ -644,15 +691,14 @@ describe("workspace registry details", () => {
       "/listening",
       "/scenarios",
       "/interview",
+      "/learn/lesson-1",
     ]) {
-      expect(getSectionForPath(route)?.id).toBe("learn")
+      expect(getSectionForPath(route)?.id, route).toBe("learn")
     }
-    expect(getSectionForPath("/phrasebook", "mode=reading")?.id).toBe("learn")
-    expect(getSectionForPath("/phrasebook", "mode=foundations")?.id).toBe("learn")
-    expect(getActiveNavItem("/learn")?.label).toBe("Learning Hub")
-    expect(getActiveNavItem("/korean-coach")?.label).toBe("Korean Coach")
-    expect(getActiveNavItem("/phrasebook", { mode: "reading" })?.label).toBe("Reading")
-    expect(getActiveNavItem("/interview")?.label).toBe("Exam Prep")
+    expect(getActiveNavItem("/learn")?.label).toBe("Today")
+    expect(getActiveNavItem("/vocab", { type: "reading" })?.label).toBe("Library")
+    expect(getActiveNavItem("/korean-coach", { section: "exam" })?.label).toBe("Speak")
+    expect(getActiveNavItem("/interview/script")?.label).toBe("Speak")
   })
 
   it("resolves Planner titles, and keeps Inbox in the Planner", () => {
@@ -718,15 +764,11 @@ describe("with Notes turned back on (NEXT_PUBLIC_FEATURE_NOTES=true)", () => {
     const memory = nav.navSections.find((s) => s.id === "memory")!
     expect(memory).toMatchObject({ label: "Notes", href: "/notes" })
     expect(memory.items.map((i) => i.id)).toEqual(["memory-notes", "memory-hub", "review-timeline"])
-    expect(nav.workspaceTabs.memory?.map((i) => i.id)).toEqual([
-      "memory-notes",
-      "memory-hub",
-      "review-timeline",
-    ])
+    expect(nav.workspaceTabs.memory?.map((i) => i.id)).toEqual(["memory-notes", "memory-hub"])
     expect(nav.workspaceNavItems.map((i) => i.label)).toContain("Notes")
     expect(nav.mobileNavItems.map((i) => i.shortLabel ?? i.label)).toEqual([
       "Home",
-      "Plan",
+      "Planner",
       "Finance",
       "Notes",
     ])
@@ -763,7 +805,11 @@ describe("isAiOnlyHref (links hidden while AI is off)", () => {
       "/chat?mode=generate",
       "/chat?mode=memory",
       "/ask-hengo",
+      "/korean-coach",
+      "/korean-coach?section=listening",
+      "/korean-coach?section=scenarios",
       "/listening",
+      "/scenarios",
       "/korean-coach/listening",
       "/korean-coach/practice/standup",
       "/phrasebook/practice?mode=speak",
@@ -777,9 +823,9 @@ describe("isAiOnlyHref (links hidden while AI is off)", () => {
     for (const href of [
       "/chat?mode=corrections",
       "/ask-hengo/memories",
-      "/korean-coach",
+      "/korean-coach?section=exam",
       "/korean-coach/history",
-      "/korean-coach/mistakes",
+      "/vocab?type=mistakes",
       "/phrasebook/practice?mode=learn",
       "/phrasebook/practice?mode=listen",
       "/vocab",

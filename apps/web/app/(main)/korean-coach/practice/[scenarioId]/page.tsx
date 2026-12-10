@@ -133,7 +133,7 @@ function KoreanCoachPracticePageContent() {
       <div className="space-y-4">
         <ErrorBanner>That Korean Coach scenario does not exist.</ErrorBanner>
         <Button asChild variant="outline">
-          <Link href="/korean-coach/scenarios">Return to scenarios</Link>
+          <Link href="/korean-coach?section=scenarios">Return to scenarios</Link>
         </Button>
       </div>
     )
@@ -349,7 +349,7 @@ function KoreanCoachPracticePageContent() {
             Try again
           </Button>
           <Button asChild variant="ghost">
-            <Link href="/korean-coach/scenarios">Return to scenarios</Link>
+            <Link href="/korean-coach?section=scenarios">Return to scenarios</Link>
           </Button>
         </div>
       </div>
@@ -372,7 +372,7 @@ function KoreanCoachPracticePageContent() {
     return (
       <div className="mx-auto max-w-2xl space-y-5 pb-14">
         <Button asChild variant="ghost" className="-ml-3">
-          <Link href="/korean-coach/scenarios">
+          <Link href="/korean-coach?section=scenarios">
             <ArrowLeft aria-hidden="true" />
             Scenarios
           </Link>

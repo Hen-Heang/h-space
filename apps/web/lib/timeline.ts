@@ -151,7 +151,7 @@ export function fromManualActivity(activity: TimelineManualActivitySource): Time
     description: activity.notes ?? undefined,
     durationMinutes: activity.durationMinutes ?? undefined,
     tags: activity.category ? [activity.category] : undefined,
-    href: "/timeline",
+    href: "/progress?tab=timeline",
   }
 }
 

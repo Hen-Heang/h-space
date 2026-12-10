@@ -34,6 +34,8 @@ interface PhraseFiltersProps {
   categories: string[]
   situations: string[]
   difficulties: string[]
+  /** Hide the search field when a parent page owns the search (Learning Library). */
+  hideSearch?: boolean
 }
 
 const ALL = "All"
@@ -48,6 +50,7 @@ export function PhraseFilters({
   categories,
   situations,
   difficulties,
+  hideSearch = false,
 }: PhraseFiltersProps) {
   const isMobile = useIsMobile()
   const [open, setOpen] = useState(false)
@@ -84,22 +87,24 @@ export function PhraseFilters({
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-2">
-        <div className="relative min-w-0 flex-1">
-          <Search
-            size={16}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            type="search"
-            value={value.query ?? ""}
-            onChange={(e) => onChange({ ...value, query: e.target.value })}
-            placeholder="Search questions, answers, vocabulary..."
-            aria-label="Search Phrasebook"
-            className="h-11 rounded-2xl pl-10 text-base sm:text-sm"
-          />
-        </div>
+      <div className={cn("flex gap-2", hideSearch && "justify-end")}>
+        {!hideSearch && (
+          <div className="relative min-w-0 flex-1">
+            <Search
+              size={16}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              type="search"
+              value={value.query ?? ""}
+              onChange={(e) => onChange({ ...value, query: e.target.value })}
+              placeholder="Search questions, answers, vocabulary..."
+              aria-label="Search Phrasebook"
+              className="h-11 rounded-2xl pl-10 text-base sm:text-sm"
+            />
+          </div>
+        )}
         {hasPanel &&
           (isMobile ? (
             trigger

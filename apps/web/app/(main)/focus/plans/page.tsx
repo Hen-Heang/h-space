@@ -7,7 +7,7 @@ export default function FocusPlansRedirect() {
   const router = useRouter()
 
   useEffect(() => {
-    router.replace("/growth/recovery/plans")
+    router.replace("/growth/recovery/plan")
   }, [router])
 
   return null

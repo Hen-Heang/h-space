@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation"
 
-// Foundations is merged into the Phrasebook hub as a "Foundations" mode —
-// same hub route, same mode switcher (Phrases/Reading/Foundations) — so it
-// belongs there rather than as its own page. Kept as a redirect stub so old
-// bookmarks and links still work — same pattern as /ask-hengo and /reading.
+// Foundations is the Grammar filter in Learning › Library
+// (/vocab?type=grammar) since 2026-12-10; lessons stay at /learn/[lessonId].
+// Kept as a redirect stub so old bookmarks and links still work.
 export default function FoundationsRedirect() {
-  redirect("/phrasebook?mode=foundations")
+  redirect("/vocab?type=grammar")
 }

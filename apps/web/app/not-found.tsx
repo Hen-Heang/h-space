@@ -1,10 +1,18 @@
+"use client"
+
+import { useSyncExternalStore } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowLeft, LayoutDashboard } from "lucide-react"
+import { ArrowLeft, LayoutDashboard, LogIn } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { isAuthenticated, onAuthChange } from "@/lib/auth-store"
 
 export default function NotFound() {
+  // The session lives in localStorage, so signed-out is the server/first-paint
+  // answer and signed-in users switch over after hydration.
+  const signedIn = useSyncExternalStore(onAuthChange, isAuthenticated, () => false)
+
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-background px-6 text-center text-foreground">
       <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-[22.5%] shadow-sm ring-1 ring-border/50">
@@ -27,25 +35,39 @@ export default function NotFound() {
       </p>
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <Button
-          asChild
-          className="h-11 rounded-xl bg-blue-600 px-6 font-semibold hover:bg-blue-500"
-        >
-          <Link href="/dashboard">
-            <LayoutDashboard size={18} className="mr-2" />
-            Back to dashboard
-          </Link>
-        </Button>
-        <Button
-          asChild
-          variant="outline"
-          className="h-11 rounded-xl border-border bg-background/50 px-6 font-medium backdrop-blur-sm"
-        >
-          <Link href="/">
-            <ArrowLeft size={18} className="mr-2" />
-            Go home
-          </Link>
-        </Button>
+        {signedIn ? (
+          <Button
+            asChild
+            className="h-11 rounded-xl bg-blue-600 px-6 font-semibold hover:bg-blue-500"
+          >
+            <Link href="/dashboard">
+              <LayoutDashboard size={18} className="mr-2" />
+              Back to dashboard
+            </Link>
+          </Button>
+        ) : (
+          <>
+            <Button
+              asChild
+              className="h-11 rounded-xl bg-blue-600 px-6 font-semibold hover:bg-blue-500"
+            >
+              <Link href="/">
+                <ArrowLeft size={18} className="mr-2" />
+                Back to home
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              className="h-11 rounded-xl border-border bg-background/50 px-6 font-medium backdrop-blur-sm"
+            >
+              <Link href="/login">
+                <LogIn size={18} className="mr-2" />
+                Sign in
+              </Link>
+            </Button>
+          </>
+        )}
       </div>
     </div>
   )

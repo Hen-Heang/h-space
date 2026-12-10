@@ -7,7 +7,7 @@ export default function FocusLogRedirect() {
   const router = useRouter()
 
   useEffect(() => {
-    router.replace("/growth/recovery/log")
+    router.replace("/growth/recovery/insights?section=log")
   }, [router])
 
   return null

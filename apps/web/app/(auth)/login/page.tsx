@@ -110,7 +110,7 @@ export default function LoginPage() {
       topAction={
         !factorId && (
           <>
-            New to H-Space?{" "}
+            H-Space is invite-only.{" "}
             <Link href="/register" className={authLinkClass}>
               Get access
             </Link>
