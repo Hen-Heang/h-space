@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next"
+import { headers } from "next/headers"
 import { Geist, Geist_Mono, Noto_Sans_Khmer } from "next/font/google"
 
 import { AppProviders } from "@/components/providers/app-providers"
@@ -64,6 +65,8 @@ export const metadata: Metadata = {
     template: "%s · H-Space",
   },
   description,
+  // Private workspace: keep every page out of search indexes.
+  robots: { index: false, follow: false },
   openGraph: {
     title,
     description,
@@ -91,11 +94,13 @@ export const metadata: Metadata = {
   },
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  // Per-request CSP nonce set by proxy.ts; next-themes stamps it on its inline script.
+  const nonce = (await headers()).get("x-nonce") ?? undefined
   return (
     <html
       lang="en"
@@ -104,7 +109,9 @@ export default function RootLayout({
     >
       <body className="bg-background text-foreground antialiased" suppressHydrationWarning>
         {/* The server's AI switch, so the UI can hide AI buttons while it's off. */}
-        <AppProviders aiEnabled={isAiEnabled()}>{children}</AppProviders>
+        <AppProviders aiEnabled={isAiEnabled()} nonce={nonce}>
+          {children}
+        </AppProviders>
       </body>
     </html>
   )

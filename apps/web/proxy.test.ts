@@ -76,3 +76,20 @@ describe("SEC-01A proxy with the switches on", () => {
     expect(proxy(req("/api/ai/tts")).status).toBe(503)
   })
 })
+
+describe("CSP nonce for pages", () => {
+  const page = () => proxy(new NextRequest("https://h-space.test/login"))
+
+  it("sets a per-request nonce CSP without unsafe-inline scripts", () => {
+    const csp = page().headers.get("content-security-policy") ?? ""
+    const scripts = csp.split("; ").find((d) => d.startsWith("script-src ")) ?? ""
+    expect(scripts).toMatch(/'nonce-[A-Za-z0-9+/=]+'/)
+    expect(scripts).not.toContain("'unsafe-inline'")
+    expect(csp).toContain("https://api.openai.com")
+  })
+
+  it("uses a fresh nonce each request", () => {
+    const get = () => page().headers.get("content-security-policy")
+    expect(get()).not.toBe(get())
+  })
+})
