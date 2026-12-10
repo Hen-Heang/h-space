@@ -11,7 +11,9 @@ import { BackLink } from "@/components/ui/back-link"
 import { Button } from "@/components/ui/button"
 import { ErrorBanner } from "@/components/ui/error-banner"
 import { Skeleton } from "@/components/ui/skeleton"
+import { GROWTH_PAGE_WIDTH } from "@/lib/growth/views"
 import { containerVariants, itemVariants } from "@/lib/motion"
+import { cn } from "@/lib/utils"
 import { useHabits, useHabitsDoneToday } from "@/hooks/useHabits"
 import { useSessionTimer } from "@/hooks/useSessionTimer"
 
@@ -58,7 +60,7 @@ function TodayProgress({
 
 function HabitsLoadingState() {
   return (
-    <div className="mx-auto max-w-xl space-y-3">
+    <div className="space-y-3">
       <Skeleton className="h-20 w-full rounded-lg" />
       <Skeleton className="h-20 w-full rounded-lg" />
       <Skeleton className="h-20 w-full rounded-lg" />
@@ -72,7 +74,12 @@ export default function HabitsPage() {
   const today = useHabitsDoneToday(activeHabits)
   const [showForm, setShowForm] = useState(false)
 
-  if (loading) return <HabitsLoadingState />
+  if (loading)
+    return (
+      <div className={GROWTH_PAGE_WIDTH}>
+        <HabitsLoadingState />
+      </div>
+    )
 
   const shouldShowForm = activeHabits.length === 0 || showForm
 
@@ -81,7 +88,7 @@ export default function HabitsPage() {
       initial="hidden"
       animate="visible"
       variants={containerVariants}
-      className="mx-auto max-w-xl space-y-4 pb-12"
+      className={cn(GROWTH_PAGE_WIDTH, "space-y-4 pb-12")}
     >
       <motion.div variants={itemVariants}>
         <BackLink href="/home" label="Home" mobileOnly />

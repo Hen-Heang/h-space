@@ -78,6 +78,68 @@ const cases: Array<[string, () => Promise<{ default: unknown }>, PageSearchParam
     "/korean-coach?section=scenarios",
   ],
   ["/interview", () => import("./interview/page"), {}, "/korean-coach?section=exam"],
+
+  // Growth (2026-12-10): Habits · Reflect · Recovery · Progress
+  ["/growth", () => import("./growth/page"), {}, "/growth/habits"],
+  ["/statistics", () => import("./statistics/page"), {}, "/progress"],
+  ["/achievements", () => import("./achievements/page"), {}, "/progress?tab=achievements"],
+  ["/timeline", () => import("./timeline/page"), {}, "/progress?tab=timeline"],
+  ["/history", () => import("./history/page"), {}, "/progress?part=korean"],
+  [
+    "/review/morning",
+    () => import("./review/morning/page"),
+    {},
+    "/growth/journal?template=morning",
+  ],
+  [
+    "/review/evening",
+    () => import("./review/evening/page"),
+    {},
+    "/growth/journal?template=evening",
+  ],
+  ["/review/weekly", () => import("./review/weekly/page"), {}, "/growth/journal?template=weekly"],
+  [
+    "/growth/recovery/check-in",
+    () => import("./growth/recovery/check-in/page"),
+    {},
+    "/growth/recovery#check-in",
+  ],
+  [
+    "/growth/recovery/plans?habitId=h1",
+    () => import("./growth/recovery/plans/page"),
+    { habitId: "h1" },
+    "/growth/recovery/plan?habitId=h1",
+  ],
+  [
+    "/growth/recovery/triggers",
+    () => import("./growth/recovery/triggers/page"),
+    {},
+    "/growth/recovery/plan#triggers",
+  ],
+  [
+    "/growth/recovery/log?habitId=h1",
+    () => import("./growth/recovery/log/page"),
+    { habitId: "h1" },
+    "/growth/recovery/insights?section=log&habitId=h1",
+  ],
+  [
+    "/growth/recovery/checkins",
+    () => import("./growth/recovery/checkins/page"),
+    {},
+    "/growth/recovery/insights?section=history",
+  ],
+  [
+    "/growth/recovery/review",
+    () => import("./growth/recovery/review/page"),
+    {},
+    "/growth/recovery/insights?section=review",
+  ],
+  [
+    "/growth/recovery/debrief",
+    () => import("./growth/recovery/debrief/page"),
+    {},
+    "/growth/recovery/insights?section=debrief",
+  ],
 ]
 
 describe("old URLs redirect to their new home", () => {
