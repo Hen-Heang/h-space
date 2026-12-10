@@ -41,7 +41,7 @@ export function VoicePractice({
   const [feedback, setFeedback] = useState<DailySpeakingFeedback | null>(null)
   const [retryOf, setRetryOf] = useState<string | null>(null)
   const [showHint, setShowHint] = useState(false)
-  // Answers are checked by AI. While it is off (SEC-01A) you practise aloud
+  // Answers are checked by AI. While it is off (SEC-01A) you practice aloud
   // and move on; nothing is scored or saved for the question.
   const aiEnabled = useAiEnabled()
   const [showAnswer, setShowAnswer] = useState(false)

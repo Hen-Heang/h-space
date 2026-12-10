@@ -185,7 +185,7 @@ describe("selectTodaysQueue", () => {
     expect(new Set(first.map((item) => item.id)).size).toBe(5)
   })
 
-  it("prioritizes must-practise questions", () => {
+  it("prioritizes must-practice questions", () => {
     expect(selectTodaysQueue(bank, {}, "beginner", 1)[0].id).toBe("b2")
   })
 
@@ -199,12 +199,12 @@ describe("selectTodaysQueue", () => {
     ).toEqual(["b1", "b3"])
   })
 
-  it("prioritizes lower-scoring practised questions", () => {
-    const practised = bank
+  it("prioritizes lower-scoring practiced questions", () => {
+    const practiced = bank
       .slice(0, 2)
       .map((item) => ({ ...item, priority: "recommended" as const }))
     const queue = selectTodaysQueue(
-      practised,
+      practiced,
       {
         b1: progress({ questionId: "b1", avgScore: 4, timesPracticed: 2 }),
         b2: progress({ questionId: "b2", avgScore: 2, timesPracticed: 2 }),
@@ -297,7 +297,7 @@ describe("progress summary and retry", () => {
     expect(summary).toMatchObject({ total: 2, practiced: 0, newCount: 2, needsRetry: 0 })
   })
 
-  it("counts practising, improving, and strong states", () => {
+  it("counts practicing, improving, and strong states", () => {
     const questions = [question({ id: "a" }), question({ id: "b" }), question({ id: "c" })]
     const summary = summarizeQuestionProgress(questions, {
       a: progress({ questionId: "a", status: "practicing", avgScore: 2 }),

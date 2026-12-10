@@ -170,8 +170,7 @@ export function PhrasebookHome() {
               : "All caught up"}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {counts.new} new · {counts.learning} learning · {counts.mastered} mastered
-            {counts.overdue > 0 && ` · ${counts.overdue} overdue`}
+            {counts.due} due today · {counts.new} new · {counts.mastered} mastered
           </p>
         </div>
         <Button size="lg" asChild className="shrink-0">

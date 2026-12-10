@@ -105,7 +105,7 @@ export default function KoreanCoachScenariosPage() {
                 <div>
                   <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
                     <Target className="size-3.5" aria-hidden="true" />
-                    You will practise
+                    You will practice
                   </p>
                   <ul className="mt-2 space-y-1.5 text-sm">
                     {scenario.learningObjectives.slice(0, 2).map((objective) => (

@@ -6,13 +6,13 @@ import { WorkspaceTabs } from "@/components/layout/WorkspaceTabs"
 import { ContinueCard } from "@/components/learn/ContinueCard"
 import { LearningSubjects } from "@/components/learn/LearningSubjects"
 import { LibraryList } from "@/components/learn/LibraryList"
-import { QuickAccessGrid } from "@/components/learn/QuickAccessGrid"
 import { StudySkillSummary } from "@/components/learn/StudySkillSummary"
 import { TodayPlanList } from "@/components/learn/TodayPlanList"
 import { WorkFocusCard } from "@/components/learn/WorkFocusCard"
 import { useDailyMission } from "@/hooks/useDailyMission"
 import { useSkillMastery } from "@/hooks/useSkillMastery"
 import { useVocabDueCount } from "@/hooks/useVocab"
+import { useVocabQueue } from "@/hooks/useVocabQueue"
 import { summarizeStudyGroups } from "@/lib/learning/skill-groups"
 import { containerVariants, itemVariants } from "@/lib/motion"
 
@@ -38,6 +38,7 @@ export default function LearnPage() {
     refreshMission,
   } = useDailyMission()
   const { dueCount, loading: dueLoading } = useVocabDueCount()
+  const queue = useVocabQueue(dueCount)
   const groups = summarizeStudyGroups(mastery)
 
   return (
@@ -61,15 +62,14 @@ export default function LearnPage() {
             loading={missionLoading}
             error={missionError}
             onRetry={() => void refreshMission()}
-            dueCount={dueCount}
+            queue={queue}
             dueLoading={dueLoading}
           />
-          {mission && <TodayPlanList mission={mission} vocabDue={dueLoading ? null : dueCount} />}
+          {mission && <TodayPlanList mission={mission} vocabDue={dueLoading ? null : queue.todayCount} />}
         </motion.div>
 
         <motion.div variants={item} className="space-y-6">
           <WorkFocusCard />
-          <QuickAccessGrid vocabDue={dueLoading ? null : dueCount} />
           <StudySkillSummary groups={groups} loading={masteryLoading} />
         </motion.div>
       </div>

@@ -34,7 +34,7 @@ export default function ScenariosPage() {
   const [category, setCategory] = useState("All")
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [customTopic, setCustomTopic] = useState("")
-  // Practising a scenario opens the AI chat. While AI is off (SEC-01A) the
+  // Practicing a scenario opens the AI chat. While AI is off (SEC-01A) the
   // list and previews stay, without the practice buttons.
   const aiEnabled = useAiEnabled()
   const customTopicInputRef = useRef<HTMLInputElement>(null)
@@ -109,7 +109,7 @@ export default function ScenariosPage() {
 
       {!aiEnabled && (
         <motion.p variants={itemVariants} className="text-sm text-muted-foreground">
-          Practising a scenario uses AI, which is switched off for now. You can still read each
+          Practicing a scenario uses AI, which is switched off for now. You can still read each
           scenario&apos;s preview.
         </motion.p>
       )}

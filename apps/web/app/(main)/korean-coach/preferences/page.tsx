@@ -28,6 +28,7 @@ import {
   type KoreanCoachPreferences,
 } from "@/lib/korean-coach/schemas"
 import { useSessionTimer } from "@/hooks/useSessionTimer"
+import { DailyReviewCapCard } from "@/components/vocab/DailyReviewCapCard"
 
 const selectClass =
   "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/60"
@@ -112,6 +113,8 @@ export default function KoreanCoachPreferencesPage() {
       </header>
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
+
+      <DailyReviewCapCard />
 
       {!loading && !preferences ? (
         <div className="space-y-3 rounded-2xl border border-dashed border-border p-6 text-center">
