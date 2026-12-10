@@ -11,12 +11,12 @@ export default function RecoverySettingsPage() {
   if (loading) return <RecoveryPageSkeleton width="3xl" />
   if (error)
     return (
-      <div className="mx-auto max-w-3xl pt-10">
+      <div className="mx-auto w-full max-w-3xl pt-10">
         <ErrorBanner>{error}</ErrorBanner>
       </div>
     )
   return (
-    <div className="mx-auto max-w-3xl space-y-5 pb-14">
+    <div className="mx-auto w-full max-w-3xl space-y-5 pb-14">
       <BackLink href="/growth/recovery" label="Recovery" />
       <div>
         <p className="app-kicker">Privacy settings</p>

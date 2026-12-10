@@ -1,20 +1,38 @@
 "use client"
 
-import { BackLink } from "@/components/ui/back-link"
+import { Suspense } from "react"
+
 import { ErrorBanner } from "@/components/ui/error-banner"
 import { PlansList } from "@/components/recovery/PlansList"
 import { ProtectionChecklist } from "@/components/recovery/ProtectionChecklist"
-import { WhenThenPlanBuilder } from "@/components/recovery/WhenThenPlanBuilder"
 import { RecoveryPageSkeleton } from "@/components/recovery/RecoveryPageSkeleton"
+import { RecoveryShell } from "@/components/recovery/RecoveryShell"
+import { TriggersManager } from "@/components/recovery/TriggersManager"
+import { WhenThenPlanBuilder } from "@/components/recovery/WhenThenPlanBuilder"
 import {
-  useRecoveryHabits,
+  useRecoveryHabitFromParams,
   useRecoveryPlans,
   useRecoveryProtection,
   useRecoveryTriggers,
 } from "@/hooks/useRecovery"
+import { useSessionTimer } from "@/hooks/useSessionTimer"
 
+// Recovery › Plan (2026-12-10): When–Then plans, environment protection and
+// triggers on one screen — the old /plan, /plans and /triggers pages.
+// `?habitId=` picks a target other than the active one, as /plans did.
 export default function RecoveryPlanPage() {
-  const { activeHabit: target, loading: targetLoading, error: targetError } = useRecoveryHabits()
+  return (
+    <RecoveryShell>
+      <Suspense fallback={<RecoveryPageSkeleton width="3xl" cards={3} />}>
+        <RecoveryPlanContent />
+      </Suspense>
+    </RecoveryShell>
+  )
+}
+
+function RecoveryPlanContent() {
+  useSessionTimer("recovery")
+  const { habit: target, loading: targetLoading, error: targetError } = useRecoveryHabitFromParams()
   const {
     plans,
     duePlans,
@@ -31,24 +49,27 @@ export default function RecoveryPlanPage() {
     error: protectionError,
     saveItem,
   } = useRecoveryProtection(target?.id ?? null)
-  const { triggers } = useRecoveryTriggers()
-  if (targetLoading || plansLoading || protectionLoading)
+  const {
+    triggers,
+    loading: triggersLoading,
+    error: triggersError,
+    addTrigger,
+    updateTrigger,
+    deleteTrigger,
+  } = useRecoveryTriggers()
+
+  if (targetLoading || plansLoading || protectionLoading || triggersLoading)
     return <RecoveryPageSkeleton width="3xl" cards={3} />
   const error = targetError || plansError || protectionError
   if (error || !target)
-    return (
-      <div className="mx-auto max-w-3xl pt-10">
-        <ErrorBanner>{error || "Create a private recovery plan first."}</ErrorBanner>
-      </div>
-    )
+    return <ErrorBanner>{error || "Create a private recovery plan first."}</ErrorBanner>
+
   const firstTrigger = triggers[0]
   return (
-    <div className="mx-auto max-w-3xl space-y-6 pb-14">
-      <BackLink href="/growth/recovery" label="Recovery" />
+    <div className="space-y-6">
       <div>
-        <p className="app-kicker">Recovery plan</p>
-        <h2 className="mt-1 text-2xl font-semibold">Prepare before the difficult moment</h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+        <h2 className="text-lg font-semibold">Prepare before the difficult moment</h2>
+        <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
           Rehearse a small response and make your environment support it.
         </p>
       </div>
@@ -64,8 +85,10 @@ export default function RecoveryPlanPage() {
         }
         onCreate={addPlan}
       />
-      <section>
-        <h2 className="mb-3 text-lg font-semibold">Saved When–Then plans</h2>
+      <section aria-labelledby="recovery-plans-title" className="space-y-3">
+        <h2 id="recovery-plans-title" className="text-base font-semibold">
+          Saved When–Then plans
+        </h2>
         <PlansList
           plans={plans}
           duePlans={duePlans}
@@ -75,6 +98,27 @@ export default function RecoveryPlanPage() {
         />
       </section>
       <ProtectionChecklist items={items} onSave={saveItem} />
+      <section
+        id="triggers"
+        aria-labelledby="recovery-triggers-title"
+        className="scroll-mt-20 space-y-3"
+      >
+        <div>
+          <h2 id="recovery-triggers-title" className="text-base font-semibold">
+            Triggers
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Tags for what tends to come before a hard moment. They feed your plans and patterns.
+          </p>
+        </div>
+        {triggersError && <ErrorBanner>{triggersError}</ErrorBanner>}
+        <TriggersManager
+          triggers={triggers}
+          onAdd={addTrigger}
+          onUpdate={updateTrigger}
+          onDelete={deleteTrigger}
+        />
+      </section>
     </div>
   )
 }

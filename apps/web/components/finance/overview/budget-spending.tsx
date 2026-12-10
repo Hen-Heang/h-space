@@ -10,9 +10,10 @@ import {
 import { BUDGET_STATUS_META, BUDGET_STATUS_TEXT_CLASS } from "@/components/finance/ui/budget-status"
 import { krw } from "@/lib/finance-format"
 import {
-  attentionCountLabel,
+  budgetHeadlineStatus,
   DAILY_GUIDE_LABEL,
   dailyGuideFigures,
+  overLimitLabel,
   shareOfExpenses,
 } from "@/lib/finance/overview-display"
 import { cn } from "@/lib/utils"
@@ -67,7 +68,7 @@ export function BudgetSpending({
     >
       <div className="app-surface min-w-0 overflow-hidden">
         {budgetHealth ? (
-          <BudgetHeadline health={budgetHealth} />
+          <BudgetHeadline health={budgetHealth} budgets={budgets} />
         ) : (
           <div className="px-4 py-4 sm:px-6">
             <p className="text-base font-medium">No category budgets yet</p>
@@ -101,19 +102,23 @@ export function BudgetSpending({
   )
 }
 
-function BudgetHeadline({ health }: { health: BudgetHealth }) {
-  const status = BUDGET_STATUS_META[health.status]
+function BudgetHeadline({
+  health,
+  budgets,
+}: {
+  health: BudgetHealth
+  budgets: BudgetPerformance[]
+}) {
+  // Colour follows the total. A category over its own limit is red in its own
+  // row and counted here as plain text, not as the headline's mood.
+  const headlineStatus = budgetHeadlineStatus(health.totalSpentKrw, health.totalBudgetKrw)
+  const status = BUDGET_STATUS_META[headlineStatus]
   const StatusIcon = status.icon
+  const overCount = budgets.filter((budget) => budget.status === "exceeded").length
   const left =
     health.remainingKrw >= 0
       ? `${krw.format(health.remainingKrw)} left`
       : `${krw.format(Math.abs(health.remainingKrw))} over`
-  const statusText =
-    health.attentionCount === 0 ? status.label : attentionCountLabel(health.attentionCount)
-  const statusClass = cn(
-    "inline-flex min-h-6 items-center gap-1.5 text-sm font-medium",
-    BUDGET_STATUS_TEXT_CLASS[health.status],
-  )
 
   return (
     <div className="px-4 py-4 sm:px-6">
@@ -121,30 +126,20 @@ function BudgetHeadline({ health }: { health: BudgetHealth }) {
         <p
           className={cn(
             "[overflow-wrap:anywhere] text-xl font-semibold tracking-tight tabular-nums",
-            health.status === "exceeded" && "text-destructive",
+            headlineStatus === "exceeded" && "text-destructive",
           )}
         >
           <AmountText value={left} />
         </p>
-        {health.attentionCount > 0 ? (
-          <a
-            href="#finance-attention"
-            // 24px tall to sit on the headline's baseline; the after: layer
-            // grows the tap target to 44px without moving the layout.
-            className={cn(
-              statusClass,
-              "relative underline-offset-4 hover:underline after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-['']",
-            )}
-          >
-            <StatusIcon className="size-4 shrink-0" aria-hidden="true" />
-            {statusText}
-          </a>
-        ) : (
-          <p className={statusClass}>
-            <StatusIcon className="size-4 shrink-0" aria-hidden="true" />
-            {statusText}
-          </p>
-        )}
+        <p
+          className={cn(
+            "inline-flex min-h-6 items-center gap-1.5 text-sm font-medium",
+            BUDGET_STATUS_TEXT_CLASS[headlineStatus],
+          )}
+        >
+          <StatusIcon className="size-4 shrink-0" aria-hidden="true" />
+          {status.label}
+        </p>
       </div>
       <div className="mt-3">
         <FinanceProgress
@@ -157,6 +152,14 @@ function BudgetHeadline({ health }: { health: BudgetHealth }) {
         Left in category budgets · {krw.format(health.totalSpentKrw)} of{" "}
         {krw.format(health.totalBudgetKrw)} used ({health.usagePct}%)
       </p>
+      {overCount > 0 && (
+        <a
+          href="#finance-attention"
+          className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-foreground underline underline-offset-4 hover:text-primary"
+        >
+          {overLimitLabel(overCount)}
+        </a>
+      )}
     </div>
   )
 }
@@ -248,9 +251,21 @@ function CategoryRows({
                   </div>
                   <p className="mt-0.5 text-sm text-muted-foreground">
                     {share.toFixed(0)}% of expenses
-                    {/* Neutral here: a budget that needs action is flagged
-                        once, in Needs attention, not again in this list. */}
-                    {budget ? ` · ${budget.usagePct}% of budget` : " · No budget"}
+                    {budget ? (
+                      <>
+                        {" · "}
+                        <span
+                          className={cn(
+                            budget.status === "exceeded" && "font-medium text-destructive",
+                          )}
+                        >
+                          {budget.usagePct}% of budget
+                          {budget.status === "exceeded" ? " (over)" : ""}
+                        </span>
+                      </>
+                    ) : (
+                      " · No budget"
+                    )}
                   </p>
                   <div className="mt-2">
                     <FinanceProgress

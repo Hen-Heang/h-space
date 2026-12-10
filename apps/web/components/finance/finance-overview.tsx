@@ -17,6 +17,7 @@ import {
   MonthSelector,
 } from "@/components/finance/ui/finance-primitives"
 import { ApiError } from "@/lib/api/finance-client"
+import { dateKeyInTimeZone } from "@/lib/date-key"
 import { monthKey, monthLabel } from "@/lib/finance-month"
 import { overviewQuery } from "@/lib/query/finance-queries"
 import type { FinanceOverviewSummary } from "@/types/finance"
@@ -136,6 +137,7 @@ function OverviewContent({
         totals={summary.totals}
         savingsHealth={summary.savingsHealth}
         monthLabel={label}
+        dayOfMonth={isCurrentMonth ? Number(dateKeyInTimeZone().slice(8, 10)) : null}
       />
 
       <BudgetSpending

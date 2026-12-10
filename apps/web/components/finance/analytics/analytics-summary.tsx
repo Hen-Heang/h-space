@@ -3,8 +3,14 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react"
 import { AmountText } from "@/components/finance/ui/finance-primitives"
 import { krw } from "@/lib/finance-format"
-import { monthDelta, pointsDelta, type MonthDelta } from "@/lib/finance/analytics-display"
-import { signedKrw } from "@/lib/finance/overview-display"
+import {
+  LAST_MONTH_LABEL,
+  monthDelta,
+  pointsDelta,
+  SAME_DAYS_LABEL,
+  type MonthDelta,
+} from "@/lib/finance/analytics-display"
+import { savingsRateReadout, signedKrw } from "@/lib/finance/overview-display"
 import { cn } from "@/lib/utils"
 import type { MonthTotals } from "@/types/finance"
 
@@ -23,11 +29,21 @@ const DELTA_CLASS = {
 export function AnalyticsSummary({
   totals,
   previousTotals,
+  previousToDate = null,
+  elapsedDays = null,
 }: {
   totals: MonthTotals
   previousTotals: MonthTotals
+  /** Previous month over the same days; set only while the month is in progress. */
+  previousToDate?: MonthTotals | null
+  elapsedDays?: number | null
 }) {
   const net = totals.netCashFlowKrw
+  // A month in progress is compared with the same days of last month, never
+  // with all of it.
+  const base = previousToDate ?? previousTotals
+  const against = previousToDate ? SAME_DAYS_LABEL : LAST_MONTH_LABEL
+  const rate = savingsRateReadout(totals.totalIncomeKrw, totals.savingsRatePct, elapsedDays)
   return (
     <dl
       id="analytics-comparison"
@@ -37,34 +53,45 @@ export function AnalyticsSummary({
       <Figure
         label="Income"
         value={krw.format(totals.totalIncomeKrw)}
-        delta={monthDelta(totals.totalIncomeKrw, previousTotals.totalIncomeKrw)}
-        was={krw.format(previousTotals.totalIncomeKrw)}
+        delta={monthDelta(totals.totalIncomeKrw, base.totalIncomeKrw, { against })}
+        was={krw.format(base.totalIncomeKrw)}
+        against={against}
       />
       <Figure
         label="Expenses"
         value={krw.format(totals.totalExpenseKrw)}
-        delta={monthDelta(totals.totalExpenseKrw, previousTotals.totalExpenseKrw, {
+        delta={monthDelta(totals.totalExpenseKrw, base.totalExpenseKrw, {
           lowerIsBetter: true,
+          against,
         })}
-        was={krw.format(previousTotals.totalExpenseKrw)}
+        was={krw.format(base.totalExpenseKrw)}
+        against={against}
       />
       <Figure
         label="Net cash flow"
         value={signedKrw(net)}
         valueClass={net > 0 ? "text-success" : net < 0 ? "text-destructive" : undefined}
-        delta={monthDelta(net, previousTotals.netCashFlowKrw)}
-        was={signedKrw(previousTotals.netCashFlowKrw)}
+        delta={monthDelta(net, base.netCashFlowKrw, { against })}
+        was={signedKrw(base.netCashFlowKrw)}
+        against={against}
       />
       <Figure
         label="Savings rate"
-        value={`${totals.savingsRatePct}%`}
+        value={rate.kind === "rate" ? rate.text : "Too early to tell"}
         delta={
-          totals.totalIncomeKrw > 0
-            ? pointsDelta(totals.savingsRatePct, previousTotals.savingsRatePct)
+          rate.kind === "rate"
+            ? pointsDelta(totals.savingsRatePct, base.savingsRatePct, against)
             : null
         }
-        note={totals.totalIncomeKrw > 0 ? undefined : "Add income to calculate"}
-        was={`${previousTotals.savingsRatePct}%`}
+        note={
+          rate.kind === "rate"
+            ? undefined
+            : totals.totalIncomeKrw > 0
+              ? "Needs a week of the month"
+              : "Add income to calculate"
+        }
+        was={`${base.savingsRatePct}%`}
+        against={against}
       />
     </dl>
   )
@@ -77,6 +104,7 @@ function Figure({
   delta,
   note,
   was,
+  against,
 }: {
   label: string
   value: string
@@ -84,6 +112,7 @@ function Figure({
   delta: MonthDelta | null
   note?: string
   was: string
+  against: string
 }) {
   const Icon = delta ? DELTA_ICON[delta.direction] : null
   return (
@@ -112,7 +141,7 @@ function Figure({
         <dd className="mt-1.5 text-sm text-muted-foreground">{note}</dd>
       ) : null}
       <dd className="mt-0.5 [overflow-wrap:anywhere] text-sm text-muted-foreground tabular-nums">
-        {was} last month
+        {was} {against}
       </dd>
     </div>
   )

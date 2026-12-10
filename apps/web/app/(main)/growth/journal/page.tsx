@@ -1,6 +1,7 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { Suspense, useMemo, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { motion } from "motion/react"
 import { Search } from "lucide-react"
 import { toast } from "sonner"
@@ -9,20 +10,33 @@ import { GrowthTabs } from "@/components/growth/GrowthTabs"
 import { JournalComposer } from "@/components/journal/JournalComposer"
 import { JournalEntryCard } from "@/components/journal/JournalEntryCard"
 import { ReminderButton } from "@/components/reminders/ReminderButton"
+import { EveningReview } from "@/components/review/EveningReview"
+import { MorningReview } from "@/components/review/MorningReview"
+import { WeeklyReview } from "@/components/review/WeeklyReview"
 import { BackLink } from "@/components/ui/back-link"
 import { ErrorBanner } from "@/components/ui/error-banner"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useJournal, useJournalMutations } from "@/hooks/useJournal"
 import { useSessionTimer } from "@/hooks/useSessionTimer"
+import {
+  GROWTH_PAGE_WIDTH,
+  REFLECT_TEMPLATES,
+  REFLECT_TEMPLATE_LABELS,
+  parseReflectTemplate,
+  reflectHref,
+  type ReflectTemplate,
+} from "@/lib/growth/views"
 import { filterJournalEntries, sortJournalEntries } from "@/lib/journal"
 import { containerVariants, itemVariants } from "@/lib/motion"
 import { getApiErrorMessage } from "@/lib/api"
 import { siteUrl } from "@/lib/site-url"
+import { cn } from "@/lib/utils"
 
 function JournalLoadingState() {
   return (
-    <div className="mx-auto max-w-2xl space-y-3">
+    <div className="space-y-3">
       <Skeleton className="h-64 w-full rounded-lg" />
       <Skeleton className="h-32 w-full rounded-lg" />
       <Skeleton className="h-32 w-full rounded-lg" />
@@ -30,7 +44,54 @@ function JournalLoadingState() {
   )
 }
 
-export default function JournalPage() {
+// Growth › Reflect (2026-12-10): the daily journal plus the Morning, Evening
+// and Weekly reviews (the old /review/* pages) as templates. The template
+// lives in the URL (`?template=`), so links and refresh keep it.
+export default function ReflectPage() {
+  return (
+    <div className={cn(GROWTH_PAGE_WIDTH, "pb-12")}>
+      <BackLink href="/home" label="Home" mobileOnly className="mb-2" />
+      <GrowthTabs />
+      <Suspense fallback={<JournalLoadingState />}>
+        <ReflectContent />
+      </Suspense>
+    </div>
+  )
+}
+
+function ReflectContent() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const template = parseReflectTemplate(searchParams)
+
+  return (
+    <div className="space-y-6">
+      <Tabs
+        value={template}
+        onValueChange={(next) =>
+          router.push(reflectHref(next as ReflectTemplate), { scroll: false })
+        }
+      >
+        <TabsList
+          aria-label="Reflect templates"
+          className="no-scrollbar w-fit max-w-full overflow-x-auto"
+        >
+          {REFLECT_TEMPLATES.map((t) => (
+            <TabsTrigger key={t} value={t}>
+              {REFLECT_TEMPLATE_LABELS[t]}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+      {template === "journal" && <JournalView />}
+      {template === "morning" && <MorningReview />}
+      {template === "evening" && <EveningReview />}
+      {template === "weekly" && <WeeklyReview />}
+    </div>
+  )
+}
+
+function JournalView() {
   useSessionTimer("journal")
   const { entries, loading, error } = useJournal()
   const { create } = useJournalMutations()
@@ -41,30 +102,10 @@ export default function JournalPage() {
     [entries, query],
   )
 
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-2xl pb-12">
-        <BackLink href="/home" label="Home" mobileOnly />
-        <GrowthTabs />
-        <JournalLoadingState />
-      </div>
-    )
-  }
+  if (loading) return <JournalLoadingState />
 
   return (
-    <motion.div
-      initial="hidden"
-      animate="visible"
-      variants={containerVariants}
-      className="mx-auto max-w-2xl pb-12"
-    >
-      <motion.div variants={itemVariants} className="mb-2">
-        <BackLink href="/home" label="Home" mobileOnly />
-      </motion.div>
-      <motion.div variants={itemVariants}>
-        <GrowthTabs />
-      </motion.div>
-
+    <motion.div initial="hidden" animate="visible" variants={containerVariants}>
       {error && (
         <motion.div variants={itemVariants} className="mb-4">
           <ErrorBanner>{error}</ErrorBanner>

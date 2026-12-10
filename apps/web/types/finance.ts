@@ -160,7 +160,7 @@ export interface DetectedSubscription {
   averageAmountKrw: number
   occurrenceCount: number
   lastPaymentDate: string
-  frequency: "monthly" | "yearly" | "irregular"
+  frequency: "weekly" | "monthly" | "yearly" | "irregular"
   estimatedYearlyCostKrw: number
   status: SubscriptionStatus
 }
@@ -238,6 +238,10 @@ export interface AnalyticsSummary {
   totals: MonthTotals
   previousMonth: string
   previousTotals: MonthTotals
+  /** Previous month over the same number of days; null unless `month` is in progress. */
+  previousToDate?: MonthTotals | null
+  /** Days of `month` elapsed so far (Seoul), or null for a finished/future month. */
+  elapsedDays?: number | null
   categories: CategoryAmount[]
   paymentMethods: PaymentMethodAmount[]
   dailyTrend: DailyFlowPoint[]

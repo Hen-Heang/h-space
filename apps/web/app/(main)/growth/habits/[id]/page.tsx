@@ -15,13 +15,15 @@ import { EditHabitDialog } from "@/components/habits/EditHabitDialog"
 import { MilestoneBadge } from "@/components/habits/MilestoneBadge"
 import { CATEGORY_LABELS } from "@/components/habits/categoryMeta"
 import { MILESTONE_LABELS } from "@/lib/milestones"
+import { GROWTH_PAGE_WIDTH } from "@/lib/growth/views"
 import { containerVariants, itemVariants } from "@/lib/motion"
+import { cn } from "@/lib/utils"
 import { useHabitCheckins, useHabits, toCheckinDate } from "@/hooks/useHabits"
 import { useSessionTimer } from "@/hooks/useSessionTimer"
 
 function HabitDetailLoadingState() {
   return (
-    <div className="mx-auto max-w-xl space-y-4">
+    <div className={cn(GROWTH_PAGE_WIDTH, "space-y-4")}>
       <Skeleton className="h-24 w-full rounded-2xl" />
       <Skeleton className="h-72 w-full rounded-2xl" />
     </div>
@@ -60,7 +62,7 @@ export default function HabitDetailPage() {
   const error = habitsError || checkinsError
   if (error || !habit) {
     return (
-      <div className="mx-auto max-w-xl pt-10">
+      <div className={cn(GROWTH_PAGE_WIDTH, "pt-10")}>
         <ErrorBanner>{error || "Habit not found."}</ErrorBanner>
       </div>
     )
@@ -77,7 +79,7 @@ export default function HabitDetailPage() {
       initial="hidden"
       animate="visible"
       variants={containerVariants}
-      className="mx-auto max-w-xl space-y-5 pb-12"
+      className={cn(GROWTH_PAGE_WIDTH, "space-y-5 pb-12")}
     >
       <CompletionCelebration
         show={celebrate}

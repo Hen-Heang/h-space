@@ -191,7 +191,11 @@ async function loadWorkMessageCandidates(): Promise<WorkMessageCandidate[]> {
   }
 }
 
-async function buildContext(dateKey: string, profile: MissionProfile): Promise<MissionContext> {
+async function buildContext(
+  dateKey: string,
+  profile: MissionProfile,
+  aiEnabled: boolean,
+): Promise<MissionContext> {
   const [
     coachPrefsRes,
     dueVocabulary,
@@ -231,6 +235,7 @@ async function buildContext(dateKey: string, profile: MissionProfile): Promise<M
 
   return {
     dateKey,
+    aiEnabled,
     koreanLevel: profile.koreanLevel,
     learningGoal,
     availableMinutes: coachPrefsRes.data?.daily_practice_goal_minutes ?? DEFAULT_DAILY_GOAL_MINUTES,
@@ -278,12 +283,16 @@ function itemRows(plan: DailyMissionPlan, missionId: string, userId: string) {
   }))
 }
 
-async function getOrCreateMission(userId: string, profile: MissionProfile): Promise<DailyMission> {
+async function getOrCreateMission(
+  userId: string,
+  profile: MissionProfile,
+  aiEnabled: boolean,
+): Promise<DailyMission> {
   const dateKey = dateKeyInTimeZone(new Date(), profile.timezone)
   const existing = await fetchMission(userId, dateKey)
   if (existing) return existing
 
-  const context = await buildContext(dateKey, profile)
+  const context = await buildContext(dateKey, profile, aiEnabled)
   let plan = buildDailyMission(context)
 
   const { data: missionRow, error: missionError } = await supabase
@@ -517,18 +526,18 @@ export const missionsApi = {
 
   // Generates and persists today's mission on first call of the day; every
   // later call the same day returns the exact same persisted rows.
-  getOrCreateToday: async (): Promise<DailyMission> => {
+  getOrCreateToday: async (aiEnabled = false): Promise<DailyMission> => {
     const userId = requireUserId()
-    return getOrCreateMission(userId, await loadProfile())
+    return getOrCreateMission(userId, await loadProfile(), aiEnabled)
   },
 
   // What /learn, /home and /practice read: today's mission (created on the
   // day's first visit) with its progress re-checked against real evidence.
   // Warm day: profile + mission-with-items, then one evidence read per pending
   // item type, and a refetch only if a row actually changed.
-  getTodayWithProgress: async (): Promise<DailyMission> => {
+  getTodayWithProgress: async (aiEnabled = false): Promise<DailyMission> => {
     const userId = requireUserId()
-    const mission = await getOrCreateMission(userId, await loadProfile())
+    const mission = await getOrCreateMission(userId, await loadProfile(), aiEnabled)
     return (await refreshMissionProgress(userId, mission)) ?? mission
   },
 

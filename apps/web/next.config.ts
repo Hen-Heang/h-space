@@ -1,18 +1,6 @@
 import type { NextConfig } from "next"
 
-import { buildContentSecurityPolicy } from "./lib/csp"
-import { resolveHubApiConfig } from "./lib/auth-v2"
 import { isNotesEnabled } from "./lib/feature-flags"
-
-// Throws at build time if NEXT_PUBLIC_AUTHV2_INBOX_BACKEND=spring lacks a valid URL.
-const hubApi = resolveHubApiConfig()
-
-const contentSecurityPolicy = buildContentSecurityPolicy({
-  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
-  hubApiUrl: hubApi.enabled ? hubApi.baseUrl : undefined,
-  development: process.env.NODE_ENV === "development",
-  vercelPreview: process.env.VERCEL_ENV === "preview",
-})
 
 const nextConfig: NextConfig = {
   // Notes is retired unless NEXT_PUBLIC_FEATURE_NOTES=true (lib/feature-flags.ts):
@@ -32,7 +20,12 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: [
-          { key: "Content-Security-Policy", value: contentSecurityPolicy },
+          // Content-Security-Policy is per-request (nonce): see proxy.ts.
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains; preload",
+          },
+          { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],

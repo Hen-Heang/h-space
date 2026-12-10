@@ -22,43 +22,57 @@ function finite(value: number): number {
   return Number.isFinite(value) ? value : 0
 }
 
+export const LAST_MONTH_LABEL = "last month"
+/** For a month in progress: the previous month over the same number of days. */
+export const SAME_DAYS_LABEL = "same days last month"
+
 /**
- * The month-over-month change of one KRW figure. A percentage when last month
- * had a value to compare against, otherwise the KRW difference (a change from
- * ₩0 has no meaningful percentage). `lowerIsBetter` flips the tone, so falling
- * expenses read as good news.
+ * The change of one KRW figure against a previous period. A percentage only
+ * when it is meaningful: the previous value is non-zero and the figure didn't
+ * change sign (-100k to +100k is not "up 200%"). Otherwise the KRW difference
+ * is shown. `lowerIsBetter` flips the tone, so falling expenses read as good
+ * news. `against` names the baseline (SAME_DAYS_LABEL for month-to-date).
  */
 export function monthDelta(
   current: number,
   previous: number,
-  { lowerIsBetter = false }: { lowerIsBetter?: boolean } = {},
+  {
+    lowerIsBetter = false,
+    against = LAST_MONTH_LABEL,
+  }: { lowerIsBetter?: boolean; against?: string } = {},
 ): MonthDelta {
   const now = finite(current)
   const before = finite(previous)
   const diff = now - before
-  if (diff === 0) return { direction: "flat", tone: "neutral", text: "No change vs last month" }
+  if (diff === 0) return { direction: "flat", tone: "neutral", text: `No change vs ${against}` }
 
   const direction: DeltaDirection = diff > 0 ? "up" : "down"
   const improved = lowerIsBetter ? diff < 0 : diff > 0
-  const pct = before !== 0 ? Math.round((Math.abs(diff) / Math.abs(before)) * 100) : null
+  const signFlipped = now * before < 0
+  const pct =
+    before !== 0 && !signFlipped ? Math.round((Math.abs(diff) / Math.abs(before)) * 100) : null
   const amount = pct !== null ? `${pct}%` : krw.format(Math.abs(diff))
   return {
     direction,
     tone: improved ? "positive" : "negative",
-    text: `${direction === "up" ? "Up" : "Down"} ${amount} vs last month`,
+    text: `${direction === "up" ? "Up" : "Down"} ${amount} vs ${against}`,
   }
 }
 
 /** Savings-rate change in percentage points ("Up 3.2 pts vs last month"). Higher is better. */
-export function pointsDelta(current: number, previous: number): MonthDelta {
+export function pointsDelta(
+  current: number,
+  previous: number,
+  against: string = LAST_MONTH_LABEL,
+): MonthDelta {
   const diff = Math.round((finite(current) - finite(previous)) * 10) / 10
-  if (diff === 0) return { direction: "flat", tone: "neutral", text: "No change vs last month" }
+  if (diff === 0) return { direction: "flat", tone: "neutral", text: `No change vs ${against}` }
   const direction: DeltaDirection = diff > 0 ? "up" : "down"
   const points = Math.abs(diff)
   return {
     direction,
     tone: diff > 0 ? "positive" : "negative",
-    text: `${direction === "up" ? "Up" : "Down"} ${points} ${points === 1 ? "pt" : "pts"} vs last month`,
+    text: `${direction === "up" ? "Up" : "Down"} ${points} ${points === 1 ? "pt" : "pts"} vs ${against}`,
   }
 }
 

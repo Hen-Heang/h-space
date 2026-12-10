@@ -248,11 +248,7 @@ function StepAction({ item }: { item: MissionItem }) {
   // While API-powered AI is off (SEC-01A), a step that only works with AI
   // (a scenario chat, an AI-only page) says so instead of starting anything;
   // a scenario would otherwise create a conversation nobody can answer.
-  const aiOffNote = (
-    <p className="mt-6 text-sm text-muted-foreground">
-      This step uses AI, which is switched off for now.
-    </p>
-  )
+  const aiOffNote = <p className="mt-6 text-sm text-muted-foreground">AI practice is turned off.</p>
   if (!aiEnabled && item.type === "scenario") return aiOffNote
 
   if (item.type !== "scenario") {

@@ -75,3 +75,21 @@ describe("Auth V2 pilot origin", () => {
     )
   })
 })
+
+describe("script nonce", () => {
+  const withNonce = buildContentSecurityPolicy({
+    supabaseUrl: "https://project.supabase.co",
+    nonce: "abc123",
+  })
+
+  it("allows scripts by nonce and never by 'unsafe-inline'", () => {
+    const scripts = directive(withNonce, "script-src")
+    expect(scripts).toContain("'nonce-abc123'")
+    expect(scripts).not.toContain("'unsafe-inline'")
+    expect(directive(prod, "script-src")).not.toContain("'unsafe-inline'")
+  })
+
+  it("keeps the realtime voice endpoint in connect-src", () => {
+    expect(directive(withNonce, "connect-src")).toContain("https://api.openai.com")
+  })
+})

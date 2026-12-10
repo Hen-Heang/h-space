@@ -278,11 +278,9 @@ export const notesItem: NavItem = {
 }
 
 /**
- * Single merged destination for what used to be four separate sidebar rows
- * (Review, Achievements, Statistics — History merged separately, see
- * `historyItem`). Lives under "Grow" as `grow-progress`; its own landing page
- * is a small hub (`/progress`) linking out to the three routes below, which
- * stay real and unchanged.
+ * Growth › Progress (2026-12-10): Stats · Achievements · Timeline on one page
+ * (`?tab=`), replacing /statistics, /achievements, /timeline and /history
+ * (Stats › Korean, `?part=korean`). The old URLs redirect here.
  */
 export const progressHubItem: NavItem = {
   id: "grow-progress",
@@ -290,36 +288,42 @@ export const progressHubItem: NavItem = {
   label: "Progress",
   icon: BarChart3,
   color: "text-sky-500",
-  description: "Morning/evening/weekly review, achievements, and stats",
+  description: "Stats, achievements, and your timeline",
   // Deliberately no "statistics"/"stats" keyword — Statistics itself already
   // carries those, and duplicating them here would make it rank behind this
   // hub for a search that should go straight to the page.
-  keywords: ["progress", "review", "achievements", "badges", "xp", "level"],
+  keywords: ["progress", "achievements", "badges", "xp", "level", "timeline"],
+  match: { pathname: "/progress", alsoPathnames: ["/statistics", "/achievements"] },
 }
 
 /**
- * Korean correction history (`/history` reads `correctionApi`/`progressApi`),
- * so it lives in the Learning section. Timeline — the cross-app activity log
- * it used to share a section with — moved to Notes.
+ * Korean correction history. Listed under Learning, but the page is Growth ›
+ * Progress › Stats › Korean since 2026-12-10 (`/history` redirects there).
  */
 export const historyItem: NavItem = {
   id: "history-hub",
-  href: "/history",
+  href: "/progress?part=korean",
   label: "History",
   icon: History,
   color: "text-amber-500",
   description: "Corrections, patterns, and streaks over time",
   keywords: ["history", "activity", "log", "past", "sessions"],
+  // Only its old path: Progress owns /progress, so it lights Growth.
+  match: { pathname: "/history" },
 }
 
+// Timeline is Growth › Progress › Timeline since 2026-12-10 (`/timeline`
+// redirects there); the Memory section still lists it.
 const timelineItem: NavItem = {
   id: "review-timeline",
-  href: "/timeline",
+  href: "/progress?tab=timeline",
   label: "Timeline",
   icon: CalendarClock,
   color: "text-orange-500",
   description: "Everything you did, day by day",
   keywords: ["timeline", "activity", "journal", "habits", "tasks", "day", "week", "month"],
+  // Only its old path: Progress owns /progress, so it lights Growth.
+  match: { pathname: "/timeline" },
   showInSidebar: false,
 }
 
@@ -607,20 +611,22 @@ export const navSections: NavSection[] = [
     label: "Growth",
     icon: Sprout,
     color: "text-emerald-500",
-    href: "/growth",
+    // Growth opens on Habits: `/growth` is a redirect stub since 2026-12-10.
+    href: "/growth/habits",
     items: [
       {
-        // The Growth workspace's landing page — a small hub over Habits,
-        // Journal, Progress and Recovery. Exact match only, so it never
-        // claims the child routes below.
+        // The old Growth landing page, now a redirect to Habits. Kept (with
+        // its id) for saved links; exact match only, so it never claims the
+        // child routes below.
         id: "growth-hub",
-        href: "/growth",
+        href: "/growth/habits",
         label: "Growth",
         icon: Sprout,
         color: "text-emerald-500",
         description: "Habits, reflection, and progress in one place",
         keywords: ["growth", "habits", "journal", "progress", "reflection"],
         match: { pathname: "/growth", includeChildren: false },
+        showInSidebar: false,
       },
       {
         id: "growth-habits",
@@ -641,32 +647,32 @@ export const navSections: NavSection[] = [
         showInSidebar: false,
       },
       {
+        // Reflect: the journal plus Morning, Evening and Weekly templates
+        // (`?template=`), which replaced /review/* on 2026-12-10.
         id: "growth-journal",
         href: "/growth/journal",
-        label: "Reflections",
+        label: "Reflect",
         icon: BookHeart,
         color: "text-amber-500",
-        description: "Daily reflection — mood, wins, lessons",
-        keywords: ["journal", "reflection", "mood", "energy", "gratitude", "diary"],
+        description: "Journal, plus morning, evening and weekly reviews",
+        keywords: ["journal", "reflection", "mood", "energy", "gratitude", "diary", "review"],
+        match: { pathname: "/growth/journal", alsoPathnames: ["/review"] },
         showInSidebar: false,
       },
       progressHubItem,
       {
         id: "review-hub",
-        href: "/review/morning",
+        href: "/growth/journal?template=morning",
         label: "Review",
         icon: Sunrise,
         color: "text-orange-500",
         description: "Morning brief, evening review, weekly review",
         keywords: ["review", "morning", "evening", "weekly", "brief", "reflection", "summary"],
-        // Any of the three review pages should light this item up, not just
-        // the default one it links to.
-        match: { pathname: "/review" },
         showInSidebar: false,
       },
       {
         id: "review-achievements",
-        href: "/achievements",
+        href: "/progress?tab=achievements",
         label: "Achievements",
         icon: Trophy,
         color: "text-yellow-500",
@@ -675,7 +681,7 @@ export const navSections: NavSection[] = [
       },
       {
         id: "review-statistics",
-        href: "/statistics",
+        href: "/progress",
         label: "Statistics",
         icon: ChartLine,
         color: "text-indigo-500",
@@ -944,10 +950,11 @@ export const workspaceTabs: Partial<Record<NavSectionId, NavItem[]>> = {
   // links to Calendar as "Upcoming tasks": it is where future-dated work and
   // tasks without a goal are listed.
   plan: ["goals-tasks", "goals-goals", "goals-calendar", "plan-inbox"].map(navItem),
-  memory: [...(NOTES_ENABLED ? ["memory-notes"] : []), "memory-hub", "review-timeline"].map(
-    navItem,
-  ),
-  grow: ["growth-hub", "growth-habits", "growth-journal", "grow-progress"].map(navItem),
+  // Timeline moved into Growth › Progress (2026-12-10).
+  memory: [...(NOTES_ENABLED ? ["memory-notes"] : []), "memory-hub"].map(navItem),
+  // Habits · Reflect · Recovery · Progress (2026-12-10). `/growth` redirects
+  // to Habits; Recovery has its own Today · Plan · Insights row.
+  grow: ["growth-habits", "growth-journal", "growth-recovery", "grow-progress"].map(navItem),
   // Today · Library · Speak (2026-12-10). Speak is AI-only (`isAiOnlyHref`),
   // so `WorkspaceTabs` hides it while AI is off.
   learn: ["learn-hub", "learn-vocab", "learn-korean-coach"].map(navItem),
@@ -1081,8 +1088,8 @@ export function isNavigationItemActive({
   // sibling wins instead of both showing active. Sub-routes that aren't
   // themselves nav items (e.g. "/goals/create", "/goals/[id]") still match.
   // Excludes the item's own href so a deliberately loose match (e.g.
-  // review-hub: href "/review/morning", match.pathname "/review", to also
-  // catch /review/evening and /review/weekly) doesn't shadow itself.
+  // growth-journal: match.pathname "/growth/journal" with "/review" as an
+  // also-pathname) doesn't shadow itself.
   return !(navPathnames.has(pathname) && linkPath(item.href) !== pathname)
 }
 
