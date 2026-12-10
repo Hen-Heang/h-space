@@ -6,6 +6,7 @@ import {
   cashFlowPosition,
   entryCountLabel,
   flowBarWidths,
+  savingsRateReadout,
   savingsRateVerdict,
   signedKrw,
 } from "@/lib/finance/overview-display"
@@ -27,14 +28,18 @@ export function CashFlowSummary({
   totals,
   savingsHealth,
   monthLabel,
+  dayOfMonth = null,
 }: {
   totals: MonthTotals
   savingsHealth: SavingsRateHealth
   monthLabel: string
+  /** Today's day for the month in progress; null for a finished month. */
+  dayOfMonth?: number | null
 }) {
   const position = cashFlowPosition(totals.netCashFlowKrw)
   const widths = flowBarWidths(totals.totalIncomeKrw, totals.totalExpenseKrw)
-  const verdict = savingsRateVerdict(savingsHealth)
+  const readout = savingsRateReadout(totals.totalIncomeKrw, totals.savingsRatePct, dayOfMonth)
+  const verdict = readout.kind === "rate" ? savingsRateVerdict(savingsHealth) : null
   const net = signedKrw(totals.netCashFlowKrw)
 
   return (
@@ -76,24 +81,26 @@ export function CashFlowSummary({
         <p className="text-sm text-muted-foreground">
           Savings rate{" "}
           <span className="font-semibold text-foreground tabular-nums">
-            {totals.savingsRatePct}%
+            {readout.kind === "rate" ? readout.text : "Too early to tell"}
           </span>
         </p>
-        <p
-          className={cn(
-            "flex items-center gap-1.5 text-sm",
-            verdict.tone === "warning" && "font-medium text-warning",
-            verdict.tone === "positive" && "font-medium text-success",
-            verdict.tone === "neutral" && "text-muted-foreground",
-          )}
-        >
-          {verdict.tone === "warning" ? (
-            <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-          ) : verdict.tone === "positive" ? (
-            <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-          ) : null}
-          {verdict.text}
-        </p>
+        {verdict && (
+          <p
+            className={cn(
+              "flex items-center gap-1.5 text-sm",
+              verdict.tone === "warning" && "font-medium text-warning",
+              verdict.tone === "positive" && "font-medium text-success",
+              verdict.tone === "neutral" && "text-muted-foreground",
+            )}
+          >
+            {verdict.tone === "warning" ? (
+              <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+            ) : verdict.tone === "positive" ? (
+              <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+            ) : null}
+            {verdict.text}
+          </p>
+        )}
       </div>
     </section>
   )

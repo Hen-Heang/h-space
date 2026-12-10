@@ -81,7 +81,12 @@ export function AnalyticsView() {
             title="Summary"
             description={`${monthLabel(monthOffset)} from ${entryCountLabel(summary.totals.transactionCount)}, compared with ${monthLabel(monthOffset - 1)}.`}
           >
-            <AnalyticsSummary totals={summary.totals} previousTotals={summary.previousTotals} />
+            <AnalyticsSummary
+              totals={summary.totals}
+              previousTotals={summary.previousTotals}
+              previousToDate={summary.previousToDate}
+              elapsedDays={summary.elapsedDays}
+            />
           </FinanceSection>
 
           <FinanceSection
