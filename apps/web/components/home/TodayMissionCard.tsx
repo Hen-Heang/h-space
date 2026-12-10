@@ -90,7 +90,7 @@ export function TodayMissionCard({
       )}
 
       <Link
-        href="/practice"
+        href="/learn"
         className="mt-5 flex h-11 w-full items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         {allDone ? "Practice again" : "Start today's practice"}

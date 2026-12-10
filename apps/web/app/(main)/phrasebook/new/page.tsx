@@ -188,7 +188,7 @@ function NewPhraseCardInner() {
     try {
       await phrasebookApi.deleteCard(cardId)
       toast.success("Card deleted")
-      router.push("/phrasebook")
+      router.push("/vocab?type=phrases")
     } catch (err) {
       toast.error("Could not delete this card", {
         description: getApiErrorMessage(err, "Please try again."),
@@ -208,7 +208,7 @@ function NewPhraseCardInner() {
   return (
     <div className="mx-auto max-w-2xl space-y-6 pb-28">
       <div className="flex items-center justify-between">
-        <BackLink href="/phrasebook" label="Phrasebook" />
+        <BackLink href="/vocab?type=phrases" label="Phrasebook" />
         {isEdit && (
           <Button type="button" variant="outline" size="sm" onClick={() => setDeleteOpen(true)}>
             <Trash2 size={14} className="mr-1.5" /> Delete

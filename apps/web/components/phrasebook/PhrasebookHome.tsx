@@ -29,7 +29,11 @@ import type { PhraseCardWithProgress, PhraseCollection } from "@/lib/types"
 
 const DIFFICULTY_ORDER = ["easy", "medium", "hard"]
 
-export function PhrasebookHome() {
+/**
+ * `query` comes from the Learning Library's one search box. When it is set,
+ * the Phrasebook's own search field is hidden and the Library's text is used.
+ */
+export function PhrasebookHome({ query }: { query?: string } = {}) {
   useSessionTimer("phrasebook")
   const router = useRouter()
   const romanizationPreference = useRomanizationPreference()
@@ -75,10 +79,20 @@ export function PhrasebookHome() {
       ),
     [cards],
   )
-  const isFiltering = Boolean(
-    filters.query || filters.category || filters.situation || filters.difficulty,
+  const activeFilters = useMemo(
+    () => (query === undefined ? filters : { ...filters, query }),
+    [filters, query],
   )
-  const filteredCards = useMemo(() => filterPhraseCards(cards, filters), [cards, filters])
+  const isFiltering = Boolean(
+    activeFilters.query ||
+    activeFilters.category ||
+    activeFilters.situation ||
+    activeFilters.difficulty,
+  )
+  const filteredCards = useMemo(
+    () => filterPhraseCards(cards, activeFilters),
+    [cards, activeFilters],
+  )
 
   // Starter packs vs the learner's own collections ("My work messages" has a
   // source_key for idempotent saving, but it's the learner's, not a pack).
@@ -192,6 +206,7 @@ export function PhrasebookHome() {
         <PhraseFilters
           value={filters}
           onChange={setFilters}
+          hideSearch={query !== undefined}
           categories={categories}
           situations={situations}
           difficulties={difficulties}

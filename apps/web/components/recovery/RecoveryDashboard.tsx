@@ -93,7 +93,7 @@ export function RecoveryDashboard({
       .slice(0, 1)
       .map((habit) => ({ label: `Complete ${habit.label}`, href: "/growth/habits" })),
     { label: "Review five vocabulary cards", href: "/vocab" },
-    { label: "Practice one workplace Korean phrase", href: "/practice" },
+    { label: "Practice one workplace Korean phrase", href: "/learn" },
     { label: "Take a ten-minute walk", href: "/growth/recovery/urge" },
   ]
     .filter(

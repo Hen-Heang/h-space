@@ -46,7 +46,7 @@ export default function EditReadingUnitPage() {
         description="It may have been deleted, or the link is wrong."
         action={
           <Button asChild variant="outline">
-            <Link href="/phrasebook?mode=reading">Back to reading units</Link>
+            <Link href="/vocab?type=reading">Back to reading units</Link>
           </Button>
         }
       />

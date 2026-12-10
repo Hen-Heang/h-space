@@ -90,6 +90,11 @@ export type NavMatch = {
    * Recovery).
    */
   alsoPathnames?: string[]
+  /**
+   * Prefixes whose nested routes (but not the prefix itself) also activate
+   * the item — e.g. Library owns `/learn/[lessonId]` while `/learn` is Today.
+   */
+  childPathnames?: string[]
 }
 
 export type NavItem = {
@@ -362,54 +367,82 @@ export const navSections: NavSection[] = [
     label: "Learning",
     icon: GraduationCap,
     color: "text-violet-500",
-    // Lands on Vocabulary (flashcard review first, then the word list) — the
-    // everyday learning path. The Learning Hub (`/learn`) stays a tab.
+    // Lands on the Library (flashcard review first, then the word list) — the
+    // everyday learning path. Today (`/learn`) is its first tab.
     href: "/vocab",
-    // Every child below is a real, reachable, searchable route — just hidden
-    // from the sidebar/rail/bottom-nav (`showInSidebar: false`) in favor of a
-    // single "Learn" entry that lands on `/learn`, the Learning Hub. Keeping
-    // them here (rather than deleting them) is what keeps route matching,
-    // page titles, breadcrumbs, and the Quick Switcher all working unchanged.
+    // Learning has three tabs since 2026-12-10 — Today (/learn), Library
+    // (/vocab) and Speak (/korean-coach) — listed first so they win the
+    // header title (getActiveNavItem: first match). Every older page keeps
+    // its entry (and id) below, pointing at the place it now lives, so the
+    // Quick Switcher, titles and route matching still find it.
     items: [
       {
-        id: "learn-practice",
-        href: "/practice",
-        label: "Practice",
-        icon: Dumbbell,
+        id: "learn-hub",
+        href: "/learn",
+        label: "Today",
+        icon: Sparkles,
         color: "text-violet-500",
-        description: "Today's Korean practice session",
-        keywords: ["learn", "korean", "daily", "drill", "speaking"],
-        showInSidebar: false,
-      },
-      {
-        id: "learn-korean-coach",
-        href: "/korean-coach",
-        label: "Korean Coach",
-        shortLabel: "Coach",
-        icon: Mic,
-        color: "text-rose-500",
-        description: "Listening and speaking practice with AI feedback",
-        keywords: ["voice", "speaking", "listening", "workplace", "korean", "coach"],
+        description: "Today's practice, one step at a time",
+        keywords: ["learn", "hub", "korean", "today", "practice", "daily", "mission"],
+        // Lesson pages (/learn/[lessonId]) belong to the Library.
+        // Exact only, plus the old /practice redirect stub.
+        match: { pathname: "/learn", includeChildren: false, alsoPathnames: ["/practice"] },
         showInSidebar: false,
       },
       {
         id: "learn-vocab",
         href: "/vocab",
-        label: "Vocabulary",
+        label: "Library",
         icon: BookOpen,
         color: "text-amber-500",
-        keywords: ["words", "srs", "review", "flashcards", "korean"],
+        description: "Words, phrases, grammar, reading, and mistakes",
+        keywords: ["words", "vocabulary", "srs", "review", "flashcards", "korean", "library"],
+        // Phrasebook collections and practice, reading units and grammar
+        // lessons still have their own pages; they belong to the Library.
+        match: {
+          pathname: "/vocab",
+          alsoPathnames: ["/phrasebook", "/reading"],
+          childPathnames: ["/learn"],
+        },
+        showInSidebar: false,
+      },
+      {
+        id: "learn-korean-coach",
+        href: "/korean-coach",
+        label: "Speak",
+        icon: Mic,
+        color: "text-rose-500",
+        description: "Korean Coach, listening, scenarios, and exam prep",
+        keywords: ["voice", "speaking", "listening", "workplace", "korean", "coach", "speak"],
+        // Exam Prep's drills and script stay at /interview/*; /listening and
+        // /scenarios are redirect stubs into Speak.
+        match: {
+          pathname: "/korean-coach",
+          alsoPathnames: ["/interview", "/listening", "/scenarios"],
+        },
+        showInSidebar: false,
+      },
+      {
+        id: "learn-practice",
+        href: "/learn",
+        label: "Practice",
+        icon: Dumbbell,
+        color: "text-violet-500",
+        description: "Today's Korean practice session",
+        keywords: ["learn", "korean", "daily", "drill", "speaking"],
+        match: { pathname: "/learn", includeChildren: false },
         showInSidebar: false,
       },
       {
         id: "learn-phrasebook",
-        href: "/phrasebook",
+        href: "/vocab?type=phrases",
         label: "Phrasebook",
         icon: MessagesSquare,
         color: "text-sky-500",
         description: "Workplace and daily-life Q&A practice",
         keywords: [
           "phrasebook",
+          "phrases",
           "questions",
           "answers",
           "workplace",
@@ -418,45 +451,41 @@ export const navSections: NavSection[] = [
           "listening",
           "korean",
         ],
-        // Bare /phrasebook only — the "Reading" mode below owns its own
-        // active state (same pattern as aiCoachItem/absentQuery).
-        match: { pathname: "/phrasebook", absentQuery: ["mode"] },
         showInSidebar: false,
       },
       {
-        // Foundations is merged into the Phrasebook hub as a "Foundations"
-        // mode (?mode=foundations on the same route) — see app/(main)/
-        // phrasebook/page.tsx and the redirect stub at app/(main)/learn/
-        // foundations/page.tsx. Same pattern as askHengoItem's
-        // /chat?mode=memory.
         id: "learn-foundations",
-        href: "/phrasebook?mode=foundations",
+        href: "/vocab?type=grammar",
         label: "Foundations",
         icon: Languages,
         color: "text-indigo-500",
         description: "Hangul and grammar basics, lesson by lesson",
         keywords: ["grammar", "hangul", "basics", "korean"],
-        match: { pathname: "/phrasebook", query: { mode: "foundations" } },
         showInSidebar: false,
       },
       {
-        // Reading is merged into the Phrasebook hub as a "Reading" mode
-        // (?mode=reading on the same route) — see app/(main)/phrasebook/
-        // page.tsx and the redirect stub at app/(main)/reading/page.tsx.
-        // Same pattern as askHengoItem's /chat?mode=memory.
         id: "learn-reading",
-        href: "/phrasebook?mode=reading",
+        href: "/vocab?type=reading",
         label: "Reading",
         icon: BookOpenText,
         color: "text-teal-500",
         description: "Short passages with comprehension quizzes",
         keywords: ["articles", "comprehension", "korean"],
-        match: { pathname: "/phrasebook", query: { mode: "reading" } },
+        showInSidebar: false,
+      },
+      {
+        id: "learn-mistakes",
+        href: "/vocab?type=mistakes",
+        label: "Mistakes",
+        icon: RotateCcw,
+        color: "text-amber-500",
+        description: "Corrections saved from your practice",
+        keywords: ["mistakes", "corrections", "notebook", "errors", "korean"],
         showInSidebar: false,
       },
       {
         id: "learn-listening",
-        href: "/listening",
+        href: "/korean-coach?section=listening",
         label: "Listening",
         icon: Headphones,
         color: "text-cyan-500",
@@ -465,17 +494,17 @@ export const navSections: NavSection[] = [
       },
       {
         id: "learn-scenarios",
-        href: "/scenarios",
+        href: "/korean-coach?section=scenarios",
         label: "Scenarios",
         icon: Drama,
         color: "text-pink-500",
-        description: "Role-play real situations in a text chat",
+        description: "Role-play real situations by voice or in a text chat",
         keywords: ["roleplay", "workplace", "situations", "korean"],
         showInSidebar: false,
       },
       {
         id: "learn-interview",
-        href: "/interview",
+        href: "/korean-coach?section=exam",
         label: "Exam Prep",
         icon: GraduationCap,
         color: "text-orange-500",
@@ -484,16 +513,6 @@ export const navSections: NavSection[] = [
         showInSidebar: false,
       },
       historyItem,
-      {
-        id: "learn-hub",
-        href: "/learn",
-        label: "Learning Hub",
-        icon: Sparkles,
-        color: "text-violet-500",
-        description: "Practice, study, and exam prep — all Korean learning in one hub",
-        keywords: ["learn", "hub", "korean", "overview", "foundations", "practice"],
-        showInSidebar: false,
-      },
     ],
   },
   {
@@ -915,10 +934,10 @@ export function isMoreRoute(pathname: string, searchParams?: NavSearchParams): b
 /**
  * Local navigation inside each workspace. Workspaces without an entry
  * (Overview, Ask Hengo) navigate with their own page content — the chat's
- * mode switcher. Learning's tabs are its everyday areas; the rest of the
- * workspace (Foundations, Reading, Scenarios, Exam Prep, History) is the
- * Learning Hub's Library list. `WorkspaceTabs` matches without search params,
- * so Phrasebook stays lit in its Reading/Foundations modes.
+ * mode switcher. Learning's three tabs (Today · Library · Speak) hold every
+ * Learning page as a section or filter; History and the weekday plan are in
+ * Today's Library list. `WorkspaceTabs` matches without search params, so
+ * Library stays lit on every chip and Speak on every section.
  */
 export const workspaceTabs: Partial<Record<NavSectionId, NavItem[]>> = {
   // Calendar and Overview stay real routes (Quick Switcher, More sheet). Tasks
@@ -929,14 +948,9 @@ export const workspaceTabs: Partial<Record<NavSectionId, NavItem[]>> = {
     navItem,
   ),
   grow: ["growth-hub", "growth-habits", "growth-journal", "grow-progress"].map(navItem),
-  learn: [
-    "learn-vocab",
-    "learn-hub",
-    "learn-practice",
-    "learn-phrasebook",
-    "learn-korean-coach",
-    "learn-listening",
-  ].map(navItem),
+  // Today · Library · Speak (2026-12-10). Speak is AI-only (`isAiOnlyHref`),
+  // so `WorkspaceTabs` hides it while AI is off.
+  learn: ["learn-hub", "learn-vocab", "learn-korean-coach"].map(navItem),
   apps: ["apps-catalog", "apps-vault"].map(navItem),
 }
 
@@ -966,19 +980,26 @@ export function linkPath(href: string): string {
  * Whether a link leads to a page whose only job is to call the AI routes.
  * Used to hide those links while API-powered AI is off (SEC-01A, MIN-04;
  * `useAiEnabled`). The pages themselves stay and show an "AI is off" notice.
- * `/chat?mode=corrections` (saved corrections) and the Korean Coach hub,
- * history and mistakes don't use AI and stay visible.
+ * `/chat?mode=corrections` (saved corrections), Exam Prep
+ * (`/korean-coach?section=exam`) and the Korean Coach history don't use AI
+ * and stay visible.
  */
 export function isAiOnlyHref(href: string): boolean {
   const path = linkPath(href)
   const mode = new URLSearchParams(href.split("?")[1] ?? "").get("mode")
   if (path === "/chat") return mode !== "corrections"
+  // Learning › Speak: every section but Exam Prep needs AI, so the Speak tab
+  // itself is hidden while AI is off.
+  if (path === "/korean-coach") {
+    return new URLSearchParams(href.split("?")[1] ?? "").get("section") !== "exam"
+  }
   // Phrasebook speak and work-message practice are scored by AI.
   if (path === "/phrasebook/practice") return mode === "speak" || mode === "work"
   return (
     path === "/ask-hengo" ||
     path === "/listening" ||
     path.startsWith("/listening/") ||
+    path === "/scenarios" ||
     path === "/korean-coach/listening" ||
     path.startsWith("/korean-coach/practice")
   )
@@ -1031,6 +1052,9 @@ export function isNavigationItemActive({
   }
 
   if (match.alsoPathnames?.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    return true
+  }
+  if (match.childPathnames?.some((p) => pathname.startsWith(`${p}/`))) {
     return true
   }
 
