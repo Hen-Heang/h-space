@@ -381,8 +381,8 @@ describe("global sidebar: workspaces and tools", () => {
 describe("workspace tabs (secondary navigation)", () => {
   const ids = (items: NavItem[] | undefined) => (items ?? []).map((i) => i.id)
 
-  it("gives the Planner Tasks · Goals · Inbox, keeping Calendar and Overview as routes", () => {
-    expect(workspaceTabs.plan!.map((i) => i.label)).toEqual(["Tasks", "Goals", "Inbox"])
+  it("gives the Planner Tasks · Goals · Calendar · Inbox, keeping Overview as a route", () => {
+    expect(workspaceTabs.plan!.map((i) => i.label)).toEqual(["Tasks", "Goals", "Calendar", "Inbox"])
     // No longer tabs, still registered: titles, Quick Switcher, bookmarks.
     expect(getActiveNavItem("/goals/calendar")?.id).toBe("goals-calendar")
     expect(getActiveNavItem("/goals/overview")?.id).toBe("goals-overview")
@@ -435,8 +435,8 @@ describe("workspace tabs (secondary navigation)", () => {
   it("picks exactly one active tab even where prefixes overlap", () => {
     const plan = workspaceTabs.plan!
     expect(getActiveTab(plan, "/goals/tasks")?.id).toBe("goals-tasks")
-    // Calendar is its own registered route, so it doesn't light Goals.
-    expect(getActiveTab(plan, "/goals/calendar")).toBeUndefined()
+    // Calendar is its own tab, so it does not light Goals.
+    expect(getActiveTab(plan, "/goals/calendar")?.id).toBe("goals-calendar")
     expect(getActiveTab(plan, "/goals")?.id).toBe("goals-goals")
     expect(getActiveTab(plan, "/goals/abc-123")?.id).toBe("goals-goals")
     expect(getActiveTab(plan, "/inbox")?.id).toBe("plan-inbox")
@@ -474,12 +474,12 @@ describe("workspace tabs (secondary navigation)", () => {
 })
 
 describe("mobile bottom bar + More", () => {
-  it("has Home · Plan · Finance · Learn before the More trigger, in the sidebar's order", () => {
+  it("has Home · Planner · Finance · Learning before the More trigger, in the sidebar's order", () => {
     expect(mobileNavItems.map((i) => i.shortLabel ?? i.label)).toEqual([
       "Home",
-      "Plan",
+      "Planner",
       "Finance",
-      "Learn",
+      "Learning",
     ])
     expect(mobileNavItems).toEqual(workspaceNavItems)
   })
@@ -745,7 +745,7 @@ describe("with Notes turned back on (NEXT_PUBLIC_FEATURE_NOTES=true)", () => {
     expect(nav.workspaceNavItems.map((i) => i.label)).toContain("Notes")
     expect(nav.mobileNavItems.map((i) => i.shortLabel ?? i.label)).toEqual([
       "Home",
-      "Plan",
+      "Planner",
       "Finance",
       "Notes",
     ])

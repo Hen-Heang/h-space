@@ -82,7 +82,7 @@ export function DesktopSidebar({
               <span className="block truncate text-sm font-semibold leading-tight text-foreground">
                 H-Space
               </span>
-              <span className="block truncate text-xs leading-tight text-muted-foreground">
+              <span className="block text-xs leading-tight text-muted-foreground">
                 My Projects. One Space.
               </span>
             </span>

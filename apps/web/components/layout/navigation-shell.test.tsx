@@ -102,11 +102,11 @@ describe("MobileBottomNav", () => {
 
   // Notes is retired by default (NEXT_PUBLIC_FEATURE_NOTES unset): the last
   // tab is Learn. lib/navigation.test.ts covers the flag-on bar.
-  it("renders Home · Plan · Finance · Learn plus a More trigger", () => {
+  it("renders Home · Planner · Finance · Learning plus a More trigger", () => {
     setup("/home")
     const nav = screen.getByRole("navigation", { name: "Primary" })
     expect(within(nav).getAllByRole("listitem")).toHaveLength(5)
-    for (const label of ["Home", "Plan", "Finance", "Learn", "More"]) {
+    for (const label of ["Home", "Planner", "Finance", "Learning", "More"]) {
       expect(within(nav).getByText(label)).toBeTruthy()
     }
     expect(within(nav).getByRole("button", { name: "More" })).toBeTruthy()
@@ -150,7 +150,9 @@ describe("MobileBottomNav", () => {
   it("lights the Learn tab on every Learning route, not just /learn", () => {
     for (const route of ["/learn", "/vocab", "/practice", "/korean-coach", "/history"]) {
       setup(route)
-      expect(screen.getByRole("link", { name: "Learn" }).getAttribute("aria-current")).toBe("page")
+      expect(screen.getByRole("link", { name: "Learning" }).getAttribute("aria-current")).toBe(
+        "page",
+      )
       cleanup()
     }
   })
@@ -158,7 +160,9 @@ describe("MobileBottomNav", () => {
   it("lights the Plan tab across the Planner (Calendar, Tasks, Inbox)", () => {
     for (const route of ["/goals", "/goals/calendar", "/goals/tasks", "/inbox"]) {
       setup(route)
-      expect(screen.getByRole("link", { name: "Plan" }).getAttribute("aria-current")).toBe("page")
+      expect(screen.getByRole("link", { name: "Planner" }).getAttribute("aria-current")).toBe(
+        "page",
+      )
       cleanup()
     }
   })
@@ -497,7 +501,7 @@ describe("WorkspaceTabs", () => {
       within(nav)
         .getAllByRole("link")
         .map((el) => el.textContent),
-    ).toEqual(["Tasks", "Goals", "Inbox"])
+    ).toEqual(["Tasks", "Goals", "Calendar", "Inbox"])
     const current = within(nav)
       .getAllByRole("link")
       .filter((el) => el.getAttribute("aria-current") === "page")
@@ -565,6 +569,13 @@ describe("getHeaderTrail", () => {
       title: "Goals",
       crumbs: [{ label: "Planner", href: "/goals/tasks" }],
     })
+  })
+
+  it("gives Finance no My Apps crumb, matching the sidebar", () => {
+    expect(getHeaderTrail("/finance/transactions").crumbs.map((c) => c.label)).not.toContain(
+      "My Apps",
+    )
+    expect(getHeaderTrail("/vault").crumbs[0]?.label).toBe("My Apps")
   })
 
   it("drops the crumb when it would repeat the title", () => {
