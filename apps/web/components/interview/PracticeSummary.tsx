@@ -85,7 +85,7 @@ export function PracticeSummary({
             </Button>
           )}
           <Button asChild size="lg" variant="outline" className="h-12">
-            <Link href="/interview">
+            <Link href="/korean-coach?section=exam">
               <ArrowLeft aria-hidden="true" /> Back to Exam Prep
             </Link>
           </Button>

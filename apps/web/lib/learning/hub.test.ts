@@ -71,14 +71,14 @@ describe("summarizeMissionProgress", () => {
 })
 
 describe("hubStepHref", () => {
-  it("hands scenarios to /practice", () => {
-    expect(hubStepHref(item({ type: "scenario" }), null)).toBe("/practice")
+  it("hands scenarios to Today (/learn)", () => {
+    expect(hubStepHref(item({ type: "scenario" }), null)).toBe("/learn")
   })
 
-  it("uses the step's own link otherwise, falling back to /practice", () => {
+  it("uses the step's own link otherwise, falling back to Today (/learn)", () => {
     expect(hubStepHref(item({ type: "listening" }), "/listening?topic=x")).toBe(
       "/listening?topic=x",
     )
-    expect(hubStepHref(item({ type: "interview" }), null)).toBe("/practice")
+    expect(hubStepHref(item({ type: "interview" }), null)).toBe("/learn")
   })
 })

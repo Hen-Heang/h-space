@@ -145,7 +145,7 @@ export function SessionSummary({
 
       <div className="grid gap-2 sm:grid-cols-2">
         <Button asChild size="lg" variant="outline">
-          <Link href="/korean-coach/mistakes">Review mistakes</Link>
+          <Link href="/vocab?type=mistakes">Review mistakes</Link>
         </Button>
         <Button asChild size="lg">
           <Link href="/korean-coach">Back to Korean Coach</Link>
