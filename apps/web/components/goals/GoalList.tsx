@@ -580,6 +580,11 @@ export function GoalList({
                       )}
                       <span className="tabular-nums">{labels.tasks}</span>
                     </div>
+                    {!isCompleted && health.status !== "on_track" && (
+                      <p className="mt-1 text-xs font-medium text-muted-foreground">
+                        {health.reason}
+                      </p>
+                    )}
                     <ProgressBar progress={progress} className="mt-2 max-w-sm" />
                     {!isCompleted && (
                       <p className="mt-1.5 flex min-w-0 gap-1 text-sm text-muted-foreground">
