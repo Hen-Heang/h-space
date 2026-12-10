@@ -4,6 +4,7 @@ import { buildDailyMission, type MissionContext } from "./mission-engine"
 function baseContext(overrides: Partial<MissionContext> = {}): MissionContext {
   return {
     dateKey: "2026-07-21",
+    aiEnabled: true,
     koreanLevel: "BEGINNER",
     learningGoal: null,
     availableMinutes: 30,
@@ -369,5 +370,44 @@ describe("work focus (learningGoal: workplace)", () => {
     expect(plan.items[0].type).toBe("work_message")
     // 5 minutes: the work message uses it all; reviews wait (backlog intact).
     expect(plan.items.filter((i) => i.type !== "daily_phrase")).toHaveLength(1)
+  })
+})
+
+describe("buildDailyMission with AI off", () => {
+  const AI_TYPES = ["scenario", "listening", "work_message"]
+  const ids = (n: number, p: string) => Array.from({ length: n }, (_, i) => `${p}${i}`)
+  const workContext = (aiEnabled: boolean) =>
+    baseContext({
+      aiEnabled,
+      learningGoal: "workplace",
+      availableMinutes: 30,
+      dueVocabularyCount: 30,
+      dueVocabulary: ids(30, "v").map((id) => ({ id, term: id, meaning: id })),
+      dueCorrectionsCount: 30,
+      dueCorrections: ids(30, "c").map((id) => ({ id, originalText: id, correctedText: id })),
+      workMessageCandidates: [{ id: "w1", lastPracticedAt: null }],
+    })
+
+  it("has no AI-only items when off, but does when on", () => {
+    const on = buildDailyMission(workContext(true))
+    const off = buildDailyMission(workContext(false))
+    expect(on.items.some((i) => i.type === "work_message")).toBe(true)
+    expect(off.items.some((i) => AI_TYPES.includes(i.type))).toBe(false)
+  })
+
+  it("keeps the same daily total by growing reviews", () => {
+    const on = buildDailyMission(workContext(true))
+    const off = buildDailyMission(workContext(false))
+    expect(off.estimatedMinutes).toBe(on.estimatedMinutes)
+  })
+
+  it("never plans free practice (a scenario) when nothing is due", () => {
+    const plan = buildDailyMission(baseContext({ aiEnabled: false }))
+    expect(plan.items).toEqual([])
+  })
+
+  it("still offers free practice when AI is on", () => {
+    const plan = buildDailyMission(baseContext({ aiEnabled: true }))
+    expect(plan.items[0].type).toBe("scenario")
   })
 })
