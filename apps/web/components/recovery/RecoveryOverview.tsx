@@ -59,23 +59,28 @@ export function RecoveryOverview({
     due?: number
   }[] = [
     {
-      href: `/growth/recovery/checkins?habitId=${habit.id}`,
+      href: `/growth/recovery/insights?section=history&habitId=${habit.id}`,
       label: "Check-ins",
       icon: History,
       count: checkinsCount,
     },
     {
-      href: `/growth/recovery/plans?habitId=${habit.id}`,
+      href: `/growth/recovery/plan?habitId=${habit.id}`,
       label: "Plans",
       icon: ClipboardList,
       count: plansCount,
       due: duePlansCount,
     },
-    { href: "/growth/recovery/triggers", label: "Triggers", icon: Waypoints, count: triggersCount },
+    {
+      href: "/growth/recovery/plan#triggers",
+      label: "Triggers",
+      icon: Waypoints,
+      count: triggersCount,
+    },
   ]
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
+    <div className="space-y-6">
       <BlurFade>
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <div className="flex items-center justify-between gap-2">
@@ -131,7 +136,7 @@ export function RecoveryOverview({
             </Link>
           </Button>
           <Button asChild size="lg" variant="outline" className="w-full sm:flex-1">
-            <Link href={`/growth/recovery/log?habitId=${habit.id}`}>
+            <Link href={`/growth/recovery/insights?section=log&habitId=${habit.id}`}>
               <Zap size={18} />
               Log a moment
             </Link>

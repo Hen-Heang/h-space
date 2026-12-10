@@ -1,75 +1,83 @@
 "use client"
 
-import Link from "next/link"
-import { ArrowRight } from "lucide-react"
-import { motion, useReducedMotion } from "motion/react"
+import { Suspense } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 
 import { GrowthTabs } from "@/components/growth/GrowthTabs"
-import { navItem } from "@/lib/navigation"
-import { containerVariants, itemVariants } from "@/lib/motion"
+import { AchievementsView } from "@/components/progress/AchievementsView"
+import { KoreanHistoryView } from "@/components/progress/KoreanHistoryView"
+import { StatsView } from "@/components/progress/StatsView"
+import { TimelineView } from "@/components/progress/TimelineView"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import {
+  GROWTH_PAGE_WIDTH,
+  PROGRESS_TABS,
+  PROGRESS_TAB_LABELS,
+  isKoreanStats,
+  parseProgressTab,
+  progressHref,
+  type ProgressTab,
+} from "@/lib/growth/views"
 import { cn } from "@/lib/utils"
 
-// The single "Progress" destination Grow links to — replaces four separate
-// sidebar rows (Review, Achievements, Statistics; History merged separately,
-// see app/(main)/history/page.tsx) with one hub, same pattern as the Learn
-// and Goals hubs. Each linked page is untouched — this is navigation, not a
-// content rewrite.
-const CARDS = [navItem("review-hub"), navItem("review-achievements"), navItem("review-statistics")]
-
+// Growth › Progress (2026-12-10): Stats · Achievements · Timeline on one page,
+// replacing /statistics, /achievements, /timeline and /history (now Stats ›
+// Korean). The tab lives in the URL (`?tab=`), so links and refresh keep it.
 export default function ProgressPage() {
-  const reduceMotion = useReducedMotion()
-  const container = reduceMotion ? undefined : containerVariants
-  const item = reduceMotion ? undefined : itemVariants
+  return (
+    <div className={cn(GROWTH_PAGE_WIDTH, "pb-12")}>
+      <GrowthTabs />
+      <Suspense fallback={null}>
+        <ProgressContent />
+      </Suspense>
+    </div>
+  )
+}
+
+function ProgressContent() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const tab = parseProgressTab(searchParams)
+  const korean = isKoreanStats(searchParams)
 
   return (
-    <motion.div
-      initial={reduceMotion ? false : "hidden"}
-      animate="visible"
-      variants={container}
-      className="space-y-6 pb-12 sm:space-y-7"
-    >
-      <motion.div variants={item}>
-        <GrowthTabs />
-        <p className="text-sm text-muted-foreground">
-          Your daily and weekly reviews, achievements, and stats.
-        </p>
-      </motion.div>
+    <div className="space-y-6">
+      <Tabs
+        value={tab}
+        onValueChange={(next) => router.push(progressHref(next as ProgressTab), { scroll: false })}
+      >
+        <TabsList
+          aria-label="Progress views"
+          className="no-scrollbar w-fit max-w-full overflow-x-auto"
+        >
+          {PROGRESS_TABS.map((t) => (
+            <TabsTrigger key={t} value={t}>
+              {PROGRESS_TAB_LABELS[t]}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
-      <motion.div variants={item} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {CARDS.map((card) => {
-          const Icon = card.icon
-          return (
-            <Link
-              key={card.id}
-              href={card.href}
-              className="group flex h-full min-h-11 items-start gap-3 rounded-lg border border-border bg-card p-4 outline-none transition-colors duration-150 hover:border-foreground/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              <div
-                aria-hidden
-                className={cn(
-                  "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10",
-                  card.color ?? "text-primary",
-                )}
-              >
-                <Icon size={20} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-base font-semibold text-foreground">{card.label}</h3>
-                {card.description && (
-                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                    {card.description}
-                  </p>
-                )}
-              </div>
-              <ArrowRight
-                aria-hidden
-                size={18}
-                className="mt-1.5 shrink-0 text-muted-foreground/40 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary"
-              />
-            </Link>
-          )
-        })}
-      </motion.div>
-    </motion.div>
+      {tab === "stats" && (
+        <>
+          <Tabs
+            value={korean ? "korean" : "overview"}
+            onValueChange={(next) =>
+              router.push(progressHref("stats", next === "korean" ? "korean" : undefined), {
+                scroll: false,
+              })
+            }
+          >
+            <TabsList aria-label="Stats views" className="w-fit max-w-full">
+              <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="korean">Korean</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          {korean ? <KoreanHistoryView /> : <StatsView />}
+        </>
+      )}
+      {tab === "achievements" && <AchievementsView />}
+      {tab === "timeline" && <TimelineView />}
+    </div>
   )
 }

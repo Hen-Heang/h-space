@@ -5,12 +5,21 @@
 - **Updated:** 2026-12-10.
 - **`main` at `fd0fdb1`** (#172 landing hub, #173 hide AI buttons while API AI is off).
 - **Screen merge plan (owner request, 2026-12-10):** fewer duplicate screens, so each job has one home. No feature is removed; existing components are composed into fewer pages. One branch and one draft PR per workspace, in this order, each waiting for the owner's review:
-  1. **Learning — `refactor/merge-learning` (this PR).**
-  2. Growth — `refactor/merge-growth`: Progress tabs, one Reflect journal, `/growth` → Habits, Recovery in 3 screens.
+  1. Learning — `refactor/merge-learning`, draft PR #182 (owner OK'd the result; not merged yet).
+  2. **Growth — `refactor/merge-growth` (this PR, stacked on #182).**
   3. Planner — `refactor/merge-planner`: Tasks List/Calendar + Unsorted inbox, Overview into Home, Roadmap view, goal Plan+Schedule tab.
   4. Finance — `refactor/merge-finance`: Insights this/last month, Recurring filter.
   5. Memory — `refactor/merge-memory`: one Memory page; `/chat?mode=corrections` → Library › Mistakes.
-- **Learning (this PR): 7 tabs → 3.**
+- **Growth (this PR): Habits · Reflect · Recovery · Progress.**
+  - `/growth` redirects to Habits (the landing page only linked to the tabs).
+  - **Progress** (`/progress`): Stats · Achievements · Timeline in `?tab=`; Stats › Korean (`?part=korean`) is the old `/history` correction history. The page code moved to `components/progress/*`. XP/level comes from one query (`hooks/useAchievementSummary.ts`) shared with the header's level badge.
+  - **Reflect** (`/growth/journal`): Journal · Morning · Evening · Weekly in `?template=`; the review pages moved to `components/review/{Morning,Evening,Weekly}Review.tsx`.
+  - **Recovery**: Today (`/growth/recovery`: dashboard with an "I have an urge · Pause" button, plus the daily check-in), Plan (`/plan`: When–Then plans, protection, triggers) and Insights (`/insights?section=` patterns · log · history · review, debrief after a slip). Privacy settings open as a sheet (`?settings=open`). `/growth/recovery/settings` stays a page because the lock screen's "Set up this device" path needs a screen without private records behind it. The dashboard header lost its dark panel and glow, and its tools grid (now the Recovery tabs).
+  - Every Growth page uses `GROWTH_PAGE_WIDTH` (`max-w-3xl`, `lib/growth/views.ts`).
+  - Redirect stubs: `/statistics`, `/achievements`, `/timeline`, `/history`, `/review/{morning,evening,weekly}`, `/growth`, `/growth/recovery/{check-in,plans,triggers,log,checkins,review,debrief}` (`?habitId=` kept). `/focus/*` now goes straight to the new homes.
+  - Nav: ids unchanged. Growth tabs are `growth-habits`, `growth-journal` (label "Reflect"), `growth-recovery`, `grow-progress`. Timeline left Memory's tabs (its item still lists under Memory, pointing at `/progress?tab=timeline`). `historyItem` and `timelineItem` match only their old paths, so `/progress` lights Growth.
+  - Tests: Growth rows in `legacy-redirects.test.ts`, `lib/growth/views.test.ts`, Growth tab tests in `navigation-shell.test.tsx`.
+- **Learning (PR #182): 7 tabs → 3.**
   - **Today** (`/learn`): the daily mission once, as the one-step-at-a-time practice flow (`components/learn/PracticeSession.tsx`, moved from `/practice`). The weekday plan opens as `/learn?view=plan`.
   - **Library** (`/vocab`): one due queue (Memory Lab), one search box, chips Words · Phrases · Grammar · Reading · Mistakes in `?type=` (`lib/learning/library.ts`). The old `?tab=phrases` still works. Courses sit under Words.
   - **Speak** (`/korean-coach`): Coach · Listening (lessons, or `&part=drill`) · Scenarios (voice + text role-play) · Exam Prep, in `?section=` (`lib/learning/speak.ts`). The page code moved to `components/speak/*`.
@@ -27,14 +36,18 @@
 
 ## Current focus
 
-1. **Review the Learning PR**, then start Growth on `refactor/merge-growth`.
-2. **Learning follow-ups (owner decisions):**
+1. **Review the Growth PR**, then start Planner on `refactor/merge-planner`.
+2. **Growth follow-ups (owner decisions):**
+   - Unused after this PR, not deleted yet: `components/review/ReviewTabs.tsx`.
+   - Recovery settings: a sheet in normal use, and still a page for locked-device setup. Fine, or should setup move too?
+   - Progress › Stats has a second switch (Overview · Korean). Korean history could instead become its own Learning view.
+3. **Learning follow-ups (owner decisions):**
    - Learning still lands on Library (`/vocab`); Today is the first tab. Should Today be the landing page?
    - Unused after this PR, not deleted yet: `components/learn/ContinueCard.tsx`, `components/learn/TodayPlanList.tsx`, `components/phrasebook/StudyModeTabs.tsx`, `lib/learning/hub.ts` (only used by those two cards).
    - The Phrasebook's own "Start review" card still sits inside the Phrases chip, beside the words queue. Merging the two review queues needs a design.
-3. Pick one Finance source of truth (read-only `select max(updated_at) from finance_transactions;` on Neon `luyra` first).
-4. **Owner decisions carried over:** database migrations one at a time (SEC-RPC-1 first, needs Orbit's OK); the 14-row test-account cleanup; the retired Notes, archive and Google Calendar data; `RESEND_FROM_EMAIL` in Vercel; delete leftover `E:\Fullstack\h-space-*` folders and merged remote branches.
-5. **Carried over:** the ChatGPT-practice acceptance test; MCP for ChatGPT after containment R1 to R3; H-Vault answers 503 in production (`VAULT_NOT_CONFIGURED`); Auth V2 owner decisions.
+4. Pick one Finance source of truth (read-only `select max(updated_at) from finance_transactions;` on Neon `luyra` first).
+5. **Owner decisions carried over:** database migrations one at a time (SEC-RPC-1 first, needs Orbit's OK); the 14-row test-account cleanup; the retired Notes, archive and Google Calendar data; `RESEND_FROM_EMAIL` in Vercel; delete leftover `E:\Fullstack\h-space-*` folders and merged remote branches.
+6. **Carried over:** the ChatGPT-practice acceptance test; MCP for ChatGPT after containment R1 to R3; H-Vault answers 503 in production (`VAULT_NOT_CONFIGURED`); Auth V2 owner decisions.
 
 ## Notes for the next session
 
