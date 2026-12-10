@@ -32,8 +32,7 @@ function subscribe(callback: () => void) {
 }
 
 // Primitive snapshots (numbers) so useSyncExternalStore compares by value.
-const useCap = () =>
-  useSyncExternalStore(subscribe, readDailyCap, () => DEFAULT_DAILY_REVIEW_CAP)
+const useCap = () => useSyncExternalStore(subscribe, readDailyCap, () => DEFAULT_DAILY_REVIEW_CAP)
 const useReviewedToday = () => useSyncExternalStore(subscribe, readReviewedToday, () => 0)
 
 /** Today's queue vs catch-up, from the true due count and the daily cap. */

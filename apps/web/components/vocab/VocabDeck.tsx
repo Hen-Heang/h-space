@@ -240,67 +240,62 @@ export function VocabDeck({
     .join(" · ")
 
   const renderRow = (item: VocabItem) => {
-          const isExpanded = expandedId === item.id
-          if (isExpanded) {
-            return (
-              <div key={item.id} className="bg-accent/[0.03] p-3 sm:p-4">
-                <VocabCard item={item} onUpdate={onUpdate} onDelete={onDelete} />
-                <button
-                  type="button"
-                  onClick={() => setExpandedId(null)}
-                  className="mt-2 w-full rounded-xl py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/30 hover:text-foreground"
-                >
-                  Collapse
-                </button>
-              </div>
-            )
-          }
+    const isExpanded = expandedId === item.id
+    if (isExpanded) {
+      return (
+        <div key={item.id} className="bg-accent/[0.03] p-3 sm:p-4">
+          <VocabCard item={item} onUpdate={onUpdate} onDelete={onDelete} />
+          <button
+            type="button"
+            onClick={() => setExpandedId(null)}
+            className="mt-2 w-full rounded-xl py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/30 hover:text-foreground"
+          >
+            Collapse
+          </button>
+        </div>
+      )
+    }
 
-          return (
-            <div key={item.id} className="flex items-center gap-2 px-2 py-1.5 sm:px-4">
-              <button
-                type="button"
-                onClick={() => setExpandedId(item.id)}
-                aria-label={`Open ${item.term}${item.meaning ? `, ${item.meaning}` : ""}`}
-                className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline gap-2">
-                    <span className="truncate text-xl font-semibold text-foreground sm:text-2xl">
-                      {item.term}
-                    </span>
-                    {item.pronunciation ? (
-                      <span className="hidden truncate text-sm italic text-muted-foreground sm:inline">
-                        {item.pronunciation}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p
-                    className={cn(
-                      "truncate text-sm sm:text-base",
-                      item.meaning
-                        ? "text-muted-foreground"
-                        : "italic text-muted-foreground/50",
-                    )}
-                  >
-                    {item.meaning || "No meaning yet"}
-                  </p>
-                </div>
-                <span
-                  className={cn(
-                    "shrink-0 rounded-full px-2.5 py-1 font-mono text-xs font-semibold",
-                    masteryColor(item.mastery),
-                  )}
-                >
-                  {item.mastery}%
+    return (
+      <div key={item.id} className="flex items-center gap-2 px-2 py-1.5 sm:px-4">
+        <button
+          type="button"
+          onClick={() => setExpandedId(item.id)}
+          aria-label={`Open ${item.term}${item.meaning ? `, ${item.meaning}` : ""}`}
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+        >
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline gap-2">
+              <span className="truncate text-xl font-semibold text-foreground sm:text-2xl">
+                {item.term}
+              </span>
+              {item.pronunciation ? (
+                <span className="hidden truncate text-sm italic text-muted-foreground sm:inline">
+                  {item.pronunciation}
                 </span>
-              </button>
-              <SpeakButton
-                text={item.term}
-                className="h-10 w-10 shrink-0 rounded-xl bg-accent/30"
-              />
+              ) : null}
             </div>
-          )
+            <p
+              className={cn(
+                "truncate text-sm sm:text-base",
+                item.meaning ? "text-muted-foreground" : "italic text-muted-foreground/50",
+              )}
+            >
+              {item.meaning || "No meaning yet"}
+            </p>
+          </div>
+          <span
+            className={cn(
+              "shrink-0 rounded-full px-2.5 py-1 font-mono text-xs font-semibold",
+              masteryColor(item.mastery),
+            )}
+          >
+            {item.mastery}%
+          </span>
+        </button>
+        <SpeakButton text={item.term} className="h-10 w-10 shrink-0 rounded-xl bg-accent/30" />
+      </div>
+    )
   }
 
   return (

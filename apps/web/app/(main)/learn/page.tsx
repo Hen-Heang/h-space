@@ -65,7 +65,9 @@ export default function LearnPage() {
             queue={queue}
             dueLoading={dueLoading}
           />
-          {mission && <TodayPlanList mission={mission} vocabDue={dueLoading ? null : queue.todayCount} />}
+          {mission && (
+            <TodayPlanList mission={mission} vocabDue={dueLoading ? null : queue.todayCount} />
+          )}
         </motion.div>
 
         <motion.div variants={item} className="space-y-6">
