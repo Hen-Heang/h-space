@@ -347,7 +347,7 @@ export function VaultDashboard() {
       title={title}
       description={
         isUnavailable
-          ? "Your saved accounts are safe and still encrypted. Nothing was changed. Try again later."
+          ? "H-Vault isn't switched on here yet. Nothing was changed, and your saved accounts are safe and still encrypted. Check back later."
           : "Check your connection and try again. Nothing was changed."
       }
       actions={
@@ -538,6 +538,9 @@ export function VaultDashboard() {
 
   const statValue = (n: number) => (loading ? "…" : String(n))
   const filtersActive = hasActiveVaultFilters(filters)
+  // Counters mean nothing while locked, gated behind MFA, or when the vault
+  // can't be read (e.g. 503 VAULT_NOT_CONFIGURED): hide them rather than show 0.
+  const showCounters = !locked && !needsMfa && !error && !vaultKeyset.error
 
   return (
     <motion.div
@@ -613,33 +616,43 @@ export function VaultDashboard() {
         )}
       </motion.div>
 
-      <motion.section
-        variants={itemVariants}
-        aria-label="Overview"
-        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
-      >
-        <StatTile
-          label="Total accounts"
-          value={statValue(stats.total)}
-          active={!filtersActive}
-          onClick={clearFilters}
-        />
-        <StatTile
-          label="Favorites"
-          value={statValue(stats.favorites)}
-          active={filters.view === "favorites"}
-          onClick={() => patchFilters({ view: filters.view === "favorites" ? "all" : "favorites" })}
-        />
-        <StatTile label="Categories" value={statValue(stats.categories)} />
-        <StatTile
-          label="Needs review"
-          value={statValue(stats.needsReview)}
-          active={filters.status === "needs_review"}
-          onClick={() =>
-            patchFilters({ status: filters.status === "needs_review" ? "all" : "needs_review" })
-          }
-        />
-      </motion.section>
+      {locked && !needsMfa && !vaultKeyset.error && !vaultKeyset.loading && vaultKeyset.keyset && (
+        <motion.p variants={itemVariants} className="text-sm text-muted-foreground">
+          Unlock to see your items
+        </motion.p>
+      )}
+
+      {showCounters && (
+        <motion.section
+          variants={itemVariants}
+          aria-label="Overview"
+          className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+        >
+          <StatTile
+            label="Total accounts"
+            value={statValue(stats.total)}
+            active={!filtersActive}
+            onClick={clearFilters}
+          />
+          <StatTile
+            label="Favorites"
+            value={statValue(stats.favorites)}
+            active={filters.view === "favorites"}
+            onClick={() =>
+              patchFilters({ view: filters.view === "favorites" ? "all" : "favorites" })
+            }
+          />
+          <StatTile label="Categories" value={statValue(stats.categories)} />
+          <StatTile
+            label="Needs review"
+            value={statValue(stats.needsReview)}
+            active={filters.status === "needs_review"}
+            onClick={() =>
+              patchFilters({ status: filters.status === "needs_review" ? "all" : "needs_review" })
+            }
+          />
+        </motion.section>
+      )}
 
       <motion.div variants={itemVariants}>
         <VaultToolbar

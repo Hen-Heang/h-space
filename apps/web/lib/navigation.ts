@@ -828,7 +828,7 @@ function section(id: NavSectionId): NavSection {
 //   1. `workspaceNavItems` + `toolNavItems` — the global sidebar / tablet rail:
 //      the four everyday workspaces (Home, Planner, Finance, Learning), plus Settings.
 //   2. `workspaceTabs` — each workspace's local navigation, rendered inside the
-//      workspace by `WorkspaceTabs` (Planner: Tasks · Goals · Inbox).
+//      workspace by `WorkspaceTabs` (Planner: Tasks · Goals · Calendar · Inbox).
 //   3. `mobileNavItems` — the four mobile bottom-bar tabs before "More".
 //   4. `moreNavItems` — the mobile "More" sheet: one row per workspace
 //      without a tab, then Settings. Any other page is one Search away
@@ -869,10 +869,10 @@ export const workspaceNavItems: NavItem[] = [
     description: todayItem.description,
     match: todayItem.match,
   }),
-  workspaceEntry("plan", { shortLabel: "Plan", description: "Tasks, goals, and inbox" }),
+  workspaceEntry("plan", { shortLabel: "Planner", description: "Tasks, goals, and inbox" }),
   { ...navItem("apps-luyra"), id: "nav-finance", shortLabel: "Finance" },
   workspaceEntry("learn", {
-    shortLabel: "Learn",
+    shortLabel: "Learning",
     description: "Flashcards, vocabulary, and Korean practice",
   }),
   ...(NOTES_ENABLED
@@ -949,7 +949,7 @@ export const workspaceTabs: Partial<Record<NavSectionId, NavItem[]>> = {
   // Calendar and Overview stay real routes (Quick Switcher, More sheet). Tasks
   // links to Calendar as "Upcoming tasks": it is where future-dated work and
   // tasks without a goal are listed.
-  plan: ["goals-tasks", "goals-goals", "plan-inbox"].map(navItem),
+  plan: ["goals-tasks", "goals-goals", "goals-calendar", "plan-inbox"].map(navItem),
   // Timeline moved into Growth › Progress (2026-12-10).
   memory: [...(NOTES_ENABLED ? ["memory-notes"] : []), "memory-hub"].map(navItem),
   // Habits · Reflect · Recovery · Progress (2026-12-10). `/growth` redirects
