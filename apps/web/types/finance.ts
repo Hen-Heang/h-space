@@ -160,7 +160,7 @@ export interface DetectedSubscription {
   averageAmountKrw: number
   occurrenceCount: number
   lastPaymentDate: string
-  frequency: "monthly" | "yearly" | "irregular"
+  frequency: "weekly" | "monthly" | "yearly" | "irregular"
   estimatedYearlyCostKrw: number
   status: SubscriptionStatus
 }
