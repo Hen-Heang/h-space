@@ -1,6 +1,6 @@
-// Auth state, backed by the Supabase Auth session. supabase-js persists it in
-// localStorage under SUPABASE_STORAGE_KEY and refreshes it itself; this module
-// reads that entry synchronously so render-time guards and the many
+// Auth state, backed by the Supabase Auth session. @supabase/ssr persists it in
+// a cookie named SUPABASE_STORAGE_KEY and supabase-js refreshes it itself; this
+// module reads that cookie synchronously so render-time guards and the many
 // `requireUserId()` call sites stay synchronous. User ids are the Supabase
 // auth UUIDs every table references.
 //
@@ -9,6 +9,7 @@
 // only half signed in — isAuthenticated() stays false until the code has been
 // entered and the session is `aal2` (lib/api/auth.ts verifyMfa). This is the
 // app's gate; database-side enforcement is tracked in docs/SPRING_EXIT_PLAN.md.
+import { clearSessionCookie, readSessionCookie } from "@/lib/session-cookie"
 import { SUPABASE_STORAGE_KEY, supabase } from "@/lib/supabase"
 
 // The h-space-api (Spring) session from before 2026-11-21. Nothing reads it any
@@ -34,12 +35,7 @@ interface StoredSession {
 
 function readSession(): StoredSession | null {
   if (typeof window === "undefined") return null
-  try {
-    const raw = window.localStorage.getItem(SUPABASE_STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as StoredSession) : null
-  } catch {
-    return null
-  }
+  return readSessionCookie<StoredSession>(document.cookie, SUPABASE_STORAGE_KEY)
 }
 
 /** The `aal` claim of a Supabase access token, or null if it can't be read. */
@@ -134,10 +130,12 @@ export async function clearAuth() {
   if (typeof window === "undefined") return
   forgetLegacySession()
   try {
-    const { error } = await supabase.auth.signOut({ scope: "local" })
-    if (error) window.localStorage.removeItem(SUPABASE_STORAGE_KEY)
+    await supabase.auth.signOut({ scope: "local" })
   } catch {
-    window.localStorage.removeItem(SUPABASE_STORAGE_KEY)
+    /* fall through to the local cleanup below */
   }
+  // Always forget the session locally, even if Supabase couldn't be reached.
+  clearSessionCookie(SUPABASE_STORAGE_KEY)
+  window.localStorage.removeItem(SUPABASE_STORAGE_KEY)
   notify()
 }

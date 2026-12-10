@@ -76,7 +76,16 @@ export async function seedSyntheticSession(
 ): Promise<void> {
   await page.addInitScript(
     ({ key, session, userId }) => {
-      window.localStorage.setItem(key, session)
+      // The session lives in a cookie (@supabase/ssr): "base64-" + base64url(JSON).
+      const bytes = new TextEncoder().encode(session)
+      let bin = ""
+      bytes.forEach((b) => (bin += String.fromCharCode(b)))
+      const value =
+        "base64-" + btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")
+      // Chunked like supabase does when large (3180 chars per chunk).
+      const chunks = value.match(/.{1,3180}/g) ?? [value]
+      if (chunks.length === 1) document.cookie = `${key}=${value}; Path=/; SameSite=Lax`
+      else chunks.forEach((c, i) => (document.cookie = `${key}.${i}=${c}; Path=/; SameSite=Lax`))
       window.localStorage.setItem(`hengo:onboarding:${userId}`, "done")
     },
     { key: SUPABASE_SESSION_KEY, session: syntheticSessionJson(userId, name), userId },
