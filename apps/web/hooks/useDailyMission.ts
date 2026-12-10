@@ -11,12 +11,6 @@ import { getUserId } from "@/lib/auth-store"
 // Query key factory so any caller can invalidate/read the cached mission.
 export const dailyMissionQueryKey = (userId?: string | null) => ["daily-mission", userId] as const
 
-async function fetchTodayMission(aiEnabled: boolean): Promise<DailyMission> {
-  const created = await missionsApi.getOrCreateToday(aiEnabled)
-  const refreshed = await missionsApi.refreshProgress()
-  return refreshed ?? created
-}
-
 /**
  * A mission saved while AI was on can hold steps that cannot run now. Hide
  * those instead of showing a dead step (the saved rows are left untouched).
@@ -31,7 +25,7 @@ export function withoutAiOnlySteps(mission: DailyMission, aiEnabled: boolean): D
 /**
  * Today's mission (`kori_daily_missions`), generated once per Korea-calendar
  * day by `lib/learning/mission-engine.ts` and re-checked against real
- * evidence on every read (`missionsApi.refreshProgress`) — never marked
+ * evidence on every read (`missionsApi.getTodayWithProgress`) — never marked
  * complete just because a page opened. Same shape as `useVocab`/`useStreak`
  * so `/home` and `/practice` can share this cache instead of each fetching
  * their own copy.
@@ -44,8 +38,11 @@ export function useDailyMission() {
 
   const { data, isPending, isError } = useQuery({
     queryKey: key,
-    queryFn: () => fetchTodayMission(aiEnabled),
+    queryFn: () => missionsApi.getTodayWithProgress(aiEnabled),
     enabled: userId != null,
+    // One shared entry for /learn, /home and /practice; invalidated by the
+    // flows that complete a step (see dailyMissionQueryKey callers).
+    staleTime: 60_000,
   })
 
   const refreshMission = useCallback(async () => {
