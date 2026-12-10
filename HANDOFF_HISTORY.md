@@ -1,3 +1,9 @@
+## 2026-12-10 - New logo and missing OpenAI key
+
+- Logo: owner chose option A ("Clean orbit") from three drafts. Replaced `h-space-mark.svg`, `favicon.svg`, favicon PNGs/ICO, app icons 192/512, maskable 512, apple-touch-icon and `H Space Icon.png`. No code changes.
+- Found `OPENAI_API_KEY` absent from the Vercel `h-space` project; present in Supabase secrets and the portfolio project.
+- Read-only database check: `kori_vocab_cards` has 2,176 cards for 2 users; 127 terms repeat per user (138 extra rows), mostly the same word in different decks, ~30 true copies. Nothing changed.
+
 ## 2026-12-07 - Calm UI pass, landing hub, hide AI when off (#162-#173)
 
 # HANDOFF

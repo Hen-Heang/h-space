@@ -3,6 +3,8 @@
 ## Snapshot
 
 - **Updated:** 2026-12-10.
+- **New H-Space logo (branch `feat/new-h-space-logo`, PR open):** the owner picked option A, "Clean orbit": one solid H with a single ring and one planet, same blue→violet→peach colours. `public/icons/h-space-mark.svg` and `favicon.svg` hold the source; every PNG size, `favicon.ico` and `public/H Space Icon.png` were generated from it with sharp. The maskable icon keeps the artwork inside the 80% safe zone. `badge-96.png` (notification badge) and the Hengo chat avatar (`hengo-icon.png`) are unchanged.
+- **`OPENAI_API_KEY` is missing from the Vercel `h-space` project (all environments, checked 2026-12-10).** It exists only in Supabase secrets (edge functions, e.g. the daily phrase) and in the Vercel `hen-heang-portfolio` project. So the `/api/ai/*` routes (vocab lookup, sentence check, Korean Coach speech/transcription) can't work in production. The owner will add it; then redeploy and test one AI route.
 - **`main` at `fd0fdb1`** (#172 landing hub, #173 hide AI buttons while API AI is off).
 - **Screen merge plan (owner request, 2026-12-10):** fewer duplicate screens, so each job has one home. No feature is removed; existing components are composed into fewer pages. One branch and one draft PR per workspace, in this order, each waiting for the owner's review:
   1. Learning — `refactor/merge-learning`, draft PR #182 (owner OK'd the result; not merged yet).
