@@ -18,7 +18,6 @@ function average(values: number[]): number {
   return values.reduce((sum, v) => sum + v, 0) / values.length
 }
 
-
 // Detects recurring payments from transaction history, grouped by merchant:
 // cosmetic spelling variants ("NETFLIX" / "Netflix.com") group automatically,
 // and merges the user confirmed (lib/finance/merchant-names.ts) group the rest.

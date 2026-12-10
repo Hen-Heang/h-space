@@ -4,12 +4,18 @@ import { classifyFrequency, estimateYearlyCost } from "./subscription-frequency"
 describe("classifyFrequency", () => {
   it("accepts regular monthly payments", () => {
     expect(
-      classifyFrequency(["2026-11-05", "2026-10-05", "2026-09-05", "2026-08-05"], [10000, 10000, 10000, 10000]),
+      classifyFrequency(
+        ["2026-11-05", "2026-10-05", "2026-09-05", "2026-08-05"],
+        [10000, 10000, 10000, 10000],
+      ),
     ).toBe("monthly")
   })
   it("accepts jittery monthly payments", () => {
     expect(
-      classifyFrequency(["2026-11-07", "2026-10-04", "2026-09-04", "2026-08-02"], [10000, 10500, 9800, 10000]),
+      classifyFrequency(
+        ["2026-11-07", "2026-10-04", "2026-09-04", "2026-08-02"],
+        [10000, 10500, 9800, 10000],
+      ),
     ).toBe("monthly")
   })
   it("rejects two payments", () => {
@@ -27,7 +33,10 @@ describe("classifyFrequency", () => {
   })
   it("detects weekly", () => {
     expect(
-      classifyFrequency(["2026-11-22", "2026-11-15", "2026-11-08", "2026-11-01"], [5000, 5000, 5000, 5000]),
+      classifyFrequency(
+        ["2026-11-22", "2026-11-15", "2026-11-08", "2026-11-01"],
+        [5000, 5000, 5000, 5000],
+      ),
     ).toBe("weekly")
   })
   it("detects yearly", () => {

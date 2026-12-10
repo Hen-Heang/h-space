@@ -56,9 +56,8 @@ export function PossibleRecurring({
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-base font-medium leading-snug">{item.name}</p>
                   <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">
-                    {item.occurrenceCount} payments · Last{" "}
-                    {formatLastCharge(item.lastPaymentDate)} · Avg{" "}
-                    <AmountText value={krw.format(item.averageAmountKrw)} />
+                    {item.occurrenceCount} payments · Last {formatLastCharge(item.lastPaymentDate)}{" "}
+                    · Avg <AmountText value={krw.format(item.averageAmountKrw)} />
                   </p>
                 </div>
                 <div className="flex gap-2">

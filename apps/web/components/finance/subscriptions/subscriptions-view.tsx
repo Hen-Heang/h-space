@@ -97,8 +97,8 @@ export function SubscriptionsView() {
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
-        Detected from regular payments (3 or more, on a steady schedule and amount) over the last 6 months. Nothing is
-        cancelled for you — this is a note to yourself.
+        Detected from regular payments (3 or more, on a steady schedule and amount) over the last 6
+        months. Nothing is cancelled for you — this is a note to yourself.
       </p>
 
       {result.error ? (
