@@ -6,6 +6,8 @@ import {
   budgetLeftLabel,
   budgetRowRemainingLabel,
   budgetTotals,
+  notUsedYetLabel,
+  splitBudgetsByUse,
   spentOfLimitLabel,
 } from "./budgets-display"
 import type { BudgetPerformance } from "@/types/finance"
@@ -88,5 +90,17 @@ describe("labels", () => {
     expect(budgetAttentionLabel(0)).toBe("All budgets healthy")
     expect(budgetAttentionLabel(1)).toBe("1 category needs attention")
     expect(budgetAttentionLabel(2)).toBe("2 categories need attention")
+  })
+})
+
+describe("splitBudgetsByUse", () => {
+  it("keeps budgets with spending apart from untouched ones", () => {
+    const { used, unused } = splitBudgetsByUse([
+      { categoryId: "a", spentKrw: 0 },
+      { categoryId: "b", spentKrw: 1_000 },
+    ] as BudgetPerformance[])
+    expect(used.map((b) => b.categoryId)).toEqual(["b"])
+    expect(unused.map((b) => b.categoryId)).toEqual(["a"])
+    expect(notUsedYetLabel(unused.length)).toBe("Not used yet (1)")
   })
 })

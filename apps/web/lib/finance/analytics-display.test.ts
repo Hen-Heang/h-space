@@ -5,6 +5,7 @@ import {
   monthDelta,
   pointsDelta,
   rankedShares,
+  SAME_DAYS_LABEL,
   shareLabel,
   trendDayLabel,
   trendDayValueText,
@@ -33,10 +34,25 @@ describe("monthDelta", () => {
     expect(monthDelta(50_000, 0).text).toBe("Up ₩50,000 vs last month")
   })
 
-  it("measures a change in a negative figure against its size", () => {
-    // Net went from -100k to +100k: up 200%, and that's an improvement.
+  it("shows the KRW difference, not a percentage, when the sign flips", () => {
+    // Net went from -100k to +100k: an improvement, but "up 200%" would mislead.
     expect(monthDelta(100_000, -100_000)).toMatchObject({ direction: "up", tone: "positive" })
-    expect(monthDelta(100_000, -100_000).text).toBe("Up 200% vs last month")
+    expect(monthDelta(100_000, -100_000).text).toBe("Up ₩200,000 vs last month")
+    expect(monthDelta(-50_000, 30_000).text).toBe("Down ₩80,000 vs last month")
+  })
+
+  it("keeps a percentage for a change within the same sign", () => {
+    expect(monthDelta(-50_000, -100_000).text).toBe("Up 50% vs last month")
+  })
+
+  it("names the baseline it was measured against", () => {
+    expect(monthDelta(120, 100, { against: SAME_DAYS_LABEL }).text).toBe(
+      "Up 20% vs same days last month",
+    )
+    expect(monthDelta(5, 5, { against: SAME_DAYS_LABEL }).text).toBe(
+      "No change vs same days last month",
+    )
+    expect(pointsDelta(30, 20, SAME_DAYS_LABEL).text).toBe("Up 10 pts vs same days last month")
   })
 
   it("says no change, neutrally, when the figures match or aren't numbers", () => {
