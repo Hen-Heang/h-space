@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { stringToBase64URL } from "@supabase/ssr"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 const signOut = vi.hoisted(() => vi.fn())
@@ -39,19 +40,30 @@ function jwt(claims: Record<string, unknown>) {
   return `${encode({ alg: "HS256" })}.${encode(claims)}.signature`
 }
 
+function setCookieSession(value: string) {
+  document.cookie = `koriai-auth=${value}; Path=/`
+}
+function clearCookies() {
+  document.cookie = "koriai-auth=; Path=/; Max-Age=0"
+  document.cookie = "koriai-auth.0=; Path=/; Max-Age=0"
+}
+
 function storeSession(opts: { aal?: string; factors?: Array<{ status: string }> } = {}) {
-  window.localStorage.setItem(
-    "koriai-auth",
-    JSON.stringify({
-      access_token: jwt({ sub: "user-1", aal: opts.aal ?? "aal1" }),
-      refresh_token: "refresh",
-      user: { id: "user-1", email: "a@example.com", factors: opts.factors ?? [] },
-    }),
+  setCookieSession(
+    "base64-" +
+      stringToBase64URL(
+        JSON.stringify({
+          access_token: jwt({ sub: "user-1", aal: opts.aal ?? "aal1" }),
+          refresh_token: "refresh",
+          user: { id: "user-1", email: "a@example.com", factors: opts.factors ?? [] },
+        }),
+      ),
   )
 }
 
 afterEach(() => {
   window.localStorage.clear()
+  clearCookies()
   signOut.mockReset()
   getSession.mockReset()
   authListeners.length = 0
@@ -88,7 +100,10 @@ describe("session reads", () => {
 
   it("is not signed in while a verified authenticator's code is still owed", () => {
     storeSession({ aal: "aal1", factors: [{ status: "verified" }] })
-    expect(needsMfa(JSON.parse(window.localStorage.getItem("koriai-auth")!))).toBe(true)
+    expect(needsMfa({
+        access_token: jwt({ sub: "user-1", aal: "aal1" }),
+        user: { factors: [{ status: "verified" }] },
+      })).toBe(true)
     expect(isAuthenticated()).toBe(false)
   })
 
@@ -102,8 +117,8 @@ describe("session reads", () => {
     expect(isAuthenticated()).toBe(true)
   })
 
-  it("treats unreadable storage as signed out", () => {
-    window.localStorage.setItem("koriai-auth", "{not json")
+  it("treats an unreadable cookie as signed out", () => {
+    setCookieSession("base64-!!!")
     expect(isAuthenticated()).toBe(false)
   })
 })
@@ -130,12 +145,12 @@ describe("clearAuth", () => {
     storeSession()
     signOut.mockResolvedValueOnce({ error: new Error("offline") })
     await clearAuth()
-    expect(window.localStorage.getItem("koriai-auth")).toBeNull()
+    expect(document.cookie).not.toContain("koriai-auth=")
 
     storeSession()
     signOut.mockRejectedValueOnce(new Error("offline"))
     await clearAuth()
-    expect(window.localStorage.getItem("koriai-auth")).toBeNull()
+    expect(document.cookie).not.toContain("koriai-auth=")
   })
 
   it("notifies listeners", async () => {

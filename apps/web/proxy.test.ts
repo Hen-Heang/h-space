@@ -23,7 +23,6 @@ const OTHER_PATHS = [
   "/api/vault/items",
   "/mcp",
   "/api/aix",
-  "/dashboard",
 ]
 
 describe("SEC-01A proxy matcher", () => {
@@ -38,14 +37,14 @@ describe("SEC-01A proxy matcher", () => {
 
 describe("SEC-01A proxy with the switches off (default)", () => {
   it.each(AI_PATHS)("refuses %s with 503 ai_disabled", async (path) => {
-    const res = proxy(req(path))
+    const res = await proxy(req(path))
     expect(res.status).toBe(503)
     expect(passedThrough(res)).toBe(false)
     expect(await res.json()).toEqual({ error: "AI features are turned off.", code: "ai_disabled" })
   })
 
   it.each(NOTION_PATHS)("refuses %s with 503 notion_capture_disabled", async (path) => {
-    const res = proxy(req(path))
+    const res = await proxy(req(path))
     expect(res.status).toBe(503)
     expect(await res.json()).toEqual({
       error: "Notion capture is turned off.",
@@ -53,26 +52,59 @@ describe("SEC-01A proxy with the switches off (default)", () => {
     })
   })
 
-  it("a misspelled value is still off", () => {
+  it("a misspelled value is still off", async () => {
     vi.stubEnv("AI_FEATURES_ENABLED", "TRUE")
-    expect(proxy(req("/api/ai/tts")).status).toBe(503)
+    expect((await proxy(req("/api/ai/tts"))).status).toBe(503)
   })
 
-  it.each(OTHER_PATHS)("lets %s through even if reached", (path) => {
-    expect(passedThrough(proxy(req(path)))).toBe(true)
+  it.each(OTHER_PATHS)("lets %s through even if reached", async (path) => {
+    expect(passedThrough(await proxy(req(path)))).toBe(true)
   })
 })
 
 describe("SEC-01A proxy with the switches on", () => {
-  it("passes AI routes through when AI is on, Notion stays off", () => {
+  it("passes AI routes through when AI is on, Notion stays off", async () => {
     vi.stubEnv("AI_FEATURES_ENABLED", "true")
-    expect(passedThrough(proxy(req("/api/ai/tts")))).toBe(true)
-    expect(proxy(req("/api/integrations/notion/capture")).status).toBe(503)
+    expect(passedThrough(await proxy(req("/api/ai/tts")))).toBe(true)
+    expect((await proxy(req("/api/integrations/notion/capture"))).status).toBe(503)
   })
 
-  it("passes Notion through when Notion is on, AI stays off", () => {
+  it("passes Notion through when Notion is on, AI stays off", async () => {
     vi.stubEnv("NOTION_CAPTURE_ENABLED", "true")
-    expect(passedThrough(proxy(req("/api/integrations/notion/capture")))).toBe(true)
-    expect(proxy(req("/api/ai/tts")).status).toBe(503)
+    expect(passedThrough(await proxy(req("/api/integrations/notion/capture")))).toBe(true)
+    expect((await proxy(req("/api/ai/tts"))).status).toBe(503)
+  })
+})
+
+describe("auth guard", () => {
+  const get = (path: string) => new NextRequest(`https://h-space.test${path}`)
+
+  it.each(["/", "/login", "/register", "/auth/callback", "/terms", "/privacy", "/mcp", "/api/finance/x", "/nope"])(
+    "never redirects public route %s",
+    async (path) => {
+      expect(passedThrough(await proxy(get(path)))).toBe(true)
+    },
+  )
+
+  it("runs for pages and AI routes, not static assets or other api routes", () => {
+    for (const url of ["/home", "/", "/login", "/notes/abc", "/api/ai/tts"])
+      expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true)
+    for (const url of ["/_next/static/x.js", "/robots.txt", "/favicon.ico", "/api/finance/transactions", "/api/vault/items", "/mcp"])
+      expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false)
+  })
+
+  it("passes protected routes through when Supabase is not configured (client guard decides)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "")
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "")
+    expect(passedThrough(await proxy(get("/home")))).toBe(true)
+  })
+
+  it("redirects a signed-out visitor on a protected route to /login with next", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.test")
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test")
+    const res = await proxy(get("/notes/abc?x=1"))
+    expect(res.status).toBe(307)
+    expect(res.headers.get("location")).toBe("https://h-space.test/login?next=%2Fnotes%2Fabc%3Fx%3D1")
+    expect((await proxy(get("/home"))).headers.get("location")).toBe("https://h-space.test/login")
   })
 })
