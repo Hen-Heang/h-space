@@ -59,18 +59,16 @@ function builder(name: string) {
       for (const r of matched) Object.assign(r, payload)
       return { data: matched, error: null }
     }
-    const out = matched
-      .slice(0, lim)
-      .map((r) =>
-        embedItems
-          ? {
-              ...r,
-              kori_daily_mission_items: table("kori_daily_mission_items").filter(
-                (i) => i.mission_id === r.id,
-              ),
-            }
-          : r,
-      )
+    const out = matched.slice(0, lim).map((r) =>
+      embedItems
+        ? {
+            ...r,
+            kori_daily_mission_items: table("kori_daily_mission_items").filter(
+              (i) => i.mission_id === r.id,
+            ),
+          }
+        : r,
+    )
     return { data: out, error: null }
   }
 
