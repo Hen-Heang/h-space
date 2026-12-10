@@ -80,7 +80,8 @@ export async function seedSyntheticSession(
       const bytes = new TextEncoder().encode(session)
       let bin = ""
       bytes.forEach((b) => (bin += String.fromCharCode(b)))
-      const value = "base64-" + btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")
+      const value =
+        "base64-" + btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")
       // Chunked like supabase does when large (3180 chars per chunk).
       const chunks = value.match(/.{1,3180}/g) ?? [value]
       if (chunks.length === 1) document.cookie = `${key}=${value}; Path=/; SameSite=Lax`

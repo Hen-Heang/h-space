@@ -15,7 +15,12 @@ describe("readSessionCookie", () => {
     expect(readSessionCookie(header, "koriai-auth")).toEqual(session)
   })
   it("reads a raw JSON value", () => {
-    expect(readSessionCookie(`koriai-auth=${encodeURIComponent(JSON.stringify(session))}`, "koriai-auth")).toEqual(session)
+    expect(
+      readSessionCookie(
+        `koriai-auth=${encodeURIComponent(JSON.stringify(session))}`,
+        "koriai-auth",
+      ),
+    ).toEqual(session)
   })
   it("returns null when absent or malformed", () => {
     expect(readSessionCookie("", "koriai-auth")).toBeNull()

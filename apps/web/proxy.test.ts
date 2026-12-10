@@ -18,12 +18,7 @@ const AI_PATHS = [
   "/api/ai/some/future/route",
 ]
 const NOTION_PATHS = ["/api/integrations/notion/capture", "/api/integrations/notion"]
-const OTHER_PATHS = [
-  "/api/finance/transactions",
-  "/api/vault/items",
-  "/mcp",
-  "/api/aix",
-]
+const OTHER_PATHS = ["/api/finance/transactions", "/api/vault/items", "/mcp", "/api/aix"]
 
 describe("SEC-01A proxy matcher", () => {
   it.each([...AI_PATHS, ...NOTION_PATHS])("runs for %s", (path) => {
@@ -79,17 +74,31 @@ describe("SEC-01A proxy with the switches on", () => {
 describe("auth guard", () => {
   const get = (path: string) => new NextRequest(`https://h-space.test${path}`)
 
-  it.each(["/", "/login", "/register", "/auth/callback", "/terms", "/privacy", "/mcp", "/api/finance/x", "/nope"])(
-    "never redirects public route %s",
-    async (path) => {
-      expect(passedThrough(await proxy(get(path)))).toBe(true)
-    },
-  )
+  it.each([
+    "/",
+    "/login",
+    "/register",
+    "/auth/callback",
+    "/terms",
+    "/privacy",
+    "/mcp",
+    "/api/finance/x",
+    "/nope",
+  ])("never redirects public route %s", async (path) => {
+    expect(passedThrough(await proxy(get(path)))).toBe(true)
+  })
 
   it("runs for pages and AI routes, not static assets or other api routes", () => {
     for (const url of ["/home", "/", "/login", "/notes/abc", "/api/ai/tts"])
       expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true)
-    for (const url of ["/_next/static/x.js", "/robots.txt", "/favicon.ico", "/api/finance/transactions", "/api/vault/items", "/mcp"])
+    for (const url of [
+      "/_next/static/x.js",
+      "/robots.txt",
+      "/favicon.ico",
+      "/api/finance/transactions",
+      "/api/vault/items",
+      "/mcp",
+    ])
       expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false)
   })
 
@@ -104,7 +113,9 @@ describe("auth guard", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test")
     const res = await proxy(get("/notes/abc?x=1"))
     expect(res.status).toBe(307)
-    expect(res.headers.get("location")).toBe("https://h-space.test/login?next=%2Fnotes%2Fabc%3Fx%3D1")
+    expect(res.headers.get("location")).toBe(
+      "https://h-space.test/login?next=%2Fnotes%2Fabc%3Fx%3D1",
+    )
     expect((await proxy(get("/home"))).headers.get("location")).toBe("https://h-space.test/login")
   })
 })

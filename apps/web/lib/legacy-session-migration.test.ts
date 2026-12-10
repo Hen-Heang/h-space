@@ -18,7 +18,12 @@ describe("migrateLegacySession", () => {
   it("moves a localStorage session into the cookie session, then removes it", async () => {
     const storage = makeStorage({ [KEY]: legacy })
     const setSession = vi.fn().mockResolvedValue({ error: null })
-    const result = await migrateLegacySession({ storage, storageKey: KEY, hasCookieSession: false, setSession })
+    const result = await migrateLegacySession({
+      storage,
+      storageKey: KEY,
+      hasCookieSession: false,
+      setSession,
+    })
     expect(setSession).toHaveBeenCalledWith({ access_token: "a", refresh_token: "r" })
     expect(storage.has(KEY)).toBe(false)
     expect(result).toBe("migrated")
@@ -27,7 +32,12 @@ describe("migrateLegacySession", () => {
   it("does nothing when a cookie session already exists, but drops the stale entry", async () => {
     const storage = makeStorage({ [KEY]: legacy })
     const setSession = vi.fn()
-    const result = await migrateLegacySession({ storage, storageKey: KEY, hasCookieSession: true, setSession })
+    const result = await migrateLegacySession({
+      storage,
+      storageKey: KEY,
+      hasCookieSession: true,
+      setSession,
+    })
     expect(setSession).not.toHaveBeenCalled()
     expect(storage.has(KEY)).toBe(false)
     expect(result).toBe("skipped")
@@ -35,7 +45,12 @@ describe("migrateLegacySession", () => {
 
   it("does nothing without a legacy entry", async () => {
     const setSession = vi.fn()
-    const result = await migrateLegacySession({ storage: makeStorage(), storageKey: KEY, hasCookieSession: false, setSession })
+    const result = await migrateLegacySession({
+      storage: makeStorage(),
+      storageKey: KEY,
+      hasCookieSession: false,
+      setSession,
+    })
     expect(setSession).not.toHaveBeenCalled()
     expect(result).toBe("none")
   })
@@ -43,7 +58,12 @@ describe("migrateLegacySession", () => {
   it("keeps the legacy entry when setSession fails (never signs anyone out)", async () => {
     const storage = makeStorage({ [KEY]: legacy })
     const setSession = vi.fn().mockResolvedValue({ error: new Error("offline") })
-    const result = await migrateLegacySession({ storage, storageKey: KEY, hasCookieSession: false, setSession })
+    const result = await migrateLegacySession({
+      storage,
+      storageKey: KEY,
+      hasCookieSession: false,
+      setSession,
+    })
     expect(storage.has(KEY)).toBe(true)
     expect(result).toBe("failed")
   })
@@ -51,14 +71,18 @@ describe("migrateLegacySession", () => {
   it("keeps the legacy entry when setSession throws", async () => {
     const storage = makeStorage({ [KEY]: legacy })
     const setSession = vi.fn().mockRejectedValue(new Error("boom"))
-    expect(await migrateLegacySession({ storage, storageKey: KEY, hasCookieSession: false, setSession })).toBe("failed")
+    expect(
+      await migrateLegacySession({ storage, storageKey: KEY, hasCookieSession: false, setSession }),
+    ).toBe("failed")
     expect(storage.has(KEY)).toBe(true)
   })
 
   it("leaves a malformed entry alone", async () => {
     const storage = makeStorage({ [KEY]: "{not json" })
     const setSession = vi.fn()
-    expect(await migrateLegacySession({ storage, storageKey: KEY, hasCookieSession: false, setSession })).toBe("none")
+    expect(
+      await migrateLegacySession({ storage, storageKey: KEY, hasCookieSession: false, setSession }),
+    ).toBe("none")
     expect(setSession).not.toHaveBeenCalled()
   })
 })

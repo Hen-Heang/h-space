@@ -18,7 +18,15 @@ describe("route access", () => {
     expect(isProtectedPath("/oauth/consent")).toBe(true)
     expect(isProtectedPath("/notesx")).toBe(false)
     expect(isProtectedPath("/")).toBe(false)
-    for (const p of ["/login", "/register", "/auth/callback", "/terms", "/privacy", "/mcp", "/api/finance/x"])
+    for (const p of [
+      "/login",
+      "/register",
+      "/auth/callback",
+      "/terms",
+      "/privacy",
+      "/mcp",
+      "/api/finance/x",
+    ])
       expect(isProtectedPath(p)).toBe(false)
   })
 })

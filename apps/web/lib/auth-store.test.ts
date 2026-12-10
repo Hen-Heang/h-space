@@ -100,10 +100,12 @@ describe("session reads", () => {
 
   it("is not signed in while a verified authenticator's code is still owed", () => {
     storeSession({ aal: "aal1", factors: [{ status: "verified" }] })
-    expect(needsMfa({
+    expect(
+      needsMfa({
         access_token: jwt({ sub: "user-1", aal: "aal1" }),
         user: { factors: [{ status: "verified" }] },
-      })).toBe(true)
+      }),
+    ).toBe(true)
     expect(isAuthenticated()).toBe(false)
   })
 
