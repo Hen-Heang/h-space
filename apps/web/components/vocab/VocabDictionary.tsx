@@ -5,6 +5,7 @@ import { ArrowDownUp, LayoutGrid, Layers3, List, Plus, SearchX } from "lucide-re
 import { motion } from "motion/react"
 
 import { cn } from "@/lib/utils"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { Button } from "@/components/ui/button"
 import {
   Select,
@@ -196,6 +197,7 @@ export function VocabDictionary({
   onStartAdd,
   onClearSearch,
 }: VocabDictionaryProps) {
+  const aiEnabled = useAiEnabled()
   const [masteryFilter, setMasteryFilter] = useState<MasteryFilter>("all")
   const [bookFilter, setBookFilter] = useState<BookFilter>("all")
   const [levelFilter, setLevelFilter] = useState<LevelFilter>("all")
@@ -504,8 +506,9 @@ export function VocabDictionary({
           </div>
           <h3 className="text-xl font-bold text-foreground">Start Your Collection</h3>
           <p className="mx-auto mt-3 max-w-xs text-base font-medium leading-relaxed text-muted-foreground">
-            Save words from chat sessions or use the AI Deck Builder to start mastering Korean
-            vocabulary.
+            {aiEnabled
+              ? "Save words from chat sessions or use the AI Deck Builder to start mastering Korean vocabulary."
+              : "Add words one at a time or paste a list to start building your Korean vocabulary."}
           </p>
           {onStartAdd && (
             <Button type="button" onClick={onStartAdd} size="lg" className="mt-6">

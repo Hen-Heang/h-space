@@ -38,6 +38,8 @@ import { loadBestStreak, submitBestStreak } from "@/lib/vocab-best-streak-store"
 import type { SentenceChallengeResponse, SentenceCheckResponse, VocabItem } from "@/lib/types"
 import { getCachedAudioUrl, SpeakButton } from "@/components/ui/SpeakButton"
 import { useAiEnabled } from "@/components/providers/ai-features"
+import { canSpeakInBrowser, speakInBrowser } from "@/lib/browser-speech"
+import { registerSpeechAudio } from "@/lib/speech-audio"
 import { Button } from "@/components/ui/button"
 import {
   AlertDialog,
@@ -867,52 +869,78 @@ function ListeningCard({
   const [loadingAudio, setLoadingAudio] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [audioFailed, setAudioFailed] = useState(false)
+  const aiEnabled = useAiEnabled()
+  const stopAudioRef = useRef<(() => void) | null>(null)
+
+  // Speaks the term: the server voice while AI is on, else (or when it fails)
+  // the browser's own voice — the same fallback SpeakButton uses. Returns true
+  // when something started playing. `isCurrent` lets a card change abandon an
+  // in-flight request.
+  const speakTerm = useCallback(
+    async (rate: number, isCurrent: () => boolean = () => true): Promise<boolean> => {
+      if (!card.term) return false
+      stopAudioRef.current?.()
+      stopAudioRef.current = null
+      const onFinish = () => {
+        setPlaying(false)
+        stopAudioRef.current = null
+      }
+      if (aiEnabled) {
+        try {
+          const url = await getCachedAudioUrl(card.term)
+          if (!isCurrent()) return false
+          const audio = new Audio(url)
+          audio.playbackRate = rate
+          stopAudioRef.current = registerSpeechAudio(audio, onFinish)
+          setPlaying(true)
+          await audio.play()
+          return true
+        } catch {
+          stopAudioRef.current?.()
+          stopAudioRef.current = null
+          // Fall through to the browser voice.
+        }
+      }
+      if (!isCurrent()) return false
+      const stop = speakInBrowser(card.term, { rate, onEnd: onFinish })
+      if (!stop) return false
+      stopAudioRef.current = stop
+      setPlaying(true)
+      return true
+    },
+    [card.term, aiEnabled],
+  )
+
+  useEffect(() => () => stopAudioRef.current?.(), [])
 
   const play = useCallback(
     async (rate = 1) => {
-      if (!card.term) return
       setLoadingAudio(true)
       setAudioFailed(false)
-      try {
-        const url = await getCachedAudioUrl(card.term)
-        const audio = new Audio(url)
-        audio.playbackRate = rate
-        setLoadingAudio(false)
-        setPlaying(true)
-        audio.onended = () => setPlaying(false)
-        await audio.play()
-      } catch {
-        // Autoplay blocked (often iOS without a gesture) or TTS unavailable.
-        setLoadingAudio(false)
+      const started = await speakTerm(rate)
+      setLoadingAudio(false)
+      if (!started) {
         setPlaying(false)
         setAudioFailed(true)
       }
     },
-    [card.term],
+    [speakTerm],
   )
 
   // Auto-play once when the card appears. Kept separate from play() so the first
   // statement is an await (no setState synchronously in the effect body), and so
-  // a card change cancels an in-flight play.
+  // a card change cancels an in-flight play. Autoplay can be blocked (often iOS
+  // without a gesture); the learner then taps the speaker.
   useEffect(() => {
     let cancelled = false
     ;(async () => {
-      if (!card.term) return
-      try {
-        const url = await getCachedAudioUrl(card.term)
-        if (cancelled) return
-        const audio = new Audio(url)
-        audio.onended = () => setPlaying(false)
-        setPlaying(true)
-        await audio.play()
-      } catch {
-        if (!cancelled) setAudioFailed(true)
-      }
+      const started = await speakTerm(1, () => !cancelled)
+      if (!started && !cancelled) setAudioFailed(true)
     })()
     return () => {
       cancelled = true
     }
-  }, [card.term])
+  }, [speakTerm])
 
   const grade = useCallback(
     (rating: ReviewRating) => {
@@ -974,7 +1002,11 @@ function ListeningCard({
         </Button>
 
         {audioFailed && (
-          <p className="text-sm text-muted-foreground">Tap the speaker to play the audio.</p>
+          <p className="text-sm text-muted-foreground">
+            {canSpeakInBrowser()
+              ? "Tap the speaker to play the audio."
+              : "This browser can't play audio here. Show the answer to continue."}
+          </p>
         )}
       </div>
 
