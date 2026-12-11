@@ -496,21 +496,30 @@ for (const vp of VIEWPORTS) {
       await expect(page.getByRole("link", { name: "Tasks 1 open" })).toBeVisible()
     })
 
-    test("B: quick-capture an undated item, convert it in Inbox, see it once in Tasks", async ({
-      page,
-    }) => {
+    test("B: convert an undated Inbox item, see it once in Tasks", async ({ page }) => {
       test.skip(shotsOnly)
+      // Quick capture was removed (2026-12-11); the item is seeded as one
+      // saved earlier would be.
+      const now = new Date().toISOString()
+      db.kori_inbox_items.push({
+        id: randomUUID(),
+        user_id: USER_ID,
+        title: null,
+        content: "Synthetic captured follow-up",
+        item_type: "task",
+        tags: [],
+        captured_at: now,
+        event_at: null,
+        goal_id: null,
+        status: "inbox",
+        source: "manual",
+        pinned: false,
+        converted_to_type: null,
+        converted_to_id: null,
+        created_at: now,
+        updated_at: now,
+      })
       await page.goto("/home")
-      await page.getByRole("button", { name: "Quick capture" }).click({ timeout: 90_000 })
-      const dialog = page.getByRole("dialog", { name: "Quick capture" })
-      await expect(
-        dialog.getByText("Saved to your Inbox without a date.", { exact: false }),
-      ).toBeVisible()
-      await dialog.getByLabel("Content").fill("Synthetic captured follow-up")
-      await dialog.getByRole("button", { name: "Capture" }).click()
-      await expect(dialog).toBeHidden()
-      await expect.poll(() => db.kori_inbox_items.length).toBe(1)
-      expect(db.kori_inbox_items[0]).toMatchObject({ status: "inbox" })
 
       // Planner → Inbox tab (client-side navigation, no reload).
       await primaryNav(page)

@@ -247,9 +247,10 @@ export const memoryHubItem: NavItem = {
 }
 
 /**
- * Quick capture for ideas, tasks, and phrases. Lives under "Plan" — it's
- * where a stray idea becomes a goal or task, not a Memory browsing surface.
- * Route and data untouched: still `/inbox`, same `lib/api/inbox.ts` backing.
+ * Saved ideas, tasks, and phrases waiting to be organized. Lives under "Plan"
+ * — it's where a stray idea becomes a goal or task. Route and data untouched:
+ * still `/inbox`, same `lib/api/inbox.ts` backing. (The Quick capture
+ * dialog that wrote into it was removed on 2026-12-11.)
  */
 export const inboxItem: NavItem = {
   id: "plan-inbox",
@@ -257,8 +258,8 @@ export const inboxItem: NavItem = {
   label: "Inbox",
   icon: Inbox,
   color: "text-fuchsia-500",
-  description: "Quick capture for ideas, tasks, and phrases",
-  keywords: ["capture", "quick capture", "idea", "second brain", "triage"],
+  description: "Saved ideas, tasks, and phrases to organize",
+  keywords: ["inbox", "idea", "second brain", "triage"],
 }
 
 /**
@@ -888,8 +889,7 @@ export const toolNavItems: NavItem[] = [settingsItem]
 /**
  * Mobile bottom bar: four tabs in the sidebar's order; the fifth slot is the
  * "More" sheet trigger. The last tab is Notes while Notes is on, and Learn
- * while it's retired. Quick capture stays one tap away on Home (Quick
- * Capture) and in the Inbox (Capture), both writing the same inbox items.
+ * while it's retired.
  */
 export const mobileNavItems: NavItem[] = [
   "nav-today",

@@ -36,8 +36,7 @@ export function isDetailRoute(pathname: string): boolean {
  * V2 Phase 7: the "Quick capture" action (Inbox) was dropped from both the
  * root action row and the detail-page menu — Inbox is on the hide list, and a
  * persistent header button was the last unconditional promotion of it left in
- * the shell. `openQuickCapture()` / `QuickCaptureDialog` are untouched, still
- * reachable by searching the Quick Switcher.
+ * the shell. Quick capture itself was removed on 2026-12-11.
  */
 export function MobileHeader({
   pathname,

@@ -10,8 +10,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 const push = vi.fn()
 const back = vi.fn()
-const { openQuickCapture, mockPathname } = vi.hoisted(() => ({
-  openQuickCapture: vi.fn(),
+const { mockPathname } = vi.hoisted(() => ({
   mockPathname: { value: "/" },
 }))
 
@@ -43,10 +42,6 @@ vi.mock("@/lib/auth-store", () => ({
   getUserId: () => "user-1",
   clearAuth: vi.fn(),
   isAuthenticated: () => true,
-}))
-
-vi.mock("@/lib/quick-capture-bus", () => ({
-  openQuickCapture,
 }))
 
 import { QuickSwitcher } from "@/components/app/quick-switcher"
@@ -82,7 +77,6 @@ beforeEach(() => {
   push.mockClear()
   back.mockClear()
   mockPathname.value = "/"
-  openQuickCapture.mockClear()
   window.localStorage.clear()
 })
 

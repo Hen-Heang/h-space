@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { Inbox, Plus } from "lucide-react"
+import { Inbox } from "lucide-react"
 import { motion } from "motion/react"
 
 import { GoalsHubNav } from "@/components/goals/hub/GoalsHubNav"
@@ -20,7 +20,6 @@ import {
   type InboxFilters as InboxFiltersValue,
 } from "@/lib/inbox"
 import { containerVariants, itemVariants } from "@/lib/motion"
-import { openQuickCapture } from "@/lib/quick-capture-bus"
 
 export default function InboxPage() {
   useSessionTimer("inbox")
@@ -54,16 +53,9 @@ export default function InboxPage() {
       className="space-y-6 pb-16"
     >
       <motion.div variants={itemVariants} className="space-y-3">
-        <GoalsHubNav
-          actions={
-            <Button size="sm" onClick={() => openQuickCapture()} className="h-9 gap-1.5 rounded-md">
-              <Plus size={16} aria-hidden="true" />
-              Quick capture
-            </Button>
-          }
-        />
+        <GoalsHubNav />
         <p className="text-sm text-muted-foreground">
-          Capture now, organize later.{" "}
+          Saved items waiting to be organized.{" "}
           <span className="font-medium text-foreground tabular-nums">
             {loading ? "…" : inboxCount}
           </span>{" "}
@@ -106,16 +98,7 @@ export default function InboxPage() {
             <EmptyState
               surface
               icon={Inbox}
-              title={items.length === 0 ? "Nothing captured yet" : "Nothing matches these filters"}
-              description={
-                items.length === 0 ? (
-                  <>
-                    Use Quick capture above to jot down your first thought.
-                    {/* Keyboard shortcut only where there's a keyboard and pointer. */}
-                    <span className="[@media(pointer:coarse)]:hidden"> Or press ⌘K / Ctrl+K.</span>
-                  </>
-                ) : undefined
-              }
+              title={items.length === 0 ? "Your Inbox is empty" : "Nothing matches these filters"}
             />
           ) : (
             <ul className="app-surface divide-y divide-border px-4">

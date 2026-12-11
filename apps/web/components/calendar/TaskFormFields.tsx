@@ -21,7 +21,7 @@ import { hhmmToMinutes } from "@/lib/calendar"
 import { AutoResizingDescription } from "./AutoResizingDescription"
 import { TaskColorPicker } from "./TaskColorPicker"
 
-/** Sentinel `Select` value for "no goal" — same convention as QuickCaptureDialog. */
+/** Sentinel `Select` value for "no goal". */
 export const NO_GOAL = "none"
 
 export interface TaskFormGoalOption {
