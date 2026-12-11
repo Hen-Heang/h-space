@@ -12,6 +12,7 @@ import {
 import { getUserId } from "@/lib/auth-store"
 import { useLogActivity } from "@/hooks/useLogActivity"
 import type { LearnTrack, LessonAttemptResult, LessonDetail, LessonSummary } from "@/lib/types"
+import { isLessonAnswerCorrect } from "@/lib/lesson-answer"
 
 // Lesson content comes from the local seed; progress is server-backed so it
 // syncs across devices. We still mirror completion to localStorage as an
@@ -54,18 +55,7 @@ function mergeProgress<T extends LessonSummary>(lessons: T[], server: Foundation
 // the correct answers, so grading happens client-side and only the result is
 // persisted to the backend.
 function gradeLocally(lesson: LessonDetail, answers: Array<number | string>): LessonAttemptResult {
-  const results = lesson.exercises.map((exercise, i) => {
-    const given = answers[i]
-    if (exercise.type === "multiple-choice") {
-      return given === exercise.answerIndex
-    }
-    const expected = (exercise.answer ?? "").trim().toLowerCase()
-    return (
-      String(given ?? "")
-        .trim()
-        .toLowerCase() === expected
-    )
-  })
+  const results = lesson.exercises.map((exercise, i) => isLessonAnswerCorrect(exercise, answers[i]))
   const score = results.filter(Boolean).length
   const total = results.length
   const accuracy = total === 0 ? 0 : Math.round((score / total) * 100)
