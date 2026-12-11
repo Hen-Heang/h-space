@@ -115,7 +115,7 @@ describe("MobileBottomNav", () => {
   it("uses the workspace route mapping, in the sidebar's order", () => {
     setup("/home")
     const hrefs = screen.getAllByRole("link").map((el) => el.getAttribute("href"))
-    expect(hrefs).toEqual(["/home", "/goals/tasks", "/finance", "/vocab"])
+    expect(hrefs).toEqual(["/home", "/goals/tasks", "/finance", "/learn"])
   })
 
   it("marks the current destination with aria-current", () => {

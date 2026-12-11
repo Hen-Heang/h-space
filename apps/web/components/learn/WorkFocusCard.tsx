@@ -24,23 +24,9 @@ export function WorkFocusCard() {
   })
   const focused = data?.mainGoal === "workplace"
   // Both entries (the analyzer and work-reply practice) use AI; while it is
-  // off (SEC-01A) the card keeps its heading and shows one neutral note.
+  // off (SEC-01A) the card is hidden rather than shown as a dead end.
   const aiEnabled = useAiEnabled()
-  if (!aiEnabled) {
-    return (
-      <section aria-labelledby="work-focus-heading" className="app-surface p-4 sm:p-5">
-        <div className="flex items-center gap-2.5">
-          <span className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">
-            <BriefcaseBusiness aria-hidden="true" className="size-4" />
-          </span>
-          <h2 id="work-focus-heading" className="text-sm font-semibold text-foreground">
-            Korean for my work
-          </h2>
-        </div>
-        <p className="mt-3 text-xs text-muted-foreground">AI practice is turned off</p>
-      </section>
-    )
-  }
+  if (!aiEnabled) return null
 
   return (
     <section aria-labelledby="work-focus-heading" className="app-surface p-4 sm:p-5">
