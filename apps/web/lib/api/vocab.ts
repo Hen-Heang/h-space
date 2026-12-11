@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase"
 import { requireUserId } from "@/lib/auth-store"
 import { applyRating, type ReviewRating } from "@/lib/srs"
 import { prepareVocabImport } from "@/lib/vocab-import"
+import { REVIEW_BATCH_SIZE } from "@/lib/vocab-review"
 import { skillForVocabCategory } from "@/lib/learning/skills"
 import { aiPost } from "./ai-client"
 import { skillsApi } from "./skills"
@@ -13,13 +14,14 @@ import { skillsApi } from "./skills"
 // the mirror of the old backend SrsScheduler) and persisted here. AI features
 // (lookup / generate / sentence challenge) go through app/api/ai/* routes.
 
-// Cards fetched per review batch. Not a daily cap: when a batch is cleared the
-// next one loads (useVocab invalidates once dueWords empties), so the learner
-// can keep going until the true due count (getDueCount) reaches zero.
-// Exported because every surface that offers "review another batch" (the
-// /practice completion screen, Study's recommendation card) has to name the
-// batch size, and it must be the same number getDueWords actually returns.
-export const REVIEW_BATCH_SIZE = 20
+// Cards fetched per review batch (defined in lib/vocab-review so Memory Lab's
+// scoped and practice batches use the same number). Not a daily cap: when a
+// batch is cleared the next one loads (useVocab invalidates once dueWords
+// empties), so the learner can keep going until the true due count
+// (getDueCount) reaches zero. Re-exported because every surface that offers
+// "review another batch" has to name the batch size, and it must be the same
+// number getDueWords actually returns.
+export { REVIEW_BATCH_SIZE }
 
 // Page size for the full-collection read below, and a hard stop so a bad
 // server response can't spin the loop forever. The stop is a ceiling on a

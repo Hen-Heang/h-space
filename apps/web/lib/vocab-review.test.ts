@@ -6,6 +6,9 @@ import {
   filterVocab,
   isCorrectTerm,
   matchesMastery,
+  pickDueBatch,
+  pickPracticeBatch,
+  REVIEW_BATCH_SIZE,
   shuffle,
   sortVocab,
 } from "./vocab-review"
@@ -261,5 +264,44 @@ describe("computeVocabStats invariants", () => {
     expect(filterVocab(collection, "", "weak")).toHaveLength(stats.weak)
     expect(filterVocab(collection, "", "learning")).toHaveLength(stats.learning)
     expect(filterVocab(collection, "", "mastered")).toHaveLength(stats.mastered)
+  })
+})
+
+describe("pickDueBatch", () => {
+  const now = new Date("2026-12-11T00:00:00Z")
+
+  it("keeps only due cards, most overdue first, capped at the batch size", () => {
+    const words = [
+      word({ id: "later", nextReview: "2026-12-20T00:00:00Z" }),
+      word({ id: "recent", nextReview: "2026-12-10T00:00:00Z" }),
+      word({ id: "oldest", nextReview: "2026-11-01T00:00:00Z" }),
+    ]
+    expect(pickDueBatch(words, now).map((w) => w.id)).toEqual(["oldest", "recent"])
+    expect(pickDueBatch(words, now, 1).map((w) => w.id)).toEqual(["oldest"])
+  })
+
+  it("defaults to the shared review batch size", () => {
+    const many = Array.from({ length: REVIEW_BATCH_SIZE + 5 }, (_, i) =>
+      word({ id: String(i), nextReview: "2026-12-01T00:00:00Z" }),
+    )
+    expect(pickDueBatch(many, now)).toHaveLength(REVIEW_BATCH_SIZE)
+  })
+})
+
+describe("pickPracticeBatch", () => {
+  it("takes the weakest words first and caps the batch", () => {
+    const words = [
+      word({ id: "strong", mastery: 90 }),
+      word({ id: "weak", mastery: 10 }),
+      word({ id: "mid", mastery: 50 }),
+    ]
+    expect(pickPracticeBatch(words, 2).map((w) => w.id)).toEqual(["weak", "mid"])
+  })
+
+  it("never returns the whole of a large collection", () => {
+    const many = Array.from({ length: 2000 }, (_, i) => word({ id: String(i), mastery: i % 100 }))
+    const batch = pickPracticeBatch(many)
+    expect(batch).toHaveLength(REVIEW_BATCH_SIZE)
+    expect(Math.max(...batch.map((w) => w.mastery))).toBe(0)
   })
 })

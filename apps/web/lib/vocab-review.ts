@@ -1,6 +1,9 @@
 import { isDue } from "./srs"
 import type { VocabItem } from "./types"
 
+/** Cards per review batch — getDueWords' limit and Memory Lab's batch size. */
+export const REVIEW_BATCH_SIZE = 20
+
 export function shuffle<T>(arr: T[]): T[] {
   const result = [...arr]
   for (let i = result.length - 1; i > 0; i--) {
@@ -136,4 +139,37 @@ export function computeVocabStats(words: VocabItem[], now: Date = new Date()): V
     mastered: stats.mastered,
     averageMastery: words.length ? Math.round(stats.sum / words.length) : 0,
   }
+}
+
+/**
+ * The next due batch from `words` (for example one deck's cards): due cards
+ * only, most overdue first, at most `limit`. The client-side twin of
+ * `vocabApi.getDueWords`, for a scope the server batch doesn't cover — that
+ * batch is the 20 most overdue cards across *all* decks, so a deck's due cards
+ * may not be in it at all.
+ */
+export function pickDueBatch(
+  words: VocabItem[],
+  now: Date,
+  limit: number = REVIEW_BATCH_SIZE,
+): VocabItem[] {
+  return words
+    .filter((word) => isDue(word.nextReview, now))
+    .sort((a, b) => (a.nextReview < b.nextReview ? -1 : a.nextReview > b.nextReview ? 1 : 0))
+    .slice(0, limit)
+}
+
+/**
+ * A practice batch for when nothing is due: the weakest words first (random
+ * order among equally weak ones, so repeated practice varies), at most
+ * `limit`. Practicing the whole collection at once would also reschedule
+ * every card it touches, so it stays one batch like a due review.
+ */
+export function pickPracticeBatch(
+  words: VocabItem[],
+  limit: number = REVIEW_BATCH_SIZE,
+): VocabItem[] {
+  return shuffle(words)
+    .sort((a, b) => a.mastery - b.mastery)
+    .slice(0, limit)
 }
