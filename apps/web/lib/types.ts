@@ -255,6 +255,12 @@ export interface LessonExercise {
   options?: string[]
   answerIndex?: number
   answer?: string
+  /**
+   * Other typed answers to accept besides `answer` (type-answer only). Typed
+   * answers are compared after lib/lesson-answer normalization, so spacing,
+   * punctuation and case variants don't need listing here.
+   */
+  acceptedAnswers?: string[]
   explanation?: string
 }
 

@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { motion, useReducedMotion } from "motion/react"
 import {
   ArrowLeft,
@@ -22,24 +22,14 @@ import { SpeakButton } from "@/components/ui/SpeakButton"
 import { useFoundationsLesson } from "@/hooks/useFoundations"
 import { seedLessonsByTrack } from "@/lib/foundations-curriculum"
 import { lessonAfter } from "@/lib/learning/course"
+import { isLessonAnswerCorrect } from "@/lib/lesson-answer"
 import { containerVariants, itemVariants } from "@/lib/motion"
 import { cn } from "@/lib/utils"
-import type { LessonAttemptResult, LessonExercise } from "@/lib/types"
+import type { LessonAttemptResult } from "@/lib/types"
 
 type Phase = "teach" | "practice" | "result"
 
 const FOUNDATIONS_HREF = "/vocab?type=grammar"
-
-// Local correctness check for immediate per-question feedback. The authoritative
-// score still comes from `complete()` (server-side when wired) at the end.
-function isCorrect(exercise: LessonExercise, answer: number | string | undefined): boolean {
-  if (exercise.type === "multiple-choice") return answer === exercise.answerIndex
-  return (
-    String(answer ?? "")
-      .trim()
-      .toLowerCase() === (exercise.answer ?? "").trim().toLowerCase()
-  )
-}
 
 // Options and prompts mix Korean and English; mark only the Korean ones.
 const hasHangul = (text: string) => /[ᄀ-ᇿ㄰-㆏가-힯]/.test(text)
@@ -62,8 +52,15 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
 
   const [phase, setPhase] = useState<Phase>("teach")
   const [step, setStep] = useState(0)
+  // First attempt per question — this is what the lesson score counts.
   const [answers, setAnswers] = useState<Array<number | string>>([])
+  // The attempt on screen now: the first one, or a "Try again" retry, which
+  // is practice only and never changes the score.
+  const [latest, setLatest] = useState<number | string | undefined>(undefined)
+  const [retrying, setRetrying] = useState(false)
   const [revealed, setRevealed] = useState(false)
+  const nextButtonRef = useRef<HTMLButtonElement>(null)
+  const answerInputRef = useRef<HTMLInputElement>(null)
   const [typed, setTyped] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState<LessonAttemptResult | null>(null)
@@ -83,37 +80,59 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
     setPhase("teach")
     setStep(0)
     setAnswers([])
+    setLatest(undefined)
+    setRetrying(false)
     setRevealed(false)
     setTyped("")
     setResult(null)
     setSubmitError("")
   }
 
-  function chooseOption(optionIndex: number) {
-    if (revealed) return
+  // Records an attempt. Only the first attempt at a question is kept for
+  // the score; a retry just updates what's on screen.
+  function recordAttempt(answer: number | string) {
     setAnswers((prev) => {
+      if (prev[step] !== undefined) return prev
       const next = [...prev]
-      next[step] = optionIndex
+      next[step] = answer
       return next
     })
+    setLatest(answer)
     setRevealed(true)
+  }
+
+  function chooseOption(optionIndex: number) {
+    if (revealed) return
+    recordAttempt(optionIndex)
   }
 
   function checkTyped() {
     if (revealed || !typed.trim()) return
-    setAnswers((prev) => {
-      const next = [...prev]
-      next[step] = typed.trim()
-      return next
-    })
-    setRevealed(true)
+    recordAttempt(typed.trim())
   }
+
+  function tryAgain() {
+    setRevealed(false)
+    setTyped("")
+    setLatest(undefined)
+    setRetrying(true)
+    // The input re-enables on the next render; focus it then.
+    requestAnimationFrame(() => answerInputRef.current?.focus())
+  }
+
+  // After checking, move focus to Next so Enter (or Space) continues — the
+  // typed input is disabled by then, so it can't take the key itself.
+  useEffect(() => {
+    if (revealed) nextButtonRef.current?.focus()
+  }, [revealed])
 
   async function goNext() {
     if (step < exercises.length - 1) {
       setStep((s) => s + 1)
       setRevealed(false)
       setTyped("")
+      setLatest(undefined)
+      setRetrying(false)
       return
     }
     // Last question answered — submit the full attempt.
@@ -153,7 +172,9 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
     )
   }
 
-  const answeredCorrectly = current ? isCorrect(current, answers[step]) : false
+  const answeredCorrectly = current ? isLessonAnswerCorrect(current, latest) : false
+  // Whether the scored (first) attempt was right — shown after a retry.
+  const firstTryCorrect = current ? isLessonAnswerCorrect(current, answers[step]) : false
 
   return (
     <motion.div
@@ -306,7 +327,7 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
             {current.type === "multiple-choice" && (
               <div className="mt-4 space-y-2">
                 {current.options?.map((opt, oi) => {
-                  const chosen = answers[step] === oi
+                  const chosen = latest === oi
                   const correctOpt = revealed && oi === current.answerIndex
                   const wrongChoice = revealed && chosen && oi !== current.answerIndex
                   return (
@@ -352,6 +373,7 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
             {current.type === "type-answer" && (
               <div className="mt-4 space-y-3">
                 <input
+                  ref={answerInputRef}
                   type="text"
                   value={typed}
                   disabled={revealed}
@@ -389,19 +411,59 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
                       <XCircle aria-hidden="true" size={16} />
                     )}
                     {answeredCorrectly
-                      ? "Correct!"
+                      ? retrying && !firstTryCorrect
+                        ? "Correct! Your first try still counts as missed."
+                        : "Correct!"
                       : current.type === "multiple-choice"
                         ? `Not quite. Answer: ${current.options?.[current.answerIndex ?? -1] ?? ""}`
-                        : `Not quite. Answer: ${current.answer}`}
+                        : "Not quite."}
                   </p>
+                  {/* Typed answers: show what was typed next to the expected
+                      form, so the difference is visible at a glance. */}
+                  {!answeredCorrectly && current.type === "type-answer" && (
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border border-border px-4 py-3 text-sm">
+                      <dt className="text-muted-foreground">Your answer</dt>
+                      <dd
+                        lang={hasHangul(String(latest ?? "")) ? "ko" : undefined}
+                        className="font-semibold text-foreground line-through decoration-red-500/60"
+                      >
+                        {String(latest ?? "")}
+                      </dd>
+                      <dt className="text-muted-foreground">Correct answer</dt>
+                      <dd
+                        lang={hasHangul(current.answer ?? "") ? "ko" : undefined}
+                        className="font-semibold text-emerald-700 dark:text-emerald-300"
+                      >
+                        {current.answer}
+                      </dd>
+                    </dl>
+                  )}
                   {current.explanation && (
                     <p className="rounded-lg bg-sky-50/60 px-4 py-3 text-sm leading-6 text-sky-800 dark:bg-sky-400/6 dark:text-sky-200">
                       {current.explanation}
                     </p>
                   )}
                   {submitError && <ErrorBanner>{submitError}</ErrorBanner>}
-                  <div className="flex justify-end">
-                    <Button type="button" size="lg" onClick={goNext} disabled={submitting}>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {!answeredCorrectly && (
+                      <Button
+                        type="button"
+                        size="lg"
+                        variant="outline"
+                        onClick={tryAgain}
+                        disabled={submitting}
+                      >
+                        <RotateCcw aria-hidden="true" />
+                        Try again
+                      </Button>
+                    )}
+                    <Button
+                      ref={nextButtonRef}
+                      type="button"
+                      size="lg"
+                      onClick={goNext}
+                      disabled={submitting}
+                    >
                       {submitting && <Loader2 aria-hidden="true" className="animate-spin" />}
                       {step < exercises.length - 1 ? "Next" : "Finish"}
                       {!submitting && <ArrowRight aria-hidden="true" />}
