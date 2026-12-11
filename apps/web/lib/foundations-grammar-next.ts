@@ -54,7 +54,8 @@ export const GRAMMAR_NEXT_FOUNDATIONS: LessonDetail[] = [
         romanization: "-gi jeoneun ... jigeumeun ...",
         meaning: "Before ..., (but) now ... A handy frame for talking about how your life changed.",
         example: "한국에 오기 전에는 지하철을 안 탔어요. 지금은 매일 타요.",
-        exampleTranslation: "Before coming to Korea I didn't ride the subway. Now I ride it every day.",
+        exampleTranslation:
+          "Before coming to Korea I didn't ride the subway. Now I ride it every day.",
       },
     ],
     exercises: [
@@ -82,14 +83,16 @@ export const GRAMMAR_NEXT_FOUNDATIONS: LessonDetail[] = [
       {
         id: "grammar-25-e3",
         type: "type-answer",
-        prompt: "Complete: 회의가 끝나___ 전에 자료를 보내 주세요. (Please send the file before the meeting ends.)",
+        prompt:
+          "Complete: 회의가 끝나___ 전에 자료를 보내 주세요. (Please send the file before the meeting ends.)",
         answer: "기",
         explanation: "Verb stem + 기 전에: 끝나기 전에.",
       },
       {
         id: "grammar-25-e4",
         type: "type-answer",
-        prompt: "Complete with one syllable: 영화를 ___ 후에 저녁을 먹었어요. (After watching the movie, I ate dinner.)",
+        prompt:
+          "Complete with one syllable: 영화를 ___ 후에 저녁을 먹었어요. (After watching the movie, I ate dinner.)",
         answer: "본",
         explanation: "보다 has no 받침, so it takes ㄴ 후에: 본 후에.",
       },
@@ -126,7 +129,8 @@ export const GRAMMAR_NEXT_FOUNDATIONS: LessonDetail[] = [
       {
         hangul: "V-(으)ㄹ + N",
         romanization: "-(eu)l",
-        meaning: "Future or 'to do': the noun that someone will do. 받침 + 을 (먹을), no 받침 + ㄹ (할).",
+        meaning:
+          "Future or 'to do': the noun that someone will do. 받침 + 을 (먹을), no 받침 + ㄹ (할).",
         example: "오늘 할 일이 많아요.",
         exampleTranslation: "I have a lot of work to do today.",
         note: "Very common set phrases: 먹을 것 (something to eat), 할 말 (something to say).",
@@ -144,7 +148,8 @@ export const GRAMMAR_NEXT_FOUNDATIONS: LessonDetail[] = [
         meaning:
           "In a long phrase, the noun at the end is what it is about; everything before it describes that noun.",
         example: "회의에서 이야기한 내용을 정리했어요.",
-        exampleTranslation: "I summarized what we talked about in the meeting (lit. the content talked about in the meeting).",
+        exampleTranslation:
+          "I summarized what we talked about in the meeting (lit. the content talked about in the meeting).",
       },
     ],
     exercises: [
@@ -257,7 +262,8 @@ export const GRAMMAR_NEXT_FOUNDATIONS: LessonDetail[] = [
       {
         id: "grammar-27-e3",
         type: "type-answer",
-        prompt: "Complete: 주말에 같이 운동하___ 했어요. (We decided to work out together this weekend.)",
+        prompt:
+          "Complete: 주말에 같이 운동하___ 했어요. (We decided to work out together this weekend.)",
         answer: "기로",
         explanation: "Verb stem + 기로 하다 = decide to.",
       },
@@ -329,7 +335,12 @@ export const GRAMMAR_NEXT_FOUNDATIONS: LessonDetail[] = [
         id: "grammar-28-e1",
         type: "multiple-choice",
         prompt: "Which means 'I'm cooking right now'?",
-        options: ["지금 요리하고 있어요.", "지금 요리하고.", "지금 요리했어요.", "지금 요리할래요?"],
+        options: [
+          "지금 요리하고 있어요.",
+          "지금 요리하고.",
+          "지금 요리했어요.",
+          "지금 요리할래요?",
+        ],
         answerIndex: 0,
         explanation: "-고 있어요 is the progressive: doing it right now.",
       },
@@ -357,7 +368,8 @@ export const GRAMMAR_NEXT_FOUNDATIONS: LessonDetail[] = [
       {
         id: "grammar-28-e4",
         type: "type-answer",
-        prompt: "Complete: 오늘은 제 취미___ 대해 말하겠습니다. (Today I will talk about my hobby.)",
+        prompt:
+          "Complete: 오늘은 제 취미___ 대해 말하겠습니다. (Today I will talk about my hobby.)",
         answer: "에",
         explanation: "N에 대해 = about N.",
       },

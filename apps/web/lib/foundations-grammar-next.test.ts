@@ -61,8 +61,12 @@ describe("Next-step grammar Foundations lessons", () => {
   })
 
   it("does not re-teach a pattern that an earlier lesson already has as a card", () => {
-    const earlier = FOUNDATIONS_SEED.filter((lesson) => lesson.order < 25 || lesson.track !== "grammar")
-    const earlierHeadings = new Set(earlier.flatMap((lesson) => lesson.cards.map((card) => card.hangul)))
+    const earlier = FOUNDATIONS_SEED.filter(
+      (lesson) => lesson.order < 25 || lesson.track !== "grammar",
+    )
+    const earlierHeadings = new Set(
+      earlier.flatMap((lesson) => lesson.cards.map((card) => card.hangul)),
+    )
 
     for (const lesson of GRAMMAR_NEXT_FOUNDATIONS) {
       for (const card of lesson.cards) {
