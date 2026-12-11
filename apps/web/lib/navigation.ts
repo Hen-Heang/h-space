@@ -365,15 +365,14 @@ export const navSections: NavSection[] = [
   },
   {
     // The Learning workspace. Korean is its only module today, so the items
-    // keep their Korean-specific names and the mobile tab still lands on the
-    // Korean hub (`/learn`).
+    // keep their Korean-specific names.
     id: "learn",
     label: "Learning",
     icon: GraduationCap,
     color: "text-violet-500",
-    // Lands on the Library (flashcard review first, then the word list) — the
-    // everyday learning path. Today (`/learn`) is its first tab.
-    href: "/vocab",
+    // Lands on Today (2026-12-11): the daily mission and the next lesson are
+    // the one place to start. Library (`/vocab`) is its second tab.
+    href: "/learn",
     // Learning has three tabs since 2026-12-10 — Today (/learn), Library
     // (/vocab) and Speak (/korean-coach) — listed first so they win the
     // header title (getActiveNavItem: first match). Every older page keeps

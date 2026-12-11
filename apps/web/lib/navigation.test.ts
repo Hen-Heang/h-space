@@ -302,12 +302,12 @@ describe("global sidebar: workspaces and tools", () => {
       "Finance",
       "Learning",
     ])
-    // Planner lands on Tasks and Learning on Vocabulary (flashcards first).
+    // Planner lands on Tasks and Learning on Today (the daily mission first).
     expect(workspaceNavItems.map((i) => i.href)).toEqual([
       "/home",
       "/goals/tasks",
       "/finance",
-      "/vocab",
+      "/learn",
     ])
   })
 
@@ -325,7 +325,7 @@ describe("global sidebar: workspaces and tools", () => {
 
   it("never puts a secondary Planner or Learning page in the global sidebar", () => {
     const hrefs = [...workspaceNavItems, ...toolNavItems].map((i) => i.href)
-    for (const child of ["/goals/calendar", "/goals/overview", "/learn", "/timeline"]) {
+    for (const child of ["/goals/calendar", "/goals/overview", "/vocab", "/timeline"]) {
       expect(hrefs).not.toContain(child)
     }
   })

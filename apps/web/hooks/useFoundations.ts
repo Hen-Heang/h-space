@@ -80,7 +80,7 @@ export const foundationsLessonKey = (id: string, userId?: string | null) =>
 // localStorage mirror so the page still reflects recent attempts.
 export function useFoundationsLessons(track: LearnTrack) {
   const userId = getUserId()
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isError, isPlaceholderData } = useQuery({
     queryKey: foundationsListKey(track, userId),
     queryFn: async () => {
       const lessons = seedLessonsByTrack(track)
@@ -100,6 +100,11 @@ export function useFoundationsLessons(track: LearnTrack) {
   return {
     lessons: data ?? [],
     loading: isPending,
+    /**
+     * False while `lessons` is still the seed placeholder (no saved progress
+     * overlaid yet), so a "what's next" view doesn't flash lesson 1.
+     */
+    progressLoaded: !isPending && !isPlaceholderData,
     error: isError ? "Failed to load lessons." : "",
   }
 }
