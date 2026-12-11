@@ -155,3 +155,42 @@ describe("Memory Lab quiz keyboard", () => {
     expect(onRate).toHaveBeenCalledTimes(1)
   })
 })
+
+describe("Memory Lab session scope", () => {
+  const overdue = "2026-01-01T00:00:00Z"
+  const future = "2099-01-01T00:00:00Z"
+  function card(id: string, category: string, nextReview: string, mastery = 0): VocabItem {
+    return { ...word(id, `단어${id}`), category, nextReview, mastery }
+  }
+
+  it("reviews a deck's own due cards even when the server batch has none of them", () => {
+    // The server batch (dueToday) is the most overdue cards across all decks;
+    // here it holds only "Work" cards, while the "Food" deck has its own due cards.
+    const work = [card("w1", "Work", overdue), card("w2", "Work", overdue)]
+    const food = [card("f1", "Food", overdue), card("f2", "Food", future)]
+    const onFocusHandled = vi.fn()
+    render(
+      <ReviewSession
+        dueToday={work}
+        dueCount={3}
+        allWords={[...work, ...food]}
+        onRate={vi.fn()}
+        focusCategory="Food"
+        onFocusHandled={onFocusHandled}
+      />,
+    )
+    // Only the one due Food card, not "practice the deck".
+    expect(screen.getByRole("button", { name: "Review 1 due" })).toBeTruthy()
+  })
+
+  it("practices one batch of the weakest words when nothing is due", () => {
+    const many = Array.from({ length: 60 }, (_, i) =>
+      card(String(i), "Work", future, i < 20 ? 5 : 90),
+    )
+    render(<ReviewSession dueToday={[]} dueCount={0} allWords={many} onRate={vi.fn()} />)
+    fireEvent.click(screen.getByRole("button", { name: "Customize" }))
+    fireEvent.click(screen.getByRole("button", { name: "Practice 20 weakest words" }))
+    const dialog = screen.getByRole("dialog", { name: "Memory Lab — review session" })
+    expect(within(dialog).getByText(/of 20\b/)).toBeTruthy()
+  })
+})

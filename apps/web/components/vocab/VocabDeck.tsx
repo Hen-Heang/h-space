@@ -411,7 +411,7 @@ export function VocabDeck({
                   className="w-full"
                 >
                   <BrainCircuit aria-hidden="true" />
-                  {dueCount > 0 ? `Review ${dueCount} due` : `Practice this deck (${items.length})`}
+                  {dueCount > 0 ? `Review ${dueCount} due` : "Practice this deck"}
                 </Button>
               </div>
             )}

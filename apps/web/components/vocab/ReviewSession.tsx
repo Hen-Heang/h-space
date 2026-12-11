@@ -33,7 +33,13 @@ import { motion, AnimatePresence } from "motion/react"
 import { cn } from "@/lib/utils"
 import { vocabApi } from "@/lib/api"
 import { formatInterval, previewIntervalDays, RATINGS, type ReviewRating } from "@/lib/srs"
-import { isCorrectTerm, shuffle } from "@/lib/vocab-review"
+import {
+  isCorrectTerm,
+  pickDueBatch,
+  pickPracticeBatch,
+  REVIEW_BATCH_SIZE,
+  shuffle,
+} from "@/lib/vocab-review"
 import { loadBestStreak, submitBestStreak } from "@/lib/vocab-best-streak-store"
 import type { SentenceChallengeResponse, SentenceCheckResponse, VocabItem } from "@/lib/types"
 import { getCachedAudioUrl, SpeakButton } from "@/components/ui/SpeakButton"
@@ -1377,12 +1383,16 @@ export function ReviewSession({
         : allWords.filter((w) => selectedCategories.has(w.category)),
     [allWords, selectedCategories],
   )
+  // Snapshot of "now" for scoped due checks, taken once when Memory Lab
+  // mounts (the same approach VocabDeck uses for its "N due" badge).
+  const [now] = useState(() => new Date())
+  // Unscoped: the server's next due batch. Scoped to categories: that scope's
+  // own next due batch. Filtering the server batch instead would miss due
+  // cards outside its 20 most overdue, so a deck's "Review N due" could open
+  // an empty review and fall back to practice.
   const filteredDueToday = useMemo(
-    () =>
-      selectedCategories.size === 0
-        ? dueToday
-        : dueToday.filter((w) => selectedCategories.has(w.category)),
-    [dueToday, selectedCategories],
+    () => (selectedCategories.size === 0 ? dueToday : pickDueBatch(filteredAllWords, now)),
+    [dueToday, filteredAllWords, selectedCategories, now],
   )
 
   const canUseChoice = filteredAllWords.length >= 4
@@ -1410,7 +1420,10 @@ export function ReviewSession({
   }, [isOpen])
 
   function startQuiz() {
-    const deck = filteredDueToday.length > 0 ? filteredDueToday : filteredAllWords
+    // Nothing due: practice one batch of the weakest words, not the whole
+    // collection — every grade reschedules the card it touches.
+    const deck =
+      filteredDueToday.length > 0 ? filteredDueToday : pickPracticeBatch(filteredAllWords)
     setQueue(shuffle(deck))
     setSessionTotal(deck.length)
     setCurrentIndex(0)
@@ -1564,7 +1577,7 @@ export function ReviewSession({
                   : isDueSession
                     ? `${hasMoreQueued ? `${dueCount.toLocaleString()} due · ` : ""}${filteredAllWords.length.toLocaleString()} saved`
                     : filteredAllWords.length > 0
-                      ? `Nothing due — practice any of your ${filteredAllWords.length.toLocaleString()} words`
+                      ? `Nothing due — practice your ${Math.min(REVIEW_BATCH_SIZE, filteredAllWords.length)} weakest words`
                       : "Add words to start your deck"}
               </p>
             </div>
@@ -1745,7 +1758,7 @@ export function ReviewSession({
                 ? "No words yet"
                 : isDueSession
                   ? `Review ${filteredDueToday.length} due`
-                  : "Practice all words"}
+                  : `Practice ${Math.min(REVIEW_BATCH_SIZE, filteredAllWords.length)} weakest words`}
           </Button>
         </div>
       </LabOverlay>
