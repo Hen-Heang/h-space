@@ -54,6 +54,9 @@ function mergeProgress<T extends LessonSummary>(lessons: T[], server: Foundation
 // Grade a set of answers against a lesson's exercises locally — the seed holds
 // the correct answers, so grading happens client-side and only the result is
 // persisted to the backend.
+// Grades the lesson's own exercises by index. Answers past them — the
+// mixed-review questions LessonRunner appends (lib/learning/mixed-review.ts) —
+// are ignored on purpose, so they never change the score.
 function gradeLocally(lesson: LessonDetail, answers: Array<number | string>): LessonAttemptResult {
   const results = lesson.exercises.map((exercise, i) => isLessonAnswerCorrect(exercise, answers[i]))
   const score = results.filter(Boolean).length

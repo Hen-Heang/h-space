@@ -32,6 +32,8 @@ export function useStreak() {
   return {
     streakDays: data?.streakDays ?? null,
     activityToday: data?.activityToday ?? false,
+    /** Missed days the current streak forgave (one a week). */
+    restDaysUsed: data?.restDaysUsed ?? 0,
     refreshStreak,
   }
 }
