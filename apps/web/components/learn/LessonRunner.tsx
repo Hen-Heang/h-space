@@ -22,6 +22,9 @@ import { SpeakButton } from "@/components/ui/SpeakButton"
 import { useFoundationsLesson } from "@/hooks/useFoundations"
 import { seedLessonsByTrack } from "@/lib/foundations-curriculum"
 import { lessonAfter } from "@/lib/learning/course"
+import { pickMixedReview } from "@/lib/learning/mixed-review"
+import { SPEECH_LEVEL_HINT, SPEECH_LEVEL_LABEL, speechLevelOf } from "@/lib/learning/speech-level"
+import { localDateKey } from "@/lib/learning/streak"
 import { isLessonAnswerCorrect } from "@/lib/lesson-answer"
 import { containerVariants, itemVariants } from "@/lib/motion"
 import { cn } from "@/lib/utils"
@@ -66,13 +69,26 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
   const [result, setResult] = useState<LessonAttemptResult | null>(null)
   const [submitError, setSubmitError] = useState("")
 
-  const exercises = lesson?.exercises ?? []
+  const trackLessons = useMemo(() => (lesson ? seedLessonsByTrack(lesson.track) : []), [lesson])
+  // A couple of questions from earlier lessons close the practice (practice
+  // only — the score counts this lesson's own exercises). The day is the seed,
+  // so a retry today gets the same mix and tomorrow a different one.
+  const [reviewSeed] = useState(() => localDateKey(new Date()))
+  const mixedReview = useMemo(
+    () => (lesson ? pickMixedReview(trackLessons, lesson, reviewSeed) : []),
+    [lesson, trackLessons, reviewSeed],
+  )
+  const ownCount = lesson?.exercises.length ?? 0
+  const exercises = useMemo(
+    () => [...(lesson?.exercises ?? []), ...mixedReview.map((item) => item.exercise)],
+    [lesson, mixedReview],
+  )
   const current = exercises[step]
+  const reviewItem = step >= ownCount ? mixedReview[step - ownCount] : undefined
   const progressPct = useMemo(
     () => (exercises.length === 0 ? 0 : Math.round((step / exercises.length) * 100)),
     [step, exercises.length],
   )
-  const trackLessons = useMemo(() => (lesson ? seedLessonsByTrack(lesson.track) : []), [lesson])
   const position = lesson ? trackLessons.findIndex((l) => l.id === lesson.id) + 1 : 0
   const next = lesson ? lessonAfter(trackLessons, lesson.id) : undefined
 
@@ -256,6 +272,7 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
                         {showEnglish && card.exampleTranslation && (
                           <span> — {card.exampleTranslation}</span>
                         )}
+                        <SpeechLevelTag example={card.example} />
                       </p>
                       <SpeakButton
                         text={card.example}
@@ -316,6 +333,17 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
           </motion.div>
 
           <motion.div key={current.id} variants={item} className="app-surface p-6">
+            {reviewItem && (
+              <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary">
+                  Mixed review
+                </span>
+                <span>
+                  From Lesson {reviewItem.fromLesson.order}: {reviewItem.fromLesson.title} · not
+                  scored
+                </span>
+              </p>
+            )}
             <p
               lang={hasHangul(current.prompt) ? "ko" : undefined}
               className="text-base font-semibold text-foreground"
@@ -538,5 +566,20 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
         </motion.div>
       )}
     </motion.div>
+  )
+}
+
+/** "Polite" / "Formal" after an example, when its ending shows the level. */
+function SpeechLevelTag({ example }: { example: string }) {
+  const level = speechLevelOf(example)
+  if (!level) return null
+  return (
+    <span
+      title={SPEECH_LEVEL_HINT[level]}
+      className="ml-2 inline-flex translate-y-[-1px] items-center rounded-full border border-border px-2 py-0.5 align-middle text-[11px] font-medium text-muted-foreground"
+    >
+      {SPEECH_LEVEL_LABEL[level]}
+      <span className="sr-only"> speech: {SPEECH_LEVEL_HINT[level]}</span>
+    </span>
   )
 }

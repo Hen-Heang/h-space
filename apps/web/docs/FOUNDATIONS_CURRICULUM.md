@@ -51,6 +51,12 @@ Foundations uses a hybrid authored-content model:
 
 This keeps canonical teaching content versioned and reviewable in Git while learner progress stays server-backed and synchronized across devices.
 
+## Practice Features (2026-12-11)
+
+- **Mixed review** (`lib/learning/mixed-review.ts`): each lesson's practice ends with two questions from earlier lessons in the same track, picked per lesson and day. They are labelled "Mixed review · From Lesson N" and are not scored — `gradeLocally` grades only the lesson's own exercises by index.
+- **Speech-level tags** (`lib/learning/speech-level.ts`): an example whose every sentence ends in 요 is tagged "Polite"; one ending in -ㅂ/습니다, -ㅂ/습니까 or -십시오 is tagged "Formal". Casual speech, fragments and mixed examples get no tag rather than a guess. No content field is needed; the tag is read from the example.
+- **Forgiving streak** (`lib/learning/streak.ts`, used by `lib/api/progress.ts`): one missed day between two study days doesn't end the learning streak, at most once in any seven days. Rest days aren't counted as study days. The dashboard, the streak achievements and Today's streak line share this rule.
+
 ## Source Basis
 
 The lesson text, examples, and exercises in this repository are original. These official resources were used to choose scope, sequence topics, and fact-check Korean forms:

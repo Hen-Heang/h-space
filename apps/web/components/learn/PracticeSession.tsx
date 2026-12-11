@@ -49,7 +49,7 @@ import { containerVariants, itemVariants } from "@/lib/motion"
 export function PracticeSession() {
   useSessionTimer("practice")
   const { mission, loading, error, refreshMission } = useDailyMission()
-  const { streakDays } = useStreak()
+  const { streakDays, restDaysUsed } = useStreak()
   // Same cache VocabPreview below already reads — the completion screen needs
   // the backlog size so it can offer another batch instead of dead-ending.
   const { dueCount, loading: vocabLoading } = useVocab()
@@ -125,6 +125,7 @@ export function PracticeSession() {
         <CompletionSummary
           mission={mission}
           streakDays={streakDays}
+          restDaysUsed={restDaysUsed}
           todayCount={queue.todayCount}
           catchUpCount={queue.catchUpCount}
           dueLoading={vocabLoading}
@@ -350,12 +351,15 @@ function DailyPhrasePreview() {
 function CompletionSummary({
   mission,
   streakDays,
+  restDaysUsed,
   todayCount,
   catchUpCount,
   dueLoading,
 }: {
   mission: DailyMission
   streakDays: number | null
+  /** Missed days the streak forgave (one a week). */
+  restDaysUsed: number
   /** Due words left under the daily review cap. */
   todayCount: number
   /** Due words past the cap; they can wait. */
@@ -423,6 +427,12 @@ function CompletionSummary({
         >
           <Flame size={13} className="shrink-0 text-orange-500" />
           {streakDays} day streak
+          {restDaysUsed > 0 && (
+            <span className="font-normal">
+              {" "}
+              · {restDaysUsed} rest {restDaysUsed === 1 ? "day" : "days"} used (one a week is free)
+            </span>
+          )}
         </motion.p>
       )}
 

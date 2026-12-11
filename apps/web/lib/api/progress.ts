@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabase"
 import { requireUserId } from "@/lib/auth-store"
 import { DEFAULT_DAILY_GOAL_MINUTES } from "@/lib/korean-coach/schemas"
 import { longestStreak } from "@/lib/habits"
+import { computeLearningStreak, type LearningStreak } from "@/lib/learning/streak"
 
 // Dashboard / streak / achievements, computed client-side from Supabase counts
 // (the Spring backend used to compose these responses server-side).
@@ -18,10 +19,6 @@ import { longestStreak } from "@/lib/habits"
 function localDate(iso: string): string {
   const d = new Date(iso)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
-}
-
-function todayLocal(): string {
-  return localDate(new Date().toISOString())
 }
 
 // Distinct local activity dates, newest first (bounded fetch is fine for a
@@ -38,19 +35,10 @@ async function getActivityDates(): Promise<string[]> {
   return [...dates].sort().reverse()
 }
 
-function computeStreak(dates: string[]): { streakDays: number; activityToday: boolean } {
-  const set = new Set(dates)
-  const today = new Date()
-  const activityToday = set.has(todayLocal())
-  let streak = 0
-  // A streak survives a missing "today" (you haven't practiced yet).
-  const cursor = new Date(today)
-  if (!activityToday) cursor.setDate(cursor.getDate() - 1)
-  while (set.has(localDate(cursor.toISOString()))) {
-    streak += 1
-    cursor.setDate(cursor.getDate() - 1)
-  }
-  return { streakDays: streak, activityToday }
+// One missed day a week is forgiven (lib/learning/streak.ts), for the
+// dashboard, the streak achievements and Today's streak line alike.
+function computeStreak(dates: string[]): LearningStreak {
+  return computeLearningStreak(dates)
 }
 
 // ── Achievements / Gamification ─────────────────────────────────────────────
@@ -392,7 +380,7 @@ export const progressApi = {
     return { stats, chartData }
   },
 
-  getStreak: async (): Promise<{ streakDays: number; activityToday: boolean }> => {
+  getStreak: async (): Promise<LearningStreak> => {
     return computeStreak(await getActivityDates())
   },
 
