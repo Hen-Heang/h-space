@@ -155,3 +155,33 @@ describe("Memory Lab quiz keyboard", () => {
     expect(onRate).toHaveBeenCalledTimes(1)
   })
 })
+
+describe("Memory Lab listen mode", () => {
+  it("speaks with the browser voice, without the server voice, while AI is off", async () => {
+    const browserSpeech = await import("@/lib/browser-speech")
+    const speakButton = await import("@/components/ui/SpeakButton")
+    const speak = vi.spyOn(browserSpeech, "speakInBrowser").mockReturnValue(() => {})
+    const serverVoice = vi.spyOn(speakButton, "getCachedAudioUrl")
+
+    render(<ReviewSession dueToday={due} dueCount={2} allWords={due} onRate={vi.fn()} />)
+    fireEvent.click(screen.getByRole("button", { name: "Customize" }))
+    fireEvent.click(screen.getByRole("button", { name: "Listen" }))
+    fireEvent.click(screen.getByRole("button", { name: "Review 2 due" }))
+
+    // The card auto-plays on arrival, and the speaker button replays it.
+    await act(async () => {})
+    expect(speak).toHaveBeenCalled()
+    const firstTerm = speak.mock.calls[0][0]
+    expect(["안건", "회의"]).toContain(firstTerm)
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Play audio" }))
+    })
+    expect(speak.mock.calls.length).toBeGreaterThanOrEqual(2)
+    expect(serverVoice).not.toHaveBeenCalled()
+    expect(screen.queryByText("Tap the speaker to play the audio.")).toBeNull()
+
+    speak.mockRestore()
+    serverVoice.mockRestore()
+  })
+})

@@ -384,9 +384,14 @@ function CompletionSummary({
           <PartyPopper size={22} />
         </span>
         <div>
-          <h2 className="text-lg font-bold text-foreground">Daily goal complete!</h2>
+          {/* An empty mission has nothing to finish, so don't congratulate. */}
+          <h2 className="text-lg font-bold text-foreground">
+            {mission.items.length > 0 ? "Daily goal complete!" : "Nothing planned for today"}
+          </h2>
           <p className="text-sm text-muted-foreground">
-            You finished everything today&apos;s plan asked for.
+            {mission.items.length > 0
+              ? "You finished everything today’s plan asked for."
+              : "No reviews are due and no steps were planned. You can still practice below."}
           </p>
         </div>
       </motion.div>

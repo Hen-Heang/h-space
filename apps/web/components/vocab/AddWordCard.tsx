@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Plus, PencilLine } from "lucide-react"
 import { toast } from "sonner"
 
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { getApiErrorMessage, vocabApi } from "@/lib/api"
@@ -36,11 +37,13 @@ export function AddWordCard({ categories, onAdd, onUpdate, embedded = false }: A
   const [example, setExample] = useState("")
   const [category, setCategory] = useState("")
   const [saving, setSaving] = useState(false)
+  const aiEnabled = useAiEnabled()
 
-  // Only the Korean term is required — capture should take seconds. A blank
-  // meaning gets a best-effort AI fill-in afterward (see enrich() below); the
-  // word is real and saved either way, with or without that follow-up.
-  const canSave = term.trim() && !saving
+  // While AI is on, only the Korean term is required — capture should take
+  // seconds, and a blank meaning gets a best-effort AI fill-in afterward (see
+  // enrich() below). While AI is off nothing could fill it in, so the meaning
+  // is required: a card with a blank back can't be reviewed.
+  const canSave = Boolean(term.trim() && (aiEnabled || meaning.trim()) && !saving)
 
   async function enrich(id: string, savedTerm: string) {
     try {
@@ -75,7 +78,7 @@ export function AddWordCard({ categories, onAdd, onUpdate, embedded = false }: A
       setMeaning("")
       setExample("")
       // Keep the category so adding several words to one topic is quick.
-      if (!trimmedMeaning) void enrich(saved.id, trimmedTerm)
+      if (!trimmedMeaning && aiEnabled) void enrich(saved.id, trimmedTerm)
     } catch (e) {
       toast.error("Could not add word", { description: getApiErrorMessage(e, "Please try again.") })
     } finally {
@@ -103,7 +106,9 @@ export function AddWordCard({ categories, onAdd, onUpdate, embedded = false }: A
               Add a Word
             </h3>
             <p className="mt-2 text-sm font-medium leading-relaxed text-muted-foreground sm:text-base">
-              Type a Korean word and save — meaning is optional, Hengo can fill it in for you.
+              {aiEnabled
+                ? "Type a Korean word and save — meaning is optional, Hengo can fill it in for you."
+                : "Type a Korean word and its meaning, then save."}
             </p>
           </div>
           <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 sm:flex">
@@ -127,7 +132,9 @@ export function AddWordCard({ categories, onAdd, onUpdate, embedded = false }: A
         <input
           value={meaning}
           onChange={(e) => setMeaning(e.target.value)}
-          placeholder="Meaning (English) — optional, AI can fill this in"
+          placeholder={
+            aiEnabled ? "Meaning (English) — optional, AI can fill this in" : "Meaning (English) *"
+          }
           className={inputClass}
           onKeyDown={(e) => {
             if (e.key === "Enter") handleSave()
