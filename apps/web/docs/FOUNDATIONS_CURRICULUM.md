@@ -1,16 +1,16 @@
 # Foundations Curriculum Audit
 
-Last reviewed: 2026-09-03
+Last reviewed: 2026-12-11
 
 ## Outcome
 
-Hengo Foundations now has an active authored curriculum of 35 lessons:
+Hengo Foundations now has an active authored curriculum of 39 lessons:
 
 - 3 Survival lessons
 - 8 Alphabet lessons
-- 24 Grammar lessons
+- 28 Grammar lessons
 
-The original 29-lesson seed remains unchanged so existing lesson IDs and saved learner progress stay stable. A six-lesson Core Korean extension is composed additively by `lib/foundations-curriculum.ts`.
+The original 29-lesson seed remains unchanged so existing lesson IDs and saved learner progress stay stable. A six-lesson Core Korean extension and a four-lesson next-step grammar batch are composed additively by `lib/foundations-curriculum.ts`.
 
 The earlier curriculum expansion completed the essential reading sequence before moving deeper into grammar. It added:
 
@@ -32,12 +32,20 @@ The 2026-09-03 Core Korean batch fills practical beginner gaps that matter for d
 
 Existing lesson IDs are preserved. The new lessons continue the grammar sequence as `grammar-19` through `grammar-24`, so `kori_foundation_progress` remains backward-compatible without a schema migration.
 
+The 2026-12-11 next-step grammar batch (`grammar-25` to `grammar-28`) adds common beginner patterns that no earlier lesson taught as a card. Each was checked against the existing lessons first; -게 되다 (`-게 됐어요`) and permission (`-아/어도 돼요`) already existed and were left out:
+
+1. Before, after and while: -기 전에, -(으)ㄴ 후에, -(으)면서
+2. Noun modifiers: -는, -(으)ㄴ, -(으)ㄹ, and adjective -(으)ㄴ
+3. Trying, comparing and deciding: -아/어 보다, N보다 (더), 제일/가장, -기로 하다
+4. Progressive -고 있어요, -(으)ㄹ래요? invitations, N에 대해, and writing noun + 하다 verbs
+
 ## Content Model
 
 Foundations uses a hybrid authored-content model:
 
 - `lib/foundations-data.ts` — original stable 29-lesson seed
 - `lib/foundations-core-korean.ts` — additive Core Korean lessons
+- `lib/foundations-grammar-next.ts` — additive next-step grammar lessons (25–28)
 - `lib/foundations-curriculum.ts` — active combined curriculum used by the UI
 - Supabase `kori_foundation_progress` — per-user completion/progress only
 
@@ -72,4 +80,5 @@ Audio or recorded model pronunciation should be preferred for sound contrast and
 
 - `lib/foundations-data.test.ts` protects the original curriculum structure and Hangul coverage.
 - `lib/foundations-core-korean.test.ts` protects the additive Core Korean sequence, unique IDs, practical topic coverage, and exercise validity.
-- The active curriculum version includes both the base version and Core Korean extension version so React Query does not reuse stale lesson caches after a content update.
+- `lib/foundations-grammar-next.test.ts` protects the next-step batch: its place after grammar 24, no card that repeats an earlier lesson's pattern, and typed answers that exact-match grading can accept.
+- The active curriculum version includes the base, Core Korean and next-step versions so React Query does not reuse stale lesson caches after a content update.

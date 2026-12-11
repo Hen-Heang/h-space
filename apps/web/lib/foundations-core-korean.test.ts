@@ -6,7 +6,7 @@ import { CORE_KOREAN_FOUNDATIONS } from "./foundations-core-korean"
 describe("Core Korean Foundations extension", () => {
   it("extends the grammar track additively after the original 18 lessons", () => {
     const grammar = seedLessonsByTrack("grammar")
-    const added = grammar.filter((lesson) => lesson.order >= 19)
+    const added = grammar.filter((lesson) => lesson.order >= 19 && lesson.order <= 24)
 
     expect(added.map((lesson) => lesson.order)).toEqual([19, 20, 21, 22, 23, 24])
     expect(added.map((lesson) => lesson.id)).toEqual([
