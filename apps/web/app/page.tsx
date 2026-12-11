@@ -30,7 +30,7 @@ import { isAuthenticated } from "@/lib/auth-store"
 const workspaces = [
   {
     title: "Planner",
-    description: "Tasks, goals and an inbox for quick capture, with a short list for today.",
+    description: "Tasks, goals and an inbox to sort later, with a short list for today.",
     icon: ListTodo,
   },
   {
@@ -196,9 +196,6 @@ export default function Home() {
                     <p className="text-sm font-semibold text-foreground">Overview</p>
                     <p className="text-xs text-muted-foreground">Monday, December 7</p>
                   </div>
-                  <span className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground">
-                    Quick capture
-                  </span>
                 </div>
 
                 <div className="space-y-5 p-5">

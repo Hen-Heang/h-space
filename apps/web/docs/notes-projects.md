@@ -6,8 +6,9 @@
 > (`app/(main)/notes/layout.tsx`), Inbox has no "Convert to note", Ask Hengo doesn't search
 > `kori_notes`, and the MCP project-knowledge tools (`list_knowledge_projects`,
 > `list_project_notes`, `get_project_note`, `create_knowledge_project`, `create_project_note`,
-> `update_project_note`) aren't registered. "Save to inbox" lives on Home (Quick Capture) and in
-> the Inbox (Capture). Everything below still describes the code and data as they are when the
+> `update_project_note`) aren't registered. The global Quick capture dialog was removed on
+> 2026-12-11; Notes Home's own "Save to inbox" box (`NotesCaptureButton`) stays while the
+> flag is on. Everything below still describes the code and data as they are when the
 > flag is on; the tables, RLS and `ai_access` / `ai_can_edit` values were not changed.
 >
 > **Turn it back on:** set `NEXT_PUBLIC_FEATURE_NOTES=true` in the Vercel project (and

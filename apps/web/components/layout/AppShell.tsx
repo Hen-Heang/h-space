@@ -4,7 +4,6 @@ import { Suspense, useEffect, useState, type CSSProperties } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 
 import { QuickSwitcher } from "@/components/app/quick-switcher"
-import { QuickCaptureDialog } from "@/components/inbox/QuickCaptureDialog"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { useMobileKeyboard } from "@/hooks/useMobileKeyboard"
 import { useNavigationMode } from "@/hooks/useNavigationMode"
@@ -272,10 +271,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             one QuickSwitcher is mounted at a time (the desktop header owns the
             other), so the ⌘K / "/" shortcuts never open two dialogs. */}
         {isMobile && <QuickSwitcher hideTrigger open={searchOpen} onOpenChange={setSearchOpen} />}
-
-        {/* One shared instance: command palette and both top bars dispatch the
-            open event, so Quick Capture keeps one form and mutation path. */}
-        <QuickCaptureDialog />
       </MobileHeaderTitleProvider>
     </TooltipProvider>
   )

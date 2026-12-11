@@ -120,7 +120,7 @@ test("phones reach General chat through More", async ({ page }) => {
   await installSession(page)
   await page.setViewportSize({ width: 375, height: 860 })
   await page.goto("/home")
-  await expect(page.locator("main").getByRole("button", { name: "Quick capture" })).toBeVisible({
+  await expect(page.locator("main").getByRole("region", { name: "Today" })).toBeVisible({
     timeout: 60_000,
   })
   await expect(page.locator("main").getByRole("link", { name: /ask hengo/i })).toHaveCount(0)

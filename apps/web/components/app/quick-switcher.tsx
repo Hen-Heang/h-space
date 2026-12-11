@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { ArrowUpRight, ListPlus, MessageCircle, Plus, Search, Zap } from "lucide-react"
+import { ArrowUpRight, ListPlus, MessageCircle, Plus, Search } from "lucide-react"
 
 import { useAiEnabled } from "@/components/providers/ai-features"
 import { Button } from "@/components/ui/button"
@@ -24,10 +24,7 @@ import {
   shippedItems,
   type NavItem,
 } from "@/lib/navigation"
-import { openQuickCapture } from "@/lib/quick-capture-bus"
 import { cn } from "@/lib/utils"
-
-const QUICK_CAPTURE_ACTION_KEY = "action-quick-capture"
 
 type Entry = {
   key: string
@@ -96,20 +93,8 @@ const BROWSE_GROUPS: { id: string; label: string; entries: Entry[] }[] = navSect
   })
 
 // Global actions. `href` is a plain route — no mutations happen here, the
-// destination page owns the actual creation flow. "Quick capture" is the one
-// exception: it opens the shared QuickCaptureDialog directly (see
-// lib/quick-capture-bus.ts) instead of navigating, so ⌘K stays the single
-// safe entry point for capture without a second global keyboard listener.
+// destination page owns the actual creation flow.
 const ACTION_ENTRIES: Entry[] = [
-  {
-    key: QUICK_CAPTURE_ACTION_KEY,
-    label: "Quick capture",
-    hint: "Jot down an idea, task, or phrase",
-    icon: Zap,
-    color: "text-amber-500",
-    href: "",
-    keywords: "quick capture inbox idea note task phrase journal dev second brain",
-  },
   {
     key: "action-create-goal",
     label: "Create goal",
@@ -140,9 +125,9 @@ const ACTION_ENTRIES: Entry[] = [
 ]
 
 // Default (empty-query) actions — only the one that matches V2's Korean-
-// learning identity. "Quick capture" (Inbox), "Create goal", and "Add task"
-// are V1 productivity actions: still typeable (searchable via ACTION_ENTRIES
-// above), just not shown unprompted the moment ⌘K opens.
+// learning identity. "Create goal" and "Add task" are V1 productivity
+// actions: still typeable (searchable via ACTION_ENTRIES above), just not
+// shown unprompted the moment ⌘K opens.
 const DEFAULT_ACTION_ENTRIES: Entry[] = ACTION_ENTRIES.filter(
   (entry) => entry.key === "action-ask-ai",
 )
@@ -274,10 +259,6 @@ export function QuickSwitcher({
 
   function visit(entry: Entry) {
     setOpen(false)
-    if (entry.key === QUICK_CAPTURE_ACTION_KEY) {
-      openQuickCapture()
-      return
-    }
     if (entry.href.startsWith("http")) {
       window.open(entry.href, "_blank", "noopener,noreferrer")
       return

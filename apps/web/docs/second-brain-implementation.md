@@ -1,5 +1,9 @@
 # Second Brain — Implementation Plan & Audit
 
+> **2026-12-11:** Quick Capture (the dialog, `lib/quick-capture-bus.ts`, the ⌘K action and the
+> Home/Inbox buttons) was removed. The Inbox page and `kori_inbox_items` are unchanged. The
+> Phase 1 notes below are history.
+
 Status: **All 6 phases implemented** — Quick Capture Inbox, Notes → Knowledge Library, Journal + Timeline,
 Universal Reminders, Ask Hengo, and Daily/Weekly Review. This document is updated at the end of every
 phase per the project's checkpoint workflow. A handful of small, explicitly-scoped gaps remain — see
