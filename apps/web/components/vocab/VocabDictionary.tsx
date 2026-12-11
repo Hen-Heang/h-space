@@ -1,7 +1,15 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { ArrowDownUp, LayoutGrid, Layers3, List, Plus, SearchX } from "lucide-react"
+import {
+  ArrowDownUp,
+  LayoutGrid,
+  Layers3,
+  List,
+  Plus,
+  SearchX,
+  SlidersHorizontal,
+} from "lucide-react"
 import { motion } from "motion/react"
 
 import { cn } from "@/lib/utils"
@@ -16,6 +24,17 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { VocabDeck } from "@/components/vocab/VocabDeck"
+import { useBrowserStorage } from "@/hooks/useBrowserStorage"
+import {
+  countPanelFilters,
+  DEFAULT_LIBRARY_VIEW,
+  parseLibraryView,
+  type BookFilter,
+  type LevelFilter,
+  type LibraryView,
+  type PosFilter,
+  type PriorityFilter,
+} from "@/lib/vocab-library-view"
 import {
   computeVocabStats,
   filterVocab,
@@ -26,11 +45,12 @@ import {
 } from "@/lib/vocab-review"
 import type { VocabItem } from "@/lib/types"
 
-export type VocabViewMode = "list" | "grid"
-type BookFilter = "all" | "beginner-book" | "intermediate-book" | "core-300"
-type LevelFilter = "all" | "beginner" | "intermediate"
-type PriorityFilter = "all" | "p1" | "p2"
-type PosFilter = "all" | "verb" | "noun" | "adjective" | "adverb" | "other"
+export type { VocabViewMode } from "@/lib/vocab-library-view"
+
+// The Library view (filters, sort, layout) is remembered for this browser
+// session, so leaving and coming back keeps it — but a new visit starts clean,
+// so a forgotten filter can't hide words for days.
+const LIBRARY_VIEW_KEY = "koriai-vocab-library-view"
 
 type VocabDictionaryProps = {
   words: VocabItem[]
@@ -198,13 +218,30 @@ export function VocabDictionary({
   onClearSearch,
 }: VocabDictionaryProps) {
   const aiEnabled = useAiEnabled()
-  const [masteryFilter, setMasteryFilter] = useState<MasteryFilter>("all")
-  const [bookFilter, setBookFilter] = useState<BookFilter>("all")
-  const [levelFilter, setLevelFilter] = useState<LevelFilter>("all")
-  const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>("all")
-  const [posFilter, setPosFilter] = useState<PosFilter>("all")
-  const [sortOrder, setSortOrder] = useState<SortOrder>("alpha")
-  const [viewMode, setViewMode] = useState<VocabViewMode>("list")
+  const [storedView, writeView] = useBrowserStorage("session", LIBRARY_VIEW_KEY)
+  const libraryView = useMemo(() => parseLibraryView(storedView), [storedView])
+  const updateView = (patch: Partial<LibraryView>) =>
+    writeView(JSON.stringify({ ...libraryView, ...patch }))
+  const {
+    mastery: masteryFilter,
+    book: bookFilter,
+    level: levelFilter,
+    priority: priorityFilter,
+    pos: posFilter,
+    sort: sortOrder,
+    view: viewMode,
+  } = libraryView
+  const setMasteryFilter = (mastery: MasteryFilter) => updateView({ mastery })
+  const setBookFilter = (book: BookFilter) => updateView({ book })
+  const setLevelFilter = (level: LevelFilter) => updateView({ level })
+  const setPriorityFilter = (priority: PriorityFilter) => updateView({ priority })
+  const setPosFilter = (pos: PosFilter) => updateView({ pos })
+  const setSortOrder = (sort: SortOrder) => updateView({ sort })
+  const setViewMode = (view: LibraryView["view"]) => updateView({ view })
+  // Book, level, priority, part of speech, sort and layout sit behind one
+  // Filters button; the progress chips stay in view (the facet used most).
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const panelFilterCount = countPanelFilters(libraryView)
 
   const metadataFiltered = useMemo(
     () =>
@@ -244,11 +281,14 @@ export function VocabDictionary({
   )
 
   function clearFilters() {
-    setMasteryFilter("all")
-    setBookFilter("all")
-    setLevelFilter("all")
-    setPriorityFilter("all")
-    setPosFilter("all")
+    // Keeps the chosen sort and layout; only the filters reset.
+    updateView({
+      mastery: DEFAULT_LIBRARY_VIEW.mastery,
+      book: DEFAULT_LIBRARY_VIEW.book,
+      level: DEFAULT_LIBRARY_VIEW.level,
+      priority: DEFAULT_LIBRARY_VIEW.priority,
+      pos: DEFAULT_LIBRARY_VIEW.pos,
+    })
     onClearSearch?.()
   }
 
@@ -285,171 +325,198 @@ export function VocabDictionary({
 
           <div className="space-y-4 p-3 sm:p-4" role="group" aria-label="Vocabulary view controls">
             <div>
-              <p className="mb-2 text-xs font-medium text-muted-foreground">
-                Book · level · priority · part of speech
-              </p>
-              <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-                <Select
-                  value={bookFilter}
-                  onValueChange={(value) => setBookFilter(value as BookFilter)}
-                >
-                  <SelectTrigger
-                    aria-label="Filter vocabulary by book"
-                    className="h-10 min-w-0 rounded-xl bg-background shadow-none"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {BOOK_FILTERS.map(({ value, label }) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Select
-                  value={levelFilter}
-                  onValueChange={(value) => setLevelFilter(value as LevelFilter)}
-                >
-                  <SelectTrigger
-                    aria-label="Filter vocabulary by level"
-                    className="h-10 min-w-0 rounded-xl bg-background shadow-none"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {LEVEL_FILTERS.map(({ value, label }) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Select
-                  value={priorityFilter}
-                  onValueChange={(value) => setPriorityFilter(value as PriorityFilter)}
-                >
-                  <SelectTrigger
-                    aria-label="Filter vocabulary by priority"
-                    className="h-10 min-w-0 rounded-xl bg-background shadow-none"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PRIORITY_FILTERS.map(({ value, label }) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Select
-                  value={posFilter}
-                  onValueChange={(value) => setPosFilter(value as PosFilter)}
-                >
-                  <SelectTrigger
-                    aria-label="Filter vocabulary by part of speech"
-                    className="h-10 min-w-0 rounded-xl bg-background shadow-none"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {POS_FILTERS.map(({ value, label }) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div>
               <p className="mb-2 text-xs font-medium text-muted-foreground">Progress</p>
-              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {MASTERY_FILTERS.map(({ value, label }) => (
-                  <Button
-                    key={value}
-                    type="button"
-                    onClick={() => setMasteryFilter(value)}
-                    variant={masteryFilter === value ? "secondary" : "outline"}
-                    size="sm"
-                    aria-pressed={masteryFilter === value}
-                    className={cn(
-                      "shrink-0 rounded-xl px-3 text-xs",
-                      masteryFilter === value
-                        ? "bg-primary/10 text-primary hover:bg-primary/15"
-                        : "text-muted-foreground",
-                    )}
-                  >
-                    {label}
-                    <span className="font-mono text-xs opacity-65">{filterCounts[value]}</span>
-                  </Button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 border-t border-border/50 pt-3">
-              <div className="min-w-0 flex-1 sm:max-w-56">
-                <Select
-                  value={sortOrder}
-                  onValueChange={(value) => setSortOrder(value as SortOrder)}
-                >
-                  <SelectTrigger
-                    aria-label="Sort vocabulary words"
-                    className="h-10 w-full rounded-xl bg-background shadow-none"
-                  >
-                    <ArrowDownUp className="text-muted-foreground" />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SORT_ORDERS.map(({ value, label }) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div
-                className="flex shrink-0 items-center gap-1 rounded-xl border border-border bg-background p-1"
-                role="group"
-                aria-label="Deck layout"
-              >
+              <div className="flex items-start gap-2">
+                <div className="-mx-1 flex min-w-0 flex-1 gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {MASTERY_FILTERS.map(({ value, label }) => (
+                    <Button
+                      key={value}
+                      type="button"
+                      onClick={() => setMasteryFilter(value)}
+                      variant={masteryFilter === value ? "secondary" : "outline"}
+                      size="sm"
+                      aria-pressed={masteryFilter === value}
+                      className={cn(
+                        "shrink-0 rounded-xl px-3 text-xs",
+                        masteryFilter === value
+                          ? "bg-primary/10 text-primary hover:bg-primary/15"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {label}
+                      <span className="font-mono text-xs opacity-65">{filterCounts[value]}</span>
+                    </Button>
+                  ))}
+                </div>
                 <Button
                   type="button"
-                  onClick={() => setViewMode("list")}
-                  aria-label="List view"
-                  aria-pressed={viewMode === "list"}
-                  variant="ghost"
-                  size="icon-lg"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setFiltersOpen((open) => !open)}
+                  aria-expanded={filtersOpen}
+                  aria-controls="vocab-filter-panel"
                   className={cn(
-                    "rounded-lg",
-                    viewMode === "list" ? "bg-primary/10 text-primary" : "text-muted-foreground",
+                    "shrink-0 rounded-xl px-3 text-xs",
+                    panelFilterCount > 0 && "border-primary/40 text-primary",
                   )}
                 >
-                  <List size={14} />
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => setViewMode("grid")}
-                  aria-label="Grid view"
-                  aria-pressed={viewMode === "grid"}
-                  variant="ghost"
-                  size="icon-lg"
-                  className={cn(
-                    "rounded-lg",
-                    viewMode === "grid" ? "bg-primary/10 text-primary" : "text-muted-foreground",
+                  <SlidersHorizontal aria-hidden="true" />
+                  Filters
+                  {panelFilterCount > 0 && (
+                    <span className="font-mono text-xs" aria-label={`${panelFilterCount} on`}>
+                      {panelFilterCount}
+                    </span>
                   )}
-                >
-                  <LayoutGrid size={14} />
                 </Button>
               </div>
             </div>
+
+            {filtersOpen && (
+              <div id="vocab-filter-panel" className="space-y-3 border-t border-border/50 pt-3">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Book · level · priority · part of speech
+                </p>
+                <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+                  <Select
+                    value={bookFilter}
+                    onValueChange={(value) => setBookFilter(value as BookFilter)}
+                  >
+                    <SelectTrigger
+                      aria-label="Filter vocabulary by book"
+                      className="h-10 min-w-0 rounded-xl bg-background shadow-none"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {BOOK_FILTERS.map(({ value, label }) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Select
+                    value={levelFilter}
+                    onValueChange={(value) => setLevelFilter(value as LevelFilter)}
+                  >
+                    <SelectTrigger
+                      aria-label="Filter vocabulary by level"
+                      className="h-10 min-w-0 rounded-xl bg-background shadow-none"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {LEVEL_FILTERS.map(({ value, label }) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Select
+                    value={priorityFilter}
+                    onValueChange={(value) => setPriorityFilter(value as PriorityFilter)}
+                  >
+                    <SelectTrigger
+                      aria-label="Filter vocabulary by priority"
+                      className="h-10 min-w-0 rounded-xl bg-background shadow-none"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PRIORITY_FILTERS.map(({ value, label }) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Select
+                    value={posFilter}
+                    onValueChange={(value) => setPosFilter(value as PosFilter)}
+                  >
+                    <SelectTrigger
+                      aria-label="Filter vocabulary by part of speech"
+                      className="h-10 min-w-0 rounded-xl bg-background shadow-none"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {POS_FILTERS.map(({ value, label }) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <div className="min-w-0 flex-1 sm:max-w-56">
+                    <Select
+                      value={sortOrder}
+                      onValueChange={(value) => setSortOrder(value as SortOrder)}
+                    >
+                      <SelectTrigger
+                        aria-label="Sort vocabulary words"
+                        className="h-10 w-full rounded-xl bg-background shadow-none"
+                      >
+                        <ArrowDownUp className="text-muted-foreground" />
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SORT_ORDERS.map(({ value, label }) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div
+                    className="flex shrink-0 items-center gap-1 rounded-xl border border-border bg-background p-1"
+                    role="group"
+                    aria-label="Deck layout"
+                  >
+                    <Button
+                      type="button"
+                      onClick={() => setViewMode("list")}
+                      aria-label="List view"
+                      aria-pressed={viewMode === "list"}
+                      variant="ghost"
+                      size="icon-lg"
+                      className={cn(
+                        "rounded-lg",
+                        viewMode === "list"
+                          ? "bg-primary/10 text-primary"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      <List size={14} />
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => setViewMode("grid")}
+                      aria-label="Grid view"
+                      aria-pressed={viewMode === "grid"}
+                      variant="ghost"
+                      size="icon-lg"
+                      className={cn(
+                        "rounded-lg",
+                        viewMode === "grid"
+                          ? "bg-primary/10 text-primary"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      <LayoutGrid size={14} />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -475,7 +542,9 @@ export function VocabDictionary({
               name={category}
               items={items}
               defaultOpen={index === 0}
-              forceOpen={isFiltering}
+              // A search opens every matching deck; filters only narrow the
+              // list of decks (opening all ~30 at once buried the results).
+              forceOpen={query.trim().length > 0}
               viewMode={viewMode}
               onUpdate={onUpdate}
               onDelete={onDelete}
