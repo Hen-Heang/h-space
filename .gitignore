@@ -53,3 +53,7 @@ next-env.d.ts
 
 package-lock.json
 !apps/luyra/package-lock.json
+
+# Local tool output: Playwright results at the root, Supabase CLI link state
+/test-results/
+apps/web/supabase/.temp/
