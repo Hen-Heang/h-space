@@ -271,13 +271,16 @@ describe("requireFinanceUserId — read-only (FINANCE_READ_ONLY)", () => {
     requireUser.mockReset()
   })
 
-  it.each(["POST", "PUT", "PATCH", "DELETE"])("refuses %s with 503 FINANCE_READ_ONLY", async (method) => {
-    vi.stubEnv("FINANCE_READ_ONLY", "true")
-    await expect(requireFinanceUserId(at(method))).rejects.toMatchObject({
-      code: "FINANCE_READ_ONLY",
-      status: 503,
-    })
-  })
+  it.each(["POST", "PUT", "PATCH", "DELETE"])(
+    "refuses %s with 503 FINANCE_READ_ONLY",
+    async (method) => {
+      vi.stubEnv("FINANCE_READ_ONLY", "true")
+      await expect(requireFinanceUserId(at(method))).rejects.toMatchObject({
+        code: "FINANCE_READ_ONLY",
+        status: 503,
+      })
+    },
+  )
 
   it("still lets reads through", async () => {
     vi.stubEnv("FINANCE_READ_ONLY", "true")

@@ -25,7 +25,9 @@ export default function FinanceLayout({ children }: { children: React.ReactNode 
     <div className="luyra mx-auto flex w-full max-w-4xl flex-col gap-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-20">
       <FinanceSessionBoundary>
         <FinanceNav />
-        {readOnly && <FinanceReadOnlyNotice luyraUrl={process.env.LUYRA_APP_URL?.trim() || undefined} />}
+        {readOnly && (
+          <FinanceReadOnlyNotice luyraUrl={process.env.LUYRA_APP_URL?.trim() || undefined} />
+        )}
         {children}
         {/* Floating "+ add transaction" on every Finance page (Luyra's quick add). */}
         {!readOnly && <QuickAddTransaction />}

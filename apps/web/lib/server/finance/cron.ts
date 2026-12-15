@@ -62,7 +62,11 @@ export function requireCronAuthorization(request: NextRequest): NextResponse | n
   // Write freeze (FINANCE_READ_ONLY): Luyra runs the finance jobs now. Skip
   // the run with a 200, so Vercel does not report a failed cron every day.
   if (isFinanceReadOnly()) {
-    const result: CronRunResult = { scanned: 0, notified: 0, skipped: "finance is read-only (moved to Luyra)" }
+    const result: CronRunResult = {
+      scanned: 0,
+      notified: 0,
+      skipped: "finance is read-only (moved to Luyra)",
+    }
     return NextResponse.json({ data: result }, { status: 200 })
   }
 

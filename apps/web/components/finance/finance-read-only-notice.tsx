@@ -7,8 +7,8 @@ export function FinanceReadOnlyNotice({ luyraUrl }: { luyraUrl?: string }) {
       role="status"
       className="rounded-xl border border-border bg-muted/60 px-4 py-3 text-sm leading-6 text-foreground"
     >
-      <span className="font-semibold">Finance has moved to Luyra.</span>{" "}
-      This view is read-only. Add and edit entries in{" "}
+      <span className="font-semibold">Finance has moved to Luyra.</span> This view is read-only. Add
+      and edit entries in{" "}
       {luyraUrl ? (
         <a href={luyraUrl} className="font-semibold underline underline-offset-4">
           Luyra
