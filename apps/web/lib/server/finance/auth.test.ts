@@ -250,3 +250,50 @@ describe("requireFinanceAppUser", () => {
     await expect(requireFinanceAppUser(request())).rejects.toMatchObject({ status: 404 })
   })
 })
+
+describe("requireFinanceUserId — read-only (FINANCE_READ_ONLY)", () => {
+  const H = "11111111-1111-4111-8111-111111111111"
+  const L = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+  const at = (method: string) =>
+    new Request("http://localhost/api/finance/transactions", {
+      method,
+      headers: { authorization: "Bearer t" },
+    })
+
+  beforeEach(() => {
+    vi.stubEnv("FINANCE_DATABASE_URL", FAKE_DB_URL)
+    vi.stubEnv("FINANCE_ACCOUNT_LINKS", `${H}=${L}`)
+    requireUser.mockResolvedValue({ user: { id: H }, db: {} })
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    requireUser.mockReset()
+  })
+
+  it.each(["POST", "PUT", "PATCH", "DELETE"])(
+    "refuses %s with 503 FINANCE_READ_ONLY",
+    async (method) => {
+      vi.stubEnv("FINANCE_READ_ONLY", "true")
+      await expect(requireFinanceUserId(at(method))).rejects.toMatchObject({
+        code: "FINANCE_READ_ONLY",
+        status: 503,
+      })
+    },
+  )
+
+  it("still lets reads through", async () => {
+    vi.stubEnv("FINANCE_READ_ONLY", "true")
+    await expect(requireFinanceUserId(at("GET"))).resolves.toBe(L)
+  })
+
+  it("still answers 401 to a caller without a session", async () => {
+    vi.stubEnv("FINANCE_READ_ONLY", "true")
+    requireUser.mockResolvedValue(new Response(null, { status: 401 }))
+    await expect(requireFinanceUserId(at("POST"))).rejects.toMatchObject({ status: 401 })
+  })
+
+  it("allows writes when the switch is off", async () => {
+    await expect(requireFinanceUserId(at("POST"))).resolves.toBe(L)
+  })
+})

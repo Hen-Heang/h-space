@@ -5,6 +5,7 @@ import { parseFinanceAccountLinks, resolveLuyraUserId } from "@/lib/server/finan
 import { normalizeFinanceDatabaseUrl } from "@/lib/server/finance/database-url"
 import { isFinanceDatabaseConfigured } from "@/lib/server/finance/db"
 import { AppError, Errors } from "@/lib/server/finance/errors"
+import { FINANCE_READ_ONLY_MESSAGE, isBlockedFinanceWrite } from "@/lib/server/finance/read-only"
 import { findUserById } from "@/lib/server/finance/repositories/user-repository"
 import { mfaRequirementMet } from "@/lib/server/session-mfa"
 import type { AppUser } from "@/types/user"
@@ -88,6 +89,13 @@ export async function requireFinanceSession(req: Request): Promise<FinanceSessio
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? ""
   const factors = (authed.user as { factors?: { status?: string }[] | null }).factors
   if (!mfaRequirementMet(factors, token)) throw Errors.mfaRequired()
+
+  // Write freeze (FINANCE_READ_ONLY): Luyra is the only place finance data
+  // changes. Checked after sign-in, so a stranger still gets 401, and before
+  // any database work, so a refused write never touches the database.
+  if (isBlockedFinanceWrite(req.method)) {
+    throw new AppError("FINANCE_READ_ONLY", FINANCE_READ_ONLY_MESSAGE, 503)
+  }
 
   const problems = financeConfigProblems()
   const links = parseFinanceAccountLinks(process.env.FINANCE_ACCOUNT_LINKS)

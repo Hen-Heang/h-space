@@ -7,6 +7,20 @@ earlier "link only, deploy separately" stance in
 accepted. Until then `apps/luyra` and `luyra.henheang.site` keep running
 unchanged and remain the rollback.
 
+> **Reversed (owner, 2026-12-15): finance stays in standalone Luyra.** Supabase
+> (schema `luyra`) becomes the only finance store, and H-Space stops writing
+> finance data. The cutover plan is `docs/CUTOVER-SUPABASE.md` in the
+> luyra-web repo. Step 2 of it is the write freeze below; the rest of this
+> document is history.
+>
+> **Write freeze: `FINANCE_READ_ONLY=true`** (server env, then redeploy).
+> Finance pages keep showing data with a "moved to Luyra" notice (linking to
+> `LUYRA_APP_URL` if set, e.g. `https://luyra.henheang.site`) and no add
+> button; every write request under `/api/finance/*` answers 503
+> `FINANCE_READ_ONLY` before touching the database; the finance cron jobs
+> skip their run with a 200. Rollback: remove the variable and redeploy.
+> Code: `apps/web/lib/server/finance/read-only.ts`.
+
 ## Fixed constraints
 
 - **Data stays in Luyra's Neon database.** No copy into H-Space's Supabase
