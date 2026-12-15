@@ -1,6 +1,7 @@
 import "server-only"
 import { timingSafeEqual } from "node:crypto"
 import { NextResponse, type NextRequest } from "next/server"
+import { isFinanceReadOnly } from "@/lib/server/finance/read-only"
 
 // Every /api/cron/* route is a public URL that sends messages and writes
 // alert state, so it has to prove it is the scheduler and not a passer-by.
@@ -56,6 +57,13 @@ export function requireCronAuthorization(request: NextRequest): NextResponse | n
       { error: { code: "UNAUTHORIZED", message: "Invalid cron credentials" } },
       { status: 401 },
     )
+  }
+
+  // Write freeze (FINANCE_READ_ONLY): Luyra runs the finance jobs now. Skip
+  // the run with a 200, so Vercel does not report a failed cron every day.
+  if (isFinanceReadOnly()) {
+    const result: CronRunResult = { scanned: 0, notified: 0, skipped: "finance is read-only (moved to Luyra)" }
+    return NextResponse.json({ data: result }, { status: 200 })
   }
 
   return null

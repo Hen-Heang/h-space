@@ -74,6 +74,20 @@ describe.each(JOBS)("GET /api/finance/cron/%s", (job, handler, runner) => {
     expect(runner).not.toHaveBeenCalled()
   })
 
+  it("skips the run with 200 while finance is read-only", async () => {
+    vi.stubEnv("FINANCE_READ_ONLY", "true")
+    const response = await call(job, handler, `Bearer ${SECRET}`)
+    expect(response.status).toBe(200)
+    expect((await response.json()).data.skipped).toMatch(/read-only/)
+    expect(runner).not.toHaveBeenCalled()
+  })
+
+  it("still rejects a wrong secret while finance is read-only", async () => {
+    vi.stubEnv("FINANCE_READ_ONLY", "true")
+    const response = await call(job, handler, "Bearer not-the-secret")
+    expect(response.status).toBe(401)
+  })
+
   it("fails closed with 503 when CRON_SECRET is unset", async () => {
     vi.stubEnv("CRON_SECRET", "")
     const response = await call(job, handler, `Bearer ${SECRET}`)
