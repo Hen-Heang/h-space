@@ -35,14 +35,7 @@ const EXEMPT_FILES: Record<string, string> = {
   "lib/csp.ts": "CSP connect-src entry",
 }
 
-const SKIP_DIRS = new Set([
-  "node_modules",
-  ".next",
-  ".git",
-  "dev-learning-notes",
-  "goalmap",
-  "public",
-])
+const SKIP_DIRS = new Set(["node_modules", ".next", ".git", "goalmap", "public"])
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = []

@@ -57,8 +57,6 @@ pnpm build:web
 - Keep reusable frontend primitives generic in `apps/web/components/ui`.
 - Recovery features must remain domain-neutral; never name a specific
   compulsive behavior in code, copy, tests, seed data, comments, or commits.
-- `apps/web/dev-learning-notes` is an unrelated embedded project; do not wire it
-  into Hengo.
 - Do not re-import the Spring backend, and do not push anything from here to the
   `Hen-Heang/hengo-api` backup repository.
 
