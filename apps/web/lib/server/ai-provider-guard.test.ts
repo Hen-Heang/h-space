@@ -39,7 +39,6 @@ const SKIP_DIRS = new Set([
   "node_modules",
   ".next",
   ".git",
-  "dev-learning-notes",
   "goalmap",
   "public",
 ])

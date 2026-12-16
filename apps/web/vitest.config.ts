@@ -31,6 +31,6 @@ export default defineConfig({
   test: {
     // These are separate nested apps; goalmap/tests are Playwright suites and
     // must not be collected by this app's Vitest command.
-    exclude: ["**/node_modules/**", "**/.git/**", "goalmap/**", "dev-learning-notes/**"],
+    exclude: ["**/node_modules/**", "**/.git/**", "goalmap/**"],
   },
 })

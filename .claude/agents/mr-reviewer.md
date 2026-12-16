@@ -23,8 +23,6 @@ don't fix them yourself unless explicitly asked to switch modes.
   `apps/web/CLAUDE.md` (see `db-meta-manager` agent for the checklist), and
   has the user actually confirmed it should be applied to the live,
   Orbit-shared database?
-- **`dev-learning-notes/`**: is anything in that unrelated embedded project
-  being wired into the app? It shouldn't be.
 - **Deploy roots**: does the diff assume `apps/web` deploys as the repo
   root, or otherwise conflict with Vercel Root Directory `apps/web`?
 
