@@ -13,6 +13,9 @@ import { answerSupabaseAuth, seedSyntheticSession, SYNTHETIC_USER_ID } from "./s
 // row goal detail reads after a reload. Synthetic data only; every request
 // to a non-local host is aborted.
 //
+// Start the app with the stand-in for Supabase Auth (auth-stand-in.mjs says
+// how), or every signed-in page redirects to /login. Then:
+//
 //   DAILY_SIMPLIFY=1 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 \
 //     PLAYWRIGHT_EXECUTABLE_PATH="C:/Program Files/Google/Chrome/Application/chrome.exe" \
 //     npx playwright test daily-simplify --workers=1
@@ -76,6 +79,7 @@ const TASK = {
   krDone2: "33333333-3333-4333-8333-333333333335",
   krOpen: "33333333-3333-4333-8333-333333333336",
 }
+const HABIT_ID = "66666666-6666-4666-8666-666666666661"
 
 /** A fresh synthetic database per test. */
 function seed(): Record<string, Row[]> {
@@ -149,6 +153,19 @@ function seed(): Record<string, Row[]> {
     goal_stars: [],
     goal_members: [],
     kori_inbox_items: [],
+    kori_habits: [
+      {
+        id: HABIT_ID,
+        user_id: USER_ID,
+        label: "Read ten synthetic pages",
+        category: "reading",
+        identity_statement: null,
+        active: true,
+        started_at: dayIso(-10),
+        created_at: dayIso(-10),
+      },
+    ],
+    kori_habit_checkins: [],
     kori_vocab_cards: Array.from({ length: 12 }, (_, i) => ({
       id: `55555555-5555-4555-8555-5555555555${String(i).padStart(2, "0")}`,
       user_id: USER_ID,
@@ -332,7 +349,9 @@ async function installMocks(page: Page, db: Record<string, Row[]>) {
         created_at: now,
         updated_at: now,
         // Column defaults the real table applies.
-        ...(table === "kori_inbox_items" ? { status: "inbox" } : {}),
+        ...(table === "kori_inbox_items"
+          ? { status: "inbox", captured_at: now, pinned: false }
+          : {}),
         ...r,
       }))
       rows.push(...inserted)
@@ -399,7 +418,7 @@ for (const vp of VIEWPORTS) {
 
     test("screenshots: Home, Tasks, empty Tasks, Goals, More / sidebar", async ({ page }) => {
       await page.goto("/home")
-      await expect(page.getByRole("heading", { name: "Today" }).first()).toBeVisible({
+      await expect(page.getByRole("heading", { name: "Today", exact: true }).first()).toBeVisible({
         timeout: 90_000,
       })
       await expect(page.getByText("Review the synthetic weekly plan").first()).toBeVisible()
@@ -434,7 +453,9 @@ for (const vp of VIEWPORTS) {
     }) => {
       test.skip(shotsOnly)
       await page.goto("/home")
-      await expect(page.getByRole("heading", { name: "Today" })).toBeVisible({ timeout: 90_000 })
+      await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible({
+        timeout: 90_000,
+      })
       const planner = primaryNav(page).getByRole("link", { name: vp.mobile ? "Plan" : "Planner" })
       await expect(planner).toHaveAttribute("href", "/goals/tasks")
       await planner.click()
@@ -460,7 +481,7 @@ for (const vp of VIEWPORTS) {
         .getByRole("link", { name: vp.mobile ? "Home" : "Overview" })
         .click()
       await expect(page).toHaveURL(/\/home$/)
-      await expect(page.getByRole("heading", { name: "Today" })).toBeVisible()
+      await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible()
       // Home lists pending work only; the completed task isn't offered again.
       await expect(page.getByText("Review the synthetic weekly plan").first()).toBeVisible()
       await expect(
@@ -491,15 +512,101 @@ for (const vp of VIEWPORTS) {
       await expect(
         page.getByRole("heading", { name: "Recent progress" }).locator("xpath=.."),
       ).toContainText("Review the synthetic weekly plan")
-      await expect(page.getByRole("progressbar", { name: "Activity progress" })).toBeVisible()
+      await expect(page.getByRole("progressbar", { name: "Tasks (1/2)" })).toBeVisible()
       await expect(page.getByText("50%").first()).toBeVisible()
       await expect(page.getByRole("link", { name: "Tasks 1 open" })).toBeVisible()
     })
 
+    test("A3: a task completed on Home by mistake comes back with Undo", async ({ page }) => {
+      test.skip(shotsOnly)
+      const row = db.tasks.find((t) => t.id === TASK.homeToday)!
+      const earlier = { status: "blocked", blocked_reason: "Waiting for a synthetic reply" }
+      Object.assign(row, earlier)
+      await page.goto("/home")
+      const complete = page.getByRole("button", {
+        name: 'Mark "Review the synthetic weekly plan" complete',
+      })
+      await complete.click({ timeout: 90_000 })
+      await expect(complete).toHaveCount(0)
+      await expect.poll(() => row.status).toBe("completed")
+
+      const undo = page.getByRole("button", { name: "Undo", exact: true })
+      await expect(undo).toBeVisible()
+      await shot(page, `${vp.name}-home-undo`)
+      // 22px from its middle a tap still lands on it (44px in total).
+      const reach = await undo.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        const [x, y] = [r.left + r.width / 2, r.top + r.height / 2]
+        return [-21, 21].every((dy) => document.elementFromPoint(x, y + dy) === el)
+      })
+      expect(reach, "Undo is 44px high for a finger").toBe(true)
+
+      await undo.click()
+      await expect(complete).toBeVisible()
+      expect(row).toMatchObject({ ...earlier, completed: false })
+    })
+
+    test("A4: Delete asks first, and the page works afterwards", async ({ page }) => {
+      test.skip(shotsOnly)
+      const title = "Review the synthetic weekly plan"
+      const inDatabase = () => db.tasks.some((t) => t.id === TASK.homeToday)
+      const question = page.getByRole("alertdialog", { name: "Delete task" })
+      const askToDelete = async () => {
+        await page.getByRole("button", { name: `Actions for "${title}"` }).click()
+        await page.getByRole("menuitem", { name: "Delete" }).click()
+        await expect(question).toContainText(title)
+      }
+      await page.goto("/goals/tasks")
+      await expect(page.getByRole("link", { name: title })).toBeVisible({ timeout: 90_000 })
+
+      await askToDelete()
+      await shot(page, `${vp.name}-tasks-delete-question`)
+      await question.getByRole("button", { name: "Cancel" }).click()
+      await expect(question).toHaveCount(0)
+      expect(inDatabase()).toBe(true)
+
+      await askToDelete()
+      await question.getByRole("button", { name: "Delete" }).click()
+      await expect(page.getByRole("link", { name: title })).toHaveCount(0)
+      expect(inDatabase()).toBe(false)
+      await page.getByRole("link", { name: "Upcoming tasks" }).click()
+      await expect(page).toHaveURL(/\/goals\/calendar/)
+    })
+
+    test("A5: check a habit in from Home, and undo it", async ({ page }) => {
+      test.skip(shotsOnly)
+      await page.goto("/home")
+      const checkIn = page.getByRole("button", {
+        name: "Check in Read ten synthetic pages for today",
+      })
+      await checkIn.click({ timeout: 90_000 })
+      await expect.poll(() => db.kori_habit_checkins.length).toBe(1)
+      expect(db.kori_habit_checkins[0]).toMatchObject({ habit_id: HABIT_ID, completed: true })
+
+      await page.getByRole("button", { name: /^Undo today's check-in/ }).click()
+      await expect(checkIn).toBeVisible()
+      await expect.poll(() => db.kori_habit_checkins.length).toBe(0)
+    })
+
+    test("B0: write something down in the Inbox", async ({ page }) => {
+      test.skip(shotsOnly)
+      await page.goto("/inbox")
+      const field = page.getByRole("textbox", { name: "Add to your inbox" })
+      await field.fill("Synthetic thought for later", { timeout: 90_000 })
+      await field.press("Enter")
+      await expect(
+        page.getByRole("listitem").getByText("Synthetic thought for later"),
+      ).toBeVisible()
+      await expect(field).toHaveValue("")
+      await expect(field).toBeFocused()
+      expect(db.kori_inbox_items).toHaveLength(1)
+      expect(db.kori_inbox_items[0]).toMatchObject({ item_type: "idea", title: null })
+      await shot(page, `${vp.name}-inbox-added`)
+    })
+
     test("B: convert an undated Inbox item, see it once in Tasks", async ({ page }) => {
       test.skip(shotsOnly)
-      // Quick capture was removed (2026-12-11); the item is seeded as one
-      // saved earlier would be.
+      // The item is seeded as one saved earlier would be.
       const now = new Date().toISOString()
       db.kori_inbox_items.push({
         id: randomUUID(),
@@ -622,7 +729,9 @@ for (const vp of VIEWPORTS) {
       // Settings is in visible navigation on both layouts. (The review session
       // is full-screen and covers the header, so leave it first.)
       await page.goto("/home")
-      await expect(page.getByRole("heading", { name: "Today" })).toBeVisible({ timeout: 90_000 })
+      await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible({
+        timeout: 90_000,
+      })
       if (vp.mobile) {
         await page.getByRole("link", { name: "Settings" }).first().click()
       } else {
@@ -639,9 +748,9 @@ for (const vp of VIEWPORTS) {
         ["/goals", "Goals"],
         ["/goals/overview", "Overview"],
         ["/goals/calendar", "Calendar"],
-        ["/learn", "Learning Hub"],
+        ["/learn", "Today"],
         ["/growth/habits", "Habits"],
-        ["/growth/journal", "Reflections"],
+        ["/growth/journal", "Reflect"],
         ["/ask-hengo/memories", "Memories"],
         ["/chat", "General chat"],
       ] as const) {

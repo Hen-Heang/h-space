@@ -35,22 +35,31 @@ export default defineConfig({
   // request never reaches the route handler, and pages sit on their loading
   // skeletons. So the server started here always gets a synthetic Supabase
   // origin that the mocks answer — and an e2e run can't reach the real,
-  // Orbit-shared database. Export real values only for the signed-in journey
-  // (HENGO_E2E_STORAGE_STATE). With PLAYWRIGHT_BASE_URL, start the server
-  // yourself with the same two variables.
+  // Orbit-shared database. That origin is auth-stand-in.mjs, because the
+  // server also asks it who is signed in, and no mock in the browser can
+  // answer that. Export real values only for the signed-in journey
+  // (HENGO_E2E_STORAGE_STATE). With PLAYWRIGHT_BASE_URL, start the stand-in
+  // and the server yourself, with the same two variables.
   webServer: externalBaseUrl
     ? undefined
-    : {
-        // `pnpm dev -- --port` would hand Next a literal "--"; call next directly.
-        command: "pnpm exec next dev --port 3100",
-        url: "http://127.0.0.1:3100",
-        reuseExistingServer: true,
-        timeout: 120_000,
-        env: {
-          NEXT_PUBLIC_SUPABASE_URL:
-            process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://e2e-supabase.invalid",
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
-            process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "e2e-publishable-key",
+    : [
+        {
+          command: "node tests/e2e/auth-stand-in.mjs",
+          port: 54399,
+          reuseExistingServer: true,
         },
-      },
+        {
+          // `pnpm dev -- --port` would hand Next a literal "--"; call next directly.
+          command: "pnpm exec next dev --port 3100",
+          url: "http://127.0.0.1:3100",
+          reuseExistingServer: true,
+          timeout: 120_000,
+          env: {
+            NEXT_PUBLIC_SUPABASE_URL:
+              process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54399",
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+              process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "e2e-publishable-key",
+          },
+        },
+      ],
 })
