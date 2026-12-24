@@ -3,8 +3,11 @@
 import { act, cleanup, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-vi.mock("@/components/home/ActiveGoalsCard", () => ({ ActiveGoalsCard: () => null }))
-vi.mock("@/components/home/TodayTasksCard", () => ({ TodayTasksCard: () => null }))
+vi.mock("@/components/home/ActiveGoalsCard", () => ({ ActiveGoalsCard: () => <p>[goals]</p> }))
+vi.mock("@/components/home/TodayTasksCard", () => ({ TodayTasksCard: () => <p>[tasks]</p> }))
+vi.mock("@/components/home/TodayHabitCheckins", () => ({
+  TodayHabitCheckins: () => <p>[habits]</p>,
+}))
 vi.mock("@/hooks/useProfileImage", () => ({ useProfileImage: () => ({ firstName: "" }) }))
 vi.mock("@/hooks/useVocab", () => ({ useVocabDueCount: () => ({ dueCount: 0, known: false }) }))
 
@@ -20,6 +23,13 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+})
+
+describe("Home", () => {
+  it("shows habit check-ins after today's tasks and before goals", () => {
+    const { container } = render(<HomePage />)
+    expect(container.textContent?.match(/\[\w+\]/g)).toEqual(["[tasks]", "[habits]", "[goals]"])
+  })
 })
 
 describe("Home left open overnight", () => {

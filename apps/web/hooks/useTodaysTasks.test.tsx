@@ -22,6 +22,7 @@ vi.mock("@/lib/api", () => ({
 vi.mock("@/lib/auth-store", () => ({ getUserId: () => "user-a" }))
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 
+const { toast } = await import("sonner")
 const { useTodaysTasks } = await import("./useTodaysTasks")
 
 const startOfToday = () => {
@@ -113,6 +114,121 @@ describe("useTodaysTasks completion (B1: status and completed stay in step)", ()
     for (const [, patch] of api.tasksUpdate.mock.calls) {
       expect(patch).toEqual({ status: "completed", completed: true })
     }
+  })
+})
+
+describe("useTodaysTasks completion with Undo (for lists of open tasks, such as Home)", () => {
+  type Options = { description?: string; action: { label: string; onClick: () => void } }
+
+  /** The newest message of a kind, with its button. */
+  function lastMessage(kind: "success" | "error") {
+    const [title, options] = vi.mocked(toast[kind]).mock.lastCall as unknown as [string, Options]
+    return { title, ...options }
+  }
+
+  async function complete(extra: Partial<Task> = {}) {
+    api.tasksRange.mockResolvedValueOnce([task("t1", extra)])
+    const hook = setup()
+    await waitFor(() => expect(hook.result.current.totalCount).toBe(1))
+    await act(() => hook.result.current.completeWithUndo("t1"))
+    return hook
+  }
+
+  it("offers Undo once the task is saved, not before", async () => {
+    let finishSave = () => {}
+    api.tasksUpdate.mockImplementationOnce(
+      (id, patch) =>
+        new Promise((resolve) => {
+          finishSave = () => resolve({ id, ...patch })
+        }),
+    )
+    api.tasksRange.mockResolvedValueOnce([task("t1")])
+    const { result } = setup()
+    await waitFor(() => expect(result.current.totalCount).toBe(1))
+
+    act(() => void result.current.completeWithUndo("t1"))
+    await waitFor(() => expect(result.current.tasks[0].completed).toBe(true))
+    expect(toast.success).not.toHaveBeenCalled()
+
+    await act(async () => finishSave())
+    expect(lastMessage("success")).toMatchObject({
+      title: "Task completed",
+      description: "Task t1",
+      action: { label: "Undo" },
+    })
+  })
+
+  it.each<[string, Partial<Task>]>([
+    ["in progress", { status: "in_progress", blocked_reason: null }],
+    ["blocked, with its reason", { status: "blocked", blocked_reason: "Waiting for a reply" }],
+  ])("Undo brings back a task that was %s", async (_name, earlier) => {
+    const { result } = await complete(earlier)
+    await waitFor(() => expect(result.current.tasks[0].completed).toBe(true))
+    const goalFetches = api.goalsList.mock.calls.length
+
+    await act(async () => lastMessage("success").action.onClick())
+
+    expect(api.tasksUpdate).toHaveBeenLastCalledWith("t1", { ...earlier, completed: false })
+    await waitFor(() =>
+      expect(result.current.tasks[0]).toMatchObject({ ...earlier, completed: false }),
+    )
+    // Goal cards count open tasks, so they load again too.
+    await waitFor(() => expect(api.goalsList.mock.calls.length).toBeGreaterThan(goalFetches))
+  })
+
+  it("Undo re-opens an older task that never had a status", async () => {
+    const { result } = await complete()
+    await waitFor(() => expect(result.current.tasks[0].completed).toBe(true))
+    await act(async () => lastMessage("success").action.onClick())
+    await waitFor(() => expect(result.current.tasks[0].completed).toBe(false))
+    expect(["scheduled", "backlog"]).toContain(result.current.tasks[0].status)
+  })
+
+  it("Undo still works after leaving the page", async () => {
+    const { unmount } = await complete({ status: "in_progress" })
+    unmount()
+    await act(async () => lastMessage("success").action.onClick())
+    expect(api.tasksUpdate).toHaveBeenLastCalledWith(
+      "t1",
+      expect.objectContaining({ status: "in_progress", completed: false }),
+    )
+  })
+
+  it("keeps the task completed when Undo can't be saved, and offers another try", async () => {
+    const { result } = await complete({ status: "in_progress" })
+    api.tasksUpdate.mockRejectedValueOnce(new Error("offline"))
+    await act(async () => lastMessage("success").action.onClick())
+
+    expect(lastMessage("error")).toMatchObject({
+      title: "Could not undo",
+      action: { label: "Try again" },
+    })
+    await waitFor(() =>
+      expect(result.current.tasks[0]).toMatchObject({ completed: true, status: "completed" }),
+    )
+
+    await act(async () => lastMessage("error").action.onClick())
+    await waitFor(() =>
+      expect(result.current.tasks[0]).toMatchObject({ completed: false, status: "in_progress" }),
+    )
+  })
+
+  it("offers no Undo when completing fails: the task comes back as it was", async () => {
+    api.tasksUpdate.mockRejectedValueOnce(new Error("offline"))
+    const earlier = { status: "blocked", blocked_reason: "Waiting for a reply" } as const
+    const { result } = await complete(earlier)
+
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(lastMessage("error").title).toBe("Could not update task")
+    await waitFor(() =>
+      expect(result.current.tasks[0]).toMatchObject({ ...earlier, completed: false }),
+    )
+  })
+
+  it("does nothing for a task that is already completed", async () => {
+    await complete({ completed: true, status: "completed" })
+    expect(api.tasksUpdate).not.toHaveBeenCalled()
+    expect(toast.success).not.toHaveBeenCalled()
   })
 })
 

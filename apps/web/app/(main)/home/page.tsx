@@ -4,6 +4,7 @@ import Link from "next/link"
 
 import { ActiveGoalsCard } from "@/components/home/ActiveGoalsCard"
 import { AppShortcut, HOME_LINK } from "@/components/home/home-primitives"
+import { TodayHabitCheckins } from "@/components/home/TodayHabitCheckins"
 import { TodayTasksCard } from "@/components/home/TodayTasksCard"
 import { PageSection } from "@/components/ui/page-section"
 import { useAppDay } from "@/hooks/useAppDay"
@@ -33,9 +34,10 @@ function getTodayLabel() {
 // ─── Page ──────────────────────────────────────────────────────────────────────
 //
 // Home answers "what needs my attention today?": today's tasks first, then
-// goals, then two compact links to the other daily destinations — Finance
-// and flashcard review. (Quick capture was removed on 2026-12-11.) Widgets read
-// existing query caches; there is no dashboard-specific endpoint or table.
+// habits to check in, then goals, then two compact links to the other daily
+// destinations — Finance and flashcard review. (Quick capture was removed on
+// 2026-12-11.) Widgets read existing query caches; there is no
+// dashboard-specific endpoint or table.
 
 export default function HomePage() {
   // The date and greeting below are worked out while rendering.
@@ -67,6 +69,8 @@ export default function HomePage() {
       >
         <TodayTasksCard />
       </PageSection>
+
+      <TodayHabitCheckins />
 
       <ActiveGoalsCard />
 

@@ -24,14 +24,16 @@ function taskHref(task: { id: string; goal_id?: string | null }) {
  * Compact "Today's tasks" widget for the Today page — shares useTodaysTasks'
  * query cache with the full Tasks tab (/goals/tasks) and Goals Overview's
  * GoalTasksSnapshot, so mounting this here never triggers an extra fetch.
- * Overdue tasks surface first; anything past the 3-item cap is reachable via
- * "View all" rather than rendered here.
+ * Overdue tasks surface first; anything past the cap is reachable via
+ * "+N more tasks today" rather than rendered here.
+ *
+ * Only open tasks are listed, so completing one offers Undo.
  *
  * Each row is two sibling controls — the completion toggle and a link to the
  * task — never a button nested inside a clickable row.
  */
 export function TodayTasksCard() {
-  const { groups, totalCount, hiddenByFilterCount, loading, error, handleToggleTaskCompletion } =
+  const { groups, totalCount, hiddenByFilterCount, loading, error, completeWithUndo } =
     useTodaysTasks()
 
   const pending = [...groups.overdue, ...groups.scheduled, ...groups.anytime]
@@ -93,17 +95,11 @@ export function TodayTasksCard() {
                     <motion.button
                       type="button"
                       whileTap={{ scale: 0.85 }}
-                      aria-label={
-                        task.completed ? `Mark "${title}" incomplete` : `Mark "${title}" complete`
-                      }
-                      onClick={() => void handleToggleTaskCompletion(task.id, task.completed)}
+                      aria-label={`Mark "${title}" complete`}
+                      onClick={() => void completeWithUndo(task.id)}
                       className="-my-1 flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      {task.completed ? (
-                        <CheckCircle2 className="size-5 text-success" aria-hidden="true" />
-                      ) : (
-                        <Circle className="size-5" aria-hidden="true" />
-                      )}
+                      <Circle className="size-5" aria-hidden="true" />
                     </motion.button>
                     <Link
                       href={taskHref(task)}

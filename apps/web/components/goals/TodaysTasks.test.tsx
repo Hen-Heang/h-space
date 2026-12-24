@@ -1,11 +1,13 @@
 /** @vitest-environment jsdom */
 
-import { cleanup, render, screen, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { Task } from "@/lib/tasks"
 
 import { TodaysTasks } from "./TodaysTasks"
+
+const deleteTask = vi.hoisted(() => vi.fn())
 
 // Synthetic tasks only. The hook is mocked so the component renders without
 // Supabase; these cases pin which time labels a row shows in each group.
@@ -69,11 +71,14 @@ vi.mock("@/hooks/useTodaysTasks", () => ({
     handleMarkAllCompleted: vi.fn(),
     handleUndoMarkAllCompleted: vi.fn(),
     editTask: vi.fn(),
-    deleteTask: vi.fn(),
+    deleteTask,
   }),
 }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  deleteTask.mockReset()
+})
 
 function row(title: string) {
   const li = screen.getByRole("link", { name: title }).closest("li")
@@ -110,5 +115,36 @@ describe("TodaysTasks rows", () => {
   it("shows the start time for a scheduled task", () => {
     render(<TodaysTasks />)
     expect(row("Timed later today").textContent).toContain("21:00")
+  })
+})
+
+describe("Delete in a task's menu", () => {
+  async function chooseDelete(title: string) {
+    render(<TodaysTasks />)
+    fireEvent.keyDown(screen.getByRole("button", { name: `Actions for "${title}"` }), {
+      key: "Enter",
+    })
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }))
+    return screen.findByRole("alertdialog", { name: "Delete task" })
+  }
+
+  it("asks first, with the task's name", async () => {
+    const question = await chooseDelete("Whenever today")
+    expect(question.textContent).toContain("Are you sure you want to delete Whenever today?")
+    expect(deleteTask).not.toHaveBeenCalled()
+  })
+
+  it("deletes that task after a yes, once", async () => {
+    const question = await chooseDelete("Whenever today")
+    fireEvent.click(within(question).getByRole("button", { name: "Delete" }))
+    expect(deleteTask.mock.calls).toEqual([["t4"]])
+    expect(screen.queryByRole("alertdialog")).toBeNull()
+  })
+
+  it("keeps the task after Cancel", async () => {
+    const question = await chooseDelete("Whenever today")
+    fireEvent.click(within(question).getByRole("button", { name: "Cancel" }))
+    expect(screen.queryByRole("alertdialog")).toBeNull()
+    expect(deleteTask).not.toHaveBeenCalled()
   })
 })

@@ -8,12 +8,20 @@ import { goalsApi, tasksApi, getApiErrorMessage, type CreateTaskPayload } from "
 import { getUserId } from "@/lib/auth-store"
 import { useAppDay } from "@/hooks/useAppDay"
 import { goalsQueryKey } from "@/hooks/useGoals"
-import { taskCompletionPatch, todayInAppTimezone } from "@/lib/task-status"
+import {
+  resolveTaskStatus,
+  taskCompletionPatch,
+  taskStatusPatch,
+  todayInAppTimezone,
+} from "@/lib/task-status"
 import type { Task } from "@/lib/tasks"
 
 // Ported from Orbit src/hooks/useTodaysTasks.ts. Supabase queries are replaced
 // with KoriAI's REST api (tasksApi.range / goalsApi). Sharing + self-notification
 // side effects are dropped (deferred seams — see docs/INTEGRATION.md).
+
+/** How long "Task completed" stays, so there is time to reach Undo. */
+const UNDO_MS = 8000
 
 const selectionKey = (userId: number | string) => `dg_todays_tasks_selected_goals_v1:${userId}`
 
@@ -212,23 +220,68 @@ export function useTodaysTasks() {
 
   // Completion writes `status` with `completed` through taskCompletionPatch —
   // the same patch goal detail uses — so the two never drift apart.
+  // Resolves true once saved.
   const handleToggleTaskCompletion = useCallback(
-    async (taskId: string, currentStatus: boolean) => {
+    async (taskId: string, currentStatus: boolean): Promise<boolean> => {
       const before = queryClient.getQueryData<Task[]>(tasksKey)?.find((t) => t.id === taskId)
-      if (!before) return
+      if (!before) return false
       const patch = taskCompletionPatch(!currentStatus, before, todayInAppTimezone())
       patchTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, ...patch } : t)))
       try {
         await tasksApi.update(taskId, patch)
         void invalidateGoals()
+        return true
       } catch (e) {
         patchTasks((prev) => prev.map((t) => (t.id === taskId ? before : t)))
         toast.error("Could not update task", {
           description: getApiErrorMessage(e, "Please try again."),
         })
+        return false
       }
     },
     [queryClient, tasksKey, patchTasks, invalidateGoals],
+  )
+
+  /**
+   * Completes a task and offers Undo. For lists that show open tasks only: the
+   * task leaves the list at once, so a wrong tap couldn't be taken back there.
+   * Undo brings back the status the task had, such as "blocked" with its reason.
+   */
+  const completeWithUndo = useCallback(
+    async (taskId: string) => {
+      const before = queryClient.getQueryData<Task[]>(tasksKey)?.find((t) => t.id === taskId)
+      if (!before || before.completed) return
+      if (!(await handleToggleTaskCompletion(taskId, false))) return
+
+      const showAs = (changes: Partial<Task>) =>
+        queryClient.setQueryData<Task[]>(tasksKey, (list) =>
+          list?.map((t) => (t.id === taskId ? { ...t, ...changes } : t)),
+        )
+      const undo = async () => {
+        const patch = taskStatusPatch(
+          resolveTaskStatus(before, todayInAppTimezone()),
+          before.blocked_reason,
+        )
+        showAs(patch)
+        try {
+          await tasksApi.update(taskId, patch)
+          void invalidateGoals()
+        } catch (e) {
+          showAs({ status: "completed", completed: true })
+          toast.error("Could not undo", {
+            description: getApiErrorMessage(e, "Please try again."),
+            duration: UNDO_MS,
+            action: { label: "Try again", onClick: () => void undo() },
+          })
+        }
+      }
+      toast.success("Task completed", {
+        description: before.title || before.description,
+        duration: UNDO_MS,
+        action: { label: "Undo", onClick: () => void undo() },
+      })
+    },
+    [queryClient, tasksKey, handleToggleTaskCompletion, invalidateGoals],
   )
 
   const handleMarkAllCompleted = useCallback(async () => {
@@ -376,6 +429,7 @@ export function useTodaysTasks() {
     toggleAll,
     createTask,
     handleToggleTaskCompletion,
+    completeWithUndo,
     handleMarkAllCompleted,
     handleUndoMarkAllCompleted,
     editTask,

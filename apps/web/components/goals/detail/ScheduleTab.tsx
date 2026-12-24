@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { DeleteConfirmDialog } from "@/components/goals/DeleteConfirmDialog"
 import { getApiErrorMessage, goalsApi, scheduleRulesApi } from "@/lib/api"
 import type { Goal } from "@/lib/goals"
 import type { Task } from "@/lib/tasks"
@@ -79,6 +80,7 @@ export function ScheduleTab({
 }: ScheduleTabProps) {
   const [ruleDialogOpen, setRuleDialogOpen] = useState(false)
   const [generatingId, setGeneratingId] = useState<string | null>(null)
+  const [ruleToDelete, setRuleToDelete] = useState<GoalScheduleRule | null>(null)
   const [capacityDraft, setCapacityDraft] = useState<string>(
     goal.weekly_capacity_minutes ? String(goal.weekly_capacity_minutes) : "",
   )
@@ -319,7 +321,7 @@ export function ScheduleTab({
                     variant="ghost"
                     size="icon"
                     aria-label={`Delete ${rule.title}`}
-                    onClick={() => void removeRule(rule)}
+                    onClick={() => setRuleToDelete(rule)}
                     className="h-11 w-11 rounded-lg text-muted-foreground hover:text-destructive sm:h-8 sm:w-8"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -369,6 +371,18 @@ export function ScheduleTab({
         todayYmd={todayYmd}
         onClose={() => setRuleDialogOpen(false)}
         onSaved={onRulesChanged}
+      />
+
+      <DeleteConfirmDialog
+        isOpen={ruleToDelete !== null}
+        isDeleting={null}
+        onCancel={() => setRuleToDelete(null)}
+        onConfirm={() => {
+          if (ruleToDelete) void removeRule(ruleToDelete)
+          setRuleToDelete(null)
+        }}
+        goalTitle={ruleToDelete?.title ?? ""}
+        itemType="routine"
       />
     </div>
   )

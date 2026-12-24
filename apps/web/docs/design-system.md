@@ -175,7 +175,9 @@ popovers, menus, floating action buttons).
   tabs; never a tab row nested inside a tab panel.
 - **Primary action:** one `Button` (default variant) per view, beside the tabs.
   Secondary actions are `outline`/`ghost`. Destructive is the tinted
-  `destructive` variant, always behind a confirm.
+  `destructive` variant, always behind a confirm (`DeleteConfirmDialog` for
+  goals, tasks and routines). Completing a task isn't destructive: it happens
+  at once, and offers Undo where the task leaves the list.
 - **Touch:** 44×44px minimum on coarse pointers (`Button` sizes already grow
   under `pointer: coarse`).
 - **Focus:** the global `:focus-visible` ring. Never remove it without a

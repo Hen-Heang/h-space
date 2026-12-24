@@ -29,6 +29,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+          // Sonner's own button ("Undo") is 24px high, too small for a finger.
+          // The invisible layer makes the area to tap at least 44px.
+          actionButton:
+            "relative h-8! px-3! text-sm! after:absolute after:-inset-x-2 after:-inset-y-1.5",
         },
       }}
       {...props}

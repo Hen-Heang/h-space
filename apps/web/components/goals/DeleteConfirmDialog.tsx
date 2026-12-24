@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { Loader2 } from "lucide-react"
 
 import {
@@ -12,13 +13,22 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 
+const COPY = {
+  goal: { title: "Delete goal", note: "This also removes its tasks and cannot be undone." },
+  task: { title: "Delete task", note: "This cannot be undone." },
+  routine: {
+    title: "Delete routine",
+    note: "This cannot be undone. Sessions it already created are kept.",
+  },
+}
+
 interface DeleteConfirmDialogProps {
   isOpen: boolean
   isDeleting: string | null
   onCancel: () => void
   onConfirm: () => void | Promise<void>
   goalTitle: string
-  itemType?: "goal" | "task"
+  itemType?: keyof typeof COPY
 }
 
 export function DeleteConfirmDialog({
@@ -29,17 +39,19 @@ export function DeleteConfirmDialog({
   goalTitle,
   itemType = "goal",
 }: DeleteConfirmDialogProps) {
-  const isTask = itemType === "task"
+  const { title, note } = COPY[itemType]
+  // Callers clear the name when they close the dialog. Keep showing it until
+  // the dialog has faded out.
+  const [name, setName] = useState(goalTitle)
+  if (isOpen && name !== goalTitle) setName(goalTitle)
+
   return (
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && onCancel()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{isTask ? "Delete task" : "Delete goal"}</AlertDialogTitle>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>
-            Are you sure you want to delete <strong>{goalTitle}</strong>?
-            {isTask
-              ? " This cannot be undone."
-              : " This also removes its tasks and cannot be undone."}
+            Are you sure you want to delete <strong>{name}</strong>? {note}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

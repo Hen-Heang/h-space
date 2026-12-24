@@ -104,9 +104,9 @@ const previewTasks = [
 export default function Home() {
   const router = useRouter()
 
-  // The PWA's start_url and any bookmark to "/" land here regardless of
-  // auth state — this is a static marketing page, so already-logged-in
-  // users need to be bounced to the real app instead of seeing it again.
+  // proxy.ts sends signed-in visitors to Home before this page is sent. This
+  // covers a move to "/" inside the app and a session the server couldn't
+  // check: this is a marketing page, so nobody signed in needs it again.
   useEffect(() => {
     if (isAuthenticated()) {
       router.replace("/home")

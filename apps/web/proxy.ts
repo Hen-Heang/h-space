@@ -24,7 +24,8 @@ import { resolveSupabaseClientConfig, SUPABASE_STORAGE_KEY } from "@/lib/supabas
 //    reads the Supabase session cookie, refreshes it, and redirects a
 //    signed-out visitor to /login?next=… before any page HTML is sent. The
 //    client guard in app/(main)/layout.tsx stays as a fallback (two-step
-//    verification, a session that ends mid-visit). Public routes and every
+//    verification, a session that ends mid-visit). It also sends a signed-in
+//    visitor from the landing page to Home. Other public routes and every
 //    other API route are never redirected.
 // 3. Content-Security-Policy with a per-request nonce for pages. The nonce is
 //    passed to Next.js on the request's CSP header, which stamps it onto the
@@ -36,16 +37,22 @@ function makeNonce(): string {
 }
 
 /**
- * The auth guard. Returns a redirect for a signed-out visitor, or the
- * cookies/headers a refreshed session needs on the page response (or null
- * when there is nothing to carry over). Refreshed cookies are also written
- * onto `request.cookies`, so the page render sees them.
+ * The auth guard. Returns a redirect for a visitor who should be on another
+ * page, or the cookies/headers a refreshed session needs on the page response
+ * (or null when there is nothing to carry over). Refreshed cookies are also
+ * written onto `request.cookies`, so the page render sees them.
+ *
+ * Two visitors are redirected: a signed-out one on a signed-in page, to
+ * /login, and a signed-in one on the landing page, to /home. The second is
+ * for apps installed while the manifest's start_url was "/": an iPhone keeps
+ * the address it was installed with.
  */
 async function guardSignedInPage(
   request: NextRequest,
 ): Promise<{ redirect: Response } | { carry: NextResponse | null }> {
   const { pathname } = request.nextUrl
-  if (!isProtectedPath(pathname)) return { carry: null }
+  const onLanding = pathname === "/"
+  if (!onLanding && !isProtectedPath(pathname)) return { carry: null }
 
   const config = resolveSupabaseClientConfig(
     process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -76,9 +83,13 @@ async function guardSignedInPage(
   } catch {
     signedIn = false
   }
-  if (signedIn) return { carry: response }
+  const staysHere = onLanding ? !signedIn : signedIn
+  if (staysHere) return { carry: response }
 
-  const target = new URL(loginHref(`${pathname}${request.nextUrl.search}`), request.url)
+  const target = new URL(
+    onLanding ? "/home" : loginHref(`${pathname}${request.nextUrl.search}`),
+    request.url,
+  )
   const redirect = NextResponse.redirect(target)
   // Carry any cookie changes (e.g. clearing a dead session) and cache headers.
   response.cookies.getAll().forEach((c) => redirect.cookies.set(c))
