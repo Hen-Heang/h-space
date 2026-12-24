@@ -118,7 +118,7 @@ export default function HabitsPage() {
         )}
       </motion.div>
 
-      {activeHabits.length > 0 && !showForm && (
+      {activeHabits.length > 0 && !showForm && !today.loadFailed && (
         <motion.div variants={itemVariants}>
           <TodayProgress done={today.done} total={today.total} loading={today.loading} />
         </motion.div>

@@ -159,12 +159,15 @@ export function useTodaysTasks() {
     [queryClient, tasksKey],
   )
 
-  // Goal lists show "n of m tasks done" from the goals query; refresh it after
-  // a completion change so Home, Goals and goal detail agree.
-  const invalidateGoals = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: goalsQueryKey(userId) }),
-    [queryClient, userId],
-  )
+  // Other screens load the same tasks for themselves: goal lists ("n of m tasks
+  // done"), a goal's page, the calendar and the timeline. Refresh them after a
+  // completion change so they all agree, also when Undo is pressed on one of them.
+  const refreshOtherScreens = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: goalsQueryKey(userId) })
+    void queryClient.invalidateQueries({ queryKey: ["goal"] })
+    void queryClient.invalidateQueries({ queryKey: ["calendar-tasks"] })
+    void queryClient.invalidateQueries({ queryKey: ["timeline", "tasks"] })
+  }, [queryClient, userId])
 
   const toggleGoal = useCallback(
     (goalId: string) => {
@@ -229,7 +232,7 @@ export function useTodaysTasks() {
       patchTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, ...patch } : t)))
       try {
         await tasksApi.update(taskId, patch)
-        void invalidateGoals()
+        refreshOtherScreens()
         return true
       } catch (e) {
         patchTasks((prev) => prev.map((t) => (t.id === taskId ? before : t)))
@@ -239,7 +242,7 @@ export function useTodaysTasks() {
         return false
       }
     },
-    [queryClient, tasksKey, patchTasks, invalidateGoals],
+    [queryClient, tasksKey, patchTasks, refreshOtherScreens],
   )
 
   /**
@@ -265,7 +268,7 @@ export function useTodaysTasks() {
         showAs(patch)
         try {
           await tasksApi.update(taskId, patch)
-          void invalidateGoals()
+          refreshOtherScreens()
         } catch (e) {
           showAs({ status: "completed", completed: true })
           toast.error("Could not undo", {
@@ -281,7 +284,7 @@ export function useTodaysTasks() {
         action: { label: "Undo", onClick: () => void undo() },
       })
     },
-    [queryClient, tasksKey, handleToggleTaskCompletion, invalidateGoals],
+    [queryClient, tasksKey, handleToggleTaskCompletion, refreshOtherScreens],
   )
 
   const handleMarkAllCompleted = useCallback(async () => {
@@ -293,7 +296,7 @@ export function useTodaysTasks() {
     try {
       await Promise.all(ids.map((id) => tasksApi.update(id, patch)))
       patchTasks((prev) => prev.map((t) => (ids.includes(t.id) ? { ...t, ...patch } : t)))
-      void invalidateGoals()
+      refreshOtherScreens()
       setUndoneIds(ids)
       const n = ids.length
       toast.success("Tasks marked complete", {
@@ -308,7 +311,7 @@ export function useTodaysTasks() {
     } finally {
       setIsMarkingAll(false)
     }
-  }, [tasks, patchTasks, invalidateGoals])
+  }, [tasks, patchTasks, refreshOtherScreens])
 
   const handleUndoMarkAllCompleted = useCallback(async () => {
     if (undoneIds.length === 0) return
@@ -326,12 +329,12 @@ export function useTodaysTasks() {
     patchTasks((prev) => prev.map((t) => (patches.has(t.id) ? { ...t, ...patches.get(t.id) } : t)))
     try {
       await Promise.all([...patches].map(([id, patch]) => tasksApi.update(id, patch)))
-      void invalidateGoals()
+      refreshOtherScreens()
       toast.success("Undone", { description: "Tasks reverted to their previous state." })
     } catch (e) {
       toast.error("Could not undo", { description: getApiErrorMessage(e, "Please try again.") })
     }
-  }, [undoneIds, queryClient, tasksKey, patchTasks, invalidateGoals])
+  }, [undoneIds, queryClient, tasksKey, patchTasks, refreshOtherScreens])
 
   const editTask = useCallback(
     async (taskId: string, title: string) => {

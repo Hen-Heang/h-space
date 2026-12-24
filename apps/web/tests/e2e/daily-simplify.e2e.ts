@@ -546,6 +546,33 @@ for (const vp of VIEWPORTS) {
       expect(row).toMatchObject({ ...earlier, completed: false })
     })
 
+    test("A3b: Undo pressed on the goal's page shows there too", async ({ page }) => {
+      test.skip(shotsOnly)
+      const row = db.tasks.find((t) => t.id === TASK.homeToday)!
+      const progress = (done: number) =>
+        page.getByRole("progressbar", { name: `Tasks (${done}/2)` })
+      // Open the goal's page first, so its tasks are already in memory.
+      await page.goto(`/goals/${GOAL_ID}`)
+      await expect(progress(0)).toBeVisible({ timeout: 90_000 })
+      await primaryNav(page)
+        .getByRole("link", { name: vp.mobile ? "Home" : "Overview" })
+        .click()
+      await page
+        .getByRole("button", { name: 'Mark "Review the synthetic weekly plan" complete' })
+        .click({ timeout: 90_000 })
+      await expect.poll(() => row.status).toBe("completed")
+
+      await page
+        .locator("main")
+        .getByRole("link", { name: /Keep a calm weekly planning routine/ })
+        .first()
+        .click()
+      await expect(progress(1)).toBeVisible()
+      await page.getByRole("button", { name: "Undo", exact: true }).click()
+      await expect(progress(0)).toBeVisible()
+      expect(row.completed).toBe(false)
+    })
+
     test("A4: Delete asks first, and the page works afterwards", async ({ page }) => {
       test.skip(shotsOnly)
       const title = "Review the synthetic weekly plan"
@@ -586,6 +613,26 @@ for (const vp of VIEWPORTS) {
       await page.getByRole("button", { name: /^Undo today's check-in/ }).click()
       await expect(checkIn).toBeVisible()
       await expect.poll(() => db.kori_habit_checkins.length).toBe(0)
+    })
+
+    test("A5b: a habit whose check-ins can't be loaded isn't shown as not done", async ({
+      page,
+    }) => {
+      test.skip(shotsOnly)
+      const checkins = "**/rest/v1/kori_habit_checkins?**"
+      await page.route(checkins, (route) =>
+        route.fulfill({ status: 500, json: { message: "Synthetic failure" } }),
+      )
+      await page.goto("/home")
+      const retry = page.getByRole("button", { name: "Try again to load Read ten synthetic pages" })
+      await expect(retry).toBeVisible({ timeout: 90_000 })
+      await shot(page, `${vp.name}-home-habit-unknown`)
+      const checkIn = page.getByRole("button", { name: /^Check in Read ten/ })
+      await expect(checkIn).toHaveCount(0)
+
+      await page.unroute(checkins)
+      await retry.click()
+      await expect(checkIn).toBeVisible()
     })
 
     test("B0: write something down in the Inbox", async ({ page }) => {

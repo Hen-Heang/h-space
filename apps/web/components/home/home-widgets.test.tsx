@@ -5,20 +5,23 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { Habit } from "@/lib/types"
 
-// Synthetic habits only. `streaks` maps habit id → current streak; `done` and
-// `saving` list the habits checked in today and those still being saved.
+// Synthetic habits only. `streaks` maps habit id → current streak; `done`,
+// `saving` and `unknown` list the habits checked in today, those still being
+// saved, and those whose check-ins couldn't be loaded.
 const TODAY = "2026-11-09"
 const NO_HABITS = {
   habits: [] as Habit[],
   streaks: {} as Record<string, number>,
   done: [] as string[],
   saving: [] as string[],
+  unknown: [] as string[],
   loading: false,
   error: "",
   loadFailed: false,
 }
 const habitState = vi.hoisted(() => ({}) as typeof NO_HABITS)
 const toggleCheckin = vi.hoisted(() => vi.fn())
+const refetchCheckins = vi.hoisted(() => vi.fn())
 Object.assign(habitState, NO_HABITS)
 
 vi.mock("@/hooks/useHabits", () => ({
@@ -35,6 +38,8 @@ vi.mock("@/hooks/useHabits", () => ({
       : [],
     currentStreak: habitState.streaks[habitId] ?? 0,
     loading: false,
+    loadFailed: habitState.unknown.includes(habitId),
+    refetch: () => refetchCheckins(habitId),
     pendingDates: new Set(habitState.saving.includes(habitId) ? [TODAY] : []),
     toggleCheckin: (date: string) => toggleCheckin(habitId, date),
   }),
@@ -46,6 +51,7 @@ import { TodayHabitCheckins } from "./TodayHabitCheckins"
 afterEach(() => {
   cleanup()
   toggleCheckin.mockReset()
+  refetchCheckins.mockReset()
   Object.assign(habitState, NO_HABITS)
 })
 
@@ -146,6 +152,20 @@ describe("TodayHabitCheckins", () => {
     habitState.habits = habitState.habits.slice(0, 5)
     render(<TodayHabitCheckins />)
     expect(screen.queryByRole("link", { name: /more habit/ })).toBeNull()
+  })
+
+  it("doesn't show a habit as not done when its check-ins couldn't be loaded", () => {
+    habitState.habits = [habit("h1", "Read"), habit("h2", "Walk")]
+    habitState.unknown = ["h1"]
+    render(<TodayHabitCheckins />)
+
+    expect(screen.queryByRole("button", { name: "Check in Read for today" })).toBeNull()
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load")
+    fireEvent.click(screen.getByRole("button", { name: "Try again to load Read" }))
+    expect(refetchCheckins.mock.calls).toEqual([["h1"]])
+    expect(toggleCheckin).not.toHaveBeenCalled()
+    // The other habit still works.
+    expect(screen.getByRole("button", { name: "Check in Walk for today" })).toBeTruthy()
   })
 
   it("says when habits couldn't be loaded, instead of 'no habits'", () => {

@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react"
 import { CheckCircle2, Circle } from "lucide-react"
 
 import { CATEGORY_ICONS } from "@/components/habits/categoryMeta"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { RowList } from "@/components/ui/row-list"
 import { toCheckinDate, useHabitCheckins, useHabits } from "@/hooks/useHabits"
@@ -18,13 +19,34 @@ import { CompactSummary, HOME_LINK, HOME_ROW } from "./home-primitives"
 const VISIBLE_LIMIT = 5
 
 function HabitCheckinRow({ habit }: { habit: Habit }) {
-  const { checkins, currentStreak, loading, pendingDates, toggleCheckin } = useHabitCheckins(
-    habit.id,
-    habit.startedAt,
-  )
+  const { checkins, currentStreak, loading, loadFailed, refetch, pendingDates, toggleCheckin } =
+    useHabitCheckins(habit.id, habit.startedAt)
   const today = toCheckinDate()
   const doneToday = isDoneOn(checkins, today)
   const Icon = CATEGORY_ICONS[habit.category]
+
+  // Unknown isn't "not done": no circle to tap until the check-ins are here.
+  if (loadFailed)
+    return (
+      <li className={HOME_ROW}>
+        <Icon size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+        <div className="min-w-0 flex-1">
+          <p className="line-clamp-2 break-words text-base text-foreground">{habit.label}</p>
+          <p role="alert" className="text-sm text-destructive">
+            Couldn&apos;t load today&apos;s check-in.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="shrink-0"
+          aria-label={`Try again to load ${habit.label}`}
+          onClick={() => void refetch()}
+        >
+          Try again
+        </Button>
+      </li>
+    )
 
   return (
     // No entrance animation: rows are simply there on page load. `layout`

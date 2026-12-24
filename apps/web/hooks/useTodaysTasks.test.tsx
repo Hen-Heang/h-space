@@ -52,7 +52,7 @@ function setup() {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   )
-  return renderHook(() => useTodaysTasks(), { wrapper })
+  return { ...renderHook(() => useTodaysTasks(), { wrapper }), queryClient }
 }
 
 beforeEach(() => {
@@ -174,6 +174,29 @@ describe("useTodaysTasks completion with Undo (for lists of open tasks, such as 
     )
     // Goal cards count open tasks, so they load again too.
     await waitFor(() => expect(api.goalsList.mock.calls.length).toBeGreaterThan(goalFetches))
+  })
+
+  // Each of these screens keeps its own copy of the task, and Undo can be
+  // pressed while it is open.
+  it.each([
+    ["the goal's page", ["goal", "g1", "tasks"]],
+    ["the calendar", ["calendar-tasks", "personal"]],
+    ["the timeline", ["timeline", "tasks", "user-a", { from: "a", to: "b" }]],
+  ])("completing and Undo both refresh %s", async (_screen, queryKey) => {
+    api.tasksRange.mockResolvedValueOnce([task("t1", { goal_id: "g1" })])
+    const { result, queryClient } = setup()
+    await waitFor(() => expect(result.current.totalCount).toBe(1))
+    const outdated = () => queryClient.getQueryState(queryKey)?.isInvalidated
+
+    queryClient.setQueryData(queryKey, [])
+    await act(() => result.current.completeWithUndo("t1"))
+    expect(outdated()).toBe(true)
+
+    // The screen has loaded the completed task in the meantime.
+    queryClient.setQueryData(queryKey, [])
+    expect(outdated()).toBe(false)
+    await act(async () => lastMessage("success").action.onClick())
+    expect(outdated()).toBe(true)
   })
 
   it("Undo re-opens an older task that never had a status", async () => {
