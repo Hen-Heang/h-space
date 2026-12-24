@@ -4,19 +4,19 @@
 
 - **Updated:** 2026-12-24, second snapshot of the day.
 - **Daily-use fixes (branch `fix/app-review-daily-use`, which starts from `fix/app-review-bugs`):** the owner asked for the next four findings of the app review, with tests. The new tests were also run against the old code: the ones that cover a change fail there.
-  1. **Undo on Home:** completing a task in Today shows "Task completed" with **Undo** for 8 seconds, also after moving to another page. Undo brings back the earlier status, such as "blocked" with its reason (`completeWithUndo` in `hooks/useTodaysTasks.ts`).
+  1. **Undo on Home:** completing a task in Today shows "Task completed" with **Undo** for 8 seconds, also after moving to another page. Undo brings back the earlier status, such as "blocked" with its reason (`completeWithUndo` in `hooks/useTodaysTasks.ts`). Goal pages, the calendar and the timeline keep their own copy of the tasks, so both steps refresh them.
   2. **Delete asks first:** tasks (Planner, a goal's Tasks and Plan tabs, the task sheet) and routines open the question that goals already had (`DeleteConfirmDialog`, `DeleteTaskDialog`).
-  3. **Habits on Home:** today's check-ins are between Today and Goals (`TodayHabitCheckins`, up to five, then a link to the rest).
+  3. **Habits on Home:** today's check-ins are between Today and Goals (`TodayHabitCheckins`, up to five, then a link to the rest). A habit whose check-ins can't be loaded shows "Try again" instead of an empty circle, here and under Growth.
   4. **Inbox:** the page has a field to add an item (`InboxComposer`). Enter adds, Shift+Enter starts a new line, and the Enter that finishes a Korean syllable doesn't add. Text that isn't added yet stays in memory per user (`hooks/useInboxDraft.ts`), so a failed save or a look at another page doesn't lose it.
   5. **The installed app opens on Home:** `start_url` is `/home`, and the manifest's `id` is `/`, so installed copies stay the same app. An iPhone keeps the start page it was installed with, so `proxy.ts` also sends a signed-in visitor from `/` to Home.
-- **Checks for the daily-use fixes:** 3,026 unit tests, the type check, ESLint, Prettier and the build pass locally. Browser checks used made-up data, in Chrome and in WebKit (Safari's engine). Not tested: a real iPhone and a real account.
+- **Checks for the daily-use fixes:** 3,036 unit tests, the type check, ESLint, Prettier and the build pass locally. Browser checks used made-up data, in Chrome and in WebKit (Safari's engine). Not tested: a real iPhone and a real account.
 - **Before that, on `fix/app-review-bugs`:** five bugs from the same review (Settings, failed loads, a new day in an open app, the Recovery lock, the offline screen). Details are in the first 2026-12-24 entry of `HANDOFF_HISTORY.md`.
 - **`main` is at `b092da16` (#197).**
 - **Database:** nothing was read or changed in either session. According to the 2026-12-10 snapshot, live Supabase still lacks the MFA, `kori_app_access` and SEC-RPC-1 migrations.
 
 ## Current focus
 
-1. **Review and merge in this order:** `fix/app-review-bugs`, then `fix/app-review-daily-use`. To run either locally, do `pnpm install` first: the checkout moved from an old branch to the latest `main`.
+1. **Merge #200** (`fix/app-review-daily-use`) with "Merge pull request", not "Squash". It already contains #198 (`fix/app-review-bugs`), which GitHub then marks as merged too. #199 (the MCP sign-in hook file) doesn't depend on them. To run the app locally, do `pnpm install` first: the checkout moved from an old branch to the latest `main`.
 2. **After it is deployed, check on a real iPhone:** the installed app opens on Home, the offline screen (airplane mode, then tap a tab), the new day after a night, and that notifications still arrive.
 3. **Security migrations (owner decision, needs Orbit's OK):** apply them one at a time, SEC-RPC-1 first (`docs/DATABASE_AUDIT_2026-12-07.md`).
 4. **Owner decision:** when the privacy settings can't be loaded, all of Recovery stays closed, the Urge page included. Should the Urge page stay reachable then?
