@@ -15,6 +15,7 @@ import {
   withCheckin,
 } from "@/lib/habits"
 import { milestonePhase, nextMilestone } from "@/lib/milestones"
+import { useAppDay } from "@/hooks/useAppDay"
 import { useLogActivity } from "@/hooks/useLogActivity"
 import type { Habit, HabitCategory, HabitCheckIn } from "@/lib/types"
 
@@ -30,7 +31,7 @@ export function useHabits() {
   const queryClient = useQueryClient()
   const key = habitsQueryKey(userId)
 
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isError, isLoadingError } = useQuery({
     queryKey: key,
     queryFn: habitsApi.getHabits,
     enabled: userId != null,
@@ -73,6 +74,8 @@ export function useHabits() {
     activeHabits,
     loading: isPending,
     error: isError ? "Failed to load habits." : "",
+    /** Never loaded, so an empty list means "unknown". */
+    loadFailed: isLoadingError,
     addHabit,
     updateHabit,
     deleteHabit,
@@ -85,6 +88,8 @@ export function toCheckinDate(date: Date = new Date()): string {
 }
 
 export function useHabitCheckins(habitId: string | null, startedAt?: string) {
+  // Streaks, "done today" and the week strip are worked out while rendering.
+  useAppDay()
   const queryClient = useQueryClient()
   const key = habitCheckinsQueryKey(habitId)
   const { logActivity } = useLogActivity("habits")
@@ -162,6 +167,7 @@ export function useHabitCheckins(habitId: string | null, startedAt?: string) {
  * queries the cards use, so it adds no requests and follows their taps.
  */
 export function useHabitsDoneToday(habits: Habit[]) {
+  useAppDay()
   const today = toCheckinDate()
   return useQueries({
     queries: habits.map((habit) => ({

@@ -16,6 +16,7 @@ import {
   FinanceErrorState,
   MonthSelector,
 } from "@/components/finance/ui/finance-primitives"
+import { useAppDay } from "@/hooks/useAppDay"
 import { ApiError } from "@/lib/api/finance-client"
 import { dateKeyInTimeZone } from "@/lib/date-key"
 import { monthKey, monthLabel } from "@/lib/finance-month"
@@ -77,6 +78,8 @@ export function FinanceOverview({
   initialSummary?: FinanceOverviewSummary
 }) {
   const [monthOffset, setMonthOffset] = useState(0)
+  // On the 1st, an app that stayed open moves on to the new month.
+  useAppDay()
   const month = monthKey(monthOffset)
   const label = monthLabel(monthOffset)
   const overview = useQuery({

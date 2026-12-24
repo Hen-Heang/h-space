@@ -6,6 +6,7 @@ import { ActiveGoalsCard } from "@/components/home/ActiveGoalsCard"
 import { AppShortcut, HOME_LINK } from "@/components/home/home-primitives"
 import { TodayTasksCard } from "@/components/home/TodayTasksCard"
 import { PageSection } from "@/components/ui/page-section"
+import { useAppDay } from "@/hooks/useAppDay"
 import { useProfileImage } from "@/hooks/useProfileImage"
 import { useVocabDueCount } from "@/hooks/useVocab"
 import { FLASHCARD_REVIEW_HREF, flashcardReviewLabel } from "@/lib/home-dashboard"
@@ -37,6 +38,8 @@ function getTodayLabel() {
 // existing query caches; there is no dashboard-specific endpoint or table.
 
 export default function HomePage() {
+  // The date and greeting below are worked out while rendering.
+  useAppDay()
   // Shares the avatar's cached profile fetch; no name yet → plain greeting.
   const { firstName } = useProfileImage()
   // Same cached count Vocabulary uses; shown only once it is known and > 0.

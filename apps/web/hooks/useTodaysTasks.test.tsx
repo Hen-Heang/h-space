@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, renderHook, waitFor } from "@testing-library/react"
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -58,7 +58,10 @@ beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
 })
-afterEach(() => localStorage.clear())
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+})
 
 describe("useTodaysTasks completion (B1: status and completed stay in step)", () => {
   it("completes a task with taskCompletionPatch — status 'completed', not just the boolean", async () => {
@@ -138,5 +141,24 @@ describe("useTodaysTasks goal filter", () => {
     await waitFor(() => expect(result.current.totalCount).toBe(1))
     expect(result.current.isFiltered).toBe(false)
     expect(result.current.hiddenByFilterCount).toBe(0)
+  })
+})
+
+describe("useTodaysTasks in an app left open overnight", () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 24, 21, 0))
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it("moves yesterday's unfinished task to Overdue", async () => {
+    api.tasksRange.mockResolvedValueOnce([task("t1")])
+    const { result } = setup()
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(result.current.groups.anytime.map((t) => t.id)).toEqual(["t1"])
+
+    await act(() => vi.advanceTimersByTimeAsync(11 * 60 * 60_000))
+    expect(result.current.groups.anytime).toEqual([])
+    expect(result.current.groups.overdue.map((t) => t.id)).toEqual(["t1"])
   })
 })

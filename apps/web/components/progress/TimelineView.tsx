@@ -8,6 +8,7 @@ import { LogActivityDialog } from "@/components/timeline/LogActivityDialog"
 import { TimelineFilters } from "@/components/timeline/TimelineFilters"
 import { ErrorBanner } from "@/components/ui/error-banner"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useAppDay } from "@/hooks/useAppDay"
 import { useTimeline } from "@/hooks/useTimeline"
 import { useSessionTimer } from "@/hooks/useSessionTimer"
 import {
@@ -25,6 +26,8 @@ import { filterTimelineEntries, groupTimelineByDay, type TimelineKind } from "@/
  */
 export function TimelineView() {
   useSessionTimer("timeline")
+  // The day headings say "Today" and "Yesterday".
+  useAppDay()
   const [granularity, setGranularity] = useState<DateRangeGranularity>("day")
   const [anchorDate, setAnchorDate] = useState(new Date())
   const [kind, setKind] = useState<TimelineKind | "all">("all")

@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
+import { LoadError } from "@/components/ui/load-error"
 import { DeleteConfirmDialog } from "@/components/goals/DeleteConfirmDialog"
 import { EditGoalSlidePanel } from "@/components/goals/EditGoalSlidePanel"
 import { GoalList } from "@/components/goals/GoalList"
@@ -20,6 +21,7 @@ export default function GoalsPage() {
   const {
     sortedGoals,
     isLoading,
+    loadFailed,
     isDeleting,
     goalToDelete,
     showDeleteDialog,
@@ -86,9 +88,24 @@ export default function GoalsPage() {
     toast.success("Goal updated")
   }, [fetchGoals])
 
+  const header = (
+    <GoalsHubHeader description="Plan goals, track deadlines, and manage what you're working toward." />
+  )
+
+  // No filter counts and no empty state here: after a failed load both would
+  // say that there are no goals.
+  if (loadFailed) {
+    return (
+      <div className="space-y-6 pb-12">
+        {header}
+        <LoadError title="Couldn't load your goals" onRetry={() => void fetchGoals()} />
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6 pb-12">
-      <GoalsHubHeader description="Plan goals, track deadlines, and manage what you're working toward." />
+      {header}
 
       <div className="min-w-0 space-y-6">
         {/* Filter. Full width on phones, each option sized by its label

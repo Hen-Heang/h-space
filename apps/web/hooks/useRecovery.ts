@@ -45,6 +45,14 @@ export const recoveryPrivacyQueryKey = (userId?: string | null) =>
 export const recoveryWeeklyReviewsQueryKey = (habitId?: string | null) =>
   ["recovery", "weekly-reviews", habitId] as const
 
+/**
+ * `loading` for a query that needs a habit. TanStack keeps a disabled query
+ * pending for good, so on `isPending` alone a page with no habit showed its
+ * skeleton forever. With no habit there is nothing to wait for.
+ */
+const isHabitQueryLoading = (habitId: string | null, isPending: boolean) =>
+  habitId != null && isPending
+
 // Triggers are global per user (not per-habit) — the same "after a stressful
 // meeting" trigger can apply across habits, so it's one flat, reusable list.
 export function useRecoveryTriggers() {
@@ -225,7 +233,7 @@ export function useRecoveryEvents(habitId: string | null) {
     lastEventAt: lastEventTimestamp(events),
     rodeOutCount: rodeOutCount(events),
     lastSlipAt: lastSlip?.occurredAt ?? null,
-    loading: isPending,
+    loading: isHabitQueryLoading(habitId, isPending),
     error: isError ? "Failed to load check-ins." : "",
     logEvent,
     annotateEvent,
@@ -281,7 +289,7 @@ export function useRecoveryPlans(habitId: string | null) {
   return {
     plans,
     duePlans,
-    loading: isPending,
+    loading: isHabitQueryLoading(habitId, isPending),
     error: isError ? "Failed to load plans." : "",
     addPlan,
     reviewPlan,
@@ -310,7 +318,7 @@ export function useRecoveryDailyCheckIns(habitId: string | null) {
 
   return {
     checkIns: data ?? [],
-    loading: isPending,
+    loading: isHabitQueryLoading(habitId, isPending),
     error: isError ? "Failed to load daily check-ins." : "",
     saveCheckIn,
   }
@@ -334,7 +342,7 @@ export function useRecoveryProtection(habitId: string | null) {
 
   return {
     items: data ?? [],
-    loading: isPending,
+    loading: isHabitQueryLoading(habitId, isPending),
     error: isError ? "Failed to load the protection plan." : "",
     saveItem,
   }
@@ -344,7 +352,7 @@ export function useRecoveryPrivacy() {
   const userId = getUserId()
   const queryClient = useQueryClient()
   const key = recoveryPrivacyQueryKey(userId)
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isError, refetch } = useQuery({
     queryKey: key,
     queryFn: recoveryApi.getPrivacySettings,
     enabled: userId != null,
@@ -366,6 +374,7 @@ export function useRecoveryPrivacy() {
     settings: data,
     loading: isPending,
     error: isError ? "Failed to load privacy settings." : "",
+    refetch,
     saveSettings,
     exportData,
     deleteAllData,
@@ -395,7 +404,7 @@ export function useRecoveryWeeklyReviews(habitId: string | null) {
 
   return {
     reviews: data ?? [],
-    loading: isPending,
+    loading: isHabitQueryLoading(habitId, isPending),
     error: isError ? "Failed to load weekly reviews." : "",
     saveReview,
   }

@@ -6,6 +6,7 @@ import { toast } from "sonner"
 
 import { goalsApi, tasksApi, getApiErrorMessage, type CreateTaskPayload } from "@/lib/api"
 import { getUserId } from "@/lib/auth-store"
+import { useAppDay } from "@/hooks/useAppDay"
 import { goalsQueryKey } from "@/hooks/useGoals"
 import { taskCompletionPatch, todayInAppTimezone } from "@/lib/task-status"
 import type { Task } from "@/lib/tasks"
@@ -41,8 +42,8 @@ const sortTasks = (tasks: Task[]): Task[] =>
   })
 
 // Keep today's tasks plus any still-incomplete task carried over from earlier days.
-const isDueTodayOrCarriedOver = (t: Task, today: Date): boolean => {
-  const endOk = !!t.end_date && new Date(t.end_date) >= today
+const isDueTodayOrCarriedOver = (t: Task, todayStart: number): boolean => {
+  const endOk = !!t.end_date && new Date(t.end_date).getTime() >= todayStart
   return endOk || !t.completed
 }
 
@@ -84,6 +85,7 @@ export function useTodaysTasks() {
     data: rawTasks = [],
     isPending,
     isError,
+    isLoadingError,
   } = useQuery({
     queryKey: tasksKey,
     queryFn: () => tasksApi.range({ to: endOfTodayIso() }),
@@ -121,11 +123,16 @@ export function useTodaysTasks() {
     setSelectionReady(true)
   }, [userId, goals])
 
+  // A new day renders this again, and the lists below depend on its date: a
+  // task left from yesterday moves from Today to Overdue.
+  useAppDay()
+  const todayStart = startOfToday().getTime()
+
   // Today's tasks before the goal filter: due today or carried over.
-  const dueTasks = useMemo(() => {
-    const today = startOfToday()
-    return rawTasks.filter((t) => isDueTodayOrCarriedOver(t, today))
-  }, [rawTasks])
+  const dueTasks = useMemo(
+    () => rawTasks.filter((t) => isDueTodayOrCarriedOver(t, todayStart)),
+    [rawTasks, todayStart],
+  )
 
   // Derived visible list: due/carried-over + selected goal (standalone always shown), sorted.
   const tasks = useMemo(
@@ -321,12 +328,10 @@ export function useTodaysTasks() {
 
   const groups = useMemo(() => {
     const now = new Date()
-    const todayStart = new Date(now)
-    todayStart.setHours(0, 0, 0, 0)
     const nowStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:00`
 
     const isCarriedOver = (t: Task) =>
-      !t.completed && !!t.end_date && new Date(t.end_date) < todayStart
+      !t.completed && !!t.end_date && new Date(t.end_date).getTime() < todayStart
 
     const isOverdue = (t: Task) =>
       isCarriedOver(t) ||
@@ -343,12 +348,14 @@ export function useTodaysTasks() {
       else scheduled.push(t)
     }
     return { overdue, scheduled, anytime, completed, isOverdue }
-  }, [tasks])
+  }, [tasks, todayStart])
 
   return {
     tasks,
     loading: isPending,
     error: isError ? "Failed to load tasks." : "",
+    /** Never loaded, so an empty list means "unknown". */
+    loadFailed: isLoadingError,
     availableGoals,
     selectedGoalIds,
     isFiltered,

@@ -1,6 +1,5 @@
 "use client"
 
-import { useMemo } from "react"
 import Link from "next/link"
 import { CalendarClock } from "lucide-react"
 
@@ -23,16 +22,13 @@ import { cn } from "@/lib/utils"
 export function UpcomingDeadlines({ limit = 5 }: { limit?: number }) {
   const { sortedGoals, isLoading, isError } = useGoals()
 
-  const upcoming = useMemo(
-    () =>
-      sortedGoals
-        .filter((g) => g.status !== "completed" && g.status !== "archived" && g.target_date)
-        .map((goal) => ({ goal, info: calculateGoalDeadlineInfo(goal) }))
-        .filter(({ info }) => info.status !== "completed")
-        .sort((a, b) => a.info.daysRemaining - b.info.daysRemaining)
-        .slice(0, limit),
-    [sortedGoals, limit],
-  )
+  // Not memoized by goal: the days left also depend on today's date.
+  const upcoming = sortedGoals
+    .filter((g) => g.status !== "completed" && g.status !== "archived" && g.target_date)
+    .map((goal) => ({ goal, info: calculateGoalDeadlineInfo(goal) }))
+    .filter(({ info }) => info.status !== "completed")
+    .sort((a, b) => a.info.daysRemaining - b.info.daysRemaining)
+    .slice(0, limit)
 
   return (
     <DashboardCard title="Upcoming deadlines" icon={CalendarClock}>

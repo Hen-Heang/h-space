@@ -11,7 +11,7 @@ export const remindersQueryKey = (userId?: string | null, params?: ReminderListP
 
 export function useReminders(params: ReminderListParams = {}) {
   const userId = getUserId()
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isError, isLoadingError } = useQuery({
     queryKey: remindersQueryKey(userId, params),
     queryFn: () => remindersApi.list(params),
     enabled: userId != null,
@@ -21,6 +21,8 @@ export function useReminders(params: ReminderListParams = {}) {
     reminders: (data ?? []) as Reminder[],
     loading: isPending,
     error: isError ? "Failed to load reminders." : "",
+    /** Never loaded, so an empty list means "unknown". */
+    loadFailed: isLoadingError,
   }
 }
 

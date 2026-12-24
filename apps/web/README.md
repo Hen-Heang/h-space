@@ -529,7 +529,8 @@ public/            icons/ (H-Space app icon set — scripts/generate-app-icons.m
   interview-history.ts  exam-strategy.ts  ...
 public/            icons/ (generated app icons + h-space-mark.svg), hengo-icon.png
                    (Hengo Learning / AI Coach avatar),
-                   sw.js (web push service worker), static assets
+                   sw.js (service worker: web push + offline screen), offline.html,
+                   static assets
 ```
 
 ### Docs
@@ -600,7 +601,8 @@ sequenceDiagram
 - **Retrieval (Ask Hengo).** `lib/server/memory-retrieval.ts` runs 9 parallel, bounded queries through the same per-request RLS client and wraps the result in a `<user_data>` block that the system prompt treats as data, never instructions. Citations are resolved server-side against the actual retrieved list, so a fabricated source can't reach the client.
 - **Storage.** Session persists in browser storage under the fixed key `koriai-auth`; the interview script autosaves locally before syncing; roadmap sections and study-plan check-offs persist per device.
 - **Authentication.** Supabase auth with email/password and Google (`signInWithIdToken`). `lib/auth-store.ts` reads the user id synchronously from the persisted session.
-- **Caching.** TanStack Query with staleTime 60 s and no refetch on focus (`components/providers/app-providers.tsx`).
+- **Caching.** TanStack Query with staleTime 60 s and no refetch on focus (`components/providers/app-providers.tsx`). An app left open overnight loads its data again when the new day starts (`lib/app-day.ts`, `NewDayRefresh`).
+- **Offline.** `public/sw.js` shows `public/offline.html` when a page can't be reached. In production it's registered for every signed-in user (`components/providers/register-service-worker.tsx`), not only with notifications on. That page is the only thing it stores: never app pages, API replies or vault data.
 - **Streaming.** SSE with the `start` / `token` / `done` / `error` protocol (kept compatible with the old Spring backend); parsed by `lib/api/sse.ts`.
 - **Error handling.** `lib/api/errors.ts` → `getApiErrorMessage` normalizes supabase-js and fetch errors for hooks and pages; `sonner` surfaces them as toasts. `@sentry/nextjs` is a dependency but is not currently configured or wired up.
 - **Push.** Two delivery channels, both driven from `lib/api/push.ts` and the Settings page: **web push** (`NEXT_PUBLIC_VAPID_KEY`, `public/sw.js`, the `kori-send-push` Edge Function) and **Telegram** (deep-link account linking, `kori_telegram_links`, the `kori-send-telegram` Edge Function). Automated reminders are scheduled server-side in Postgres — `pg_cron` jobs call `kori_send_reviews_due_reminders`, `kori_send_streak_saver_reminders`, and `kori_send_exam_countdown_reminders` every minute, each gated by its own once-per-day dedupe stamp on `kori_profiles`; a shared `kori_dispatch_push` function fans each reminder out to both channels (best-effort per channel, so one failing never blocks the other). This is a from-scratch Postgres port of the old Spring backend's `StudyReminderScheduler` — the migration to Supabase had carried over the data model but dropped the actual scheduling logic.

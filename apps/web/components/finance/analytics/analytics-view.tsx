@@ -13,6 +13,7 @@ import { AnalyticsSummary } from "@/components/finance/analytics/analytics-summa
 import { CashFlowTrendChart } from "@/components/finance/analytics/cash-flow-trend-chart"
 import { CategoryDistribution } from "@/components/finance/analytics/category-distribution"
 import { PaymentMethodBreakdown } from "@/components/finance/analytics/payment-method-breakdown"
+import { useAppDay } from "@/hooks/useAppDay"
 import { entryCountLabel } from "@/lib/finance/overview-display"
 import { monthKey, monthLabel } from "@/lib/finance-month"
 import { analyticsQuery } from "@/lib/query/finance-queries"
@@ -36,6 +37,8 @@ function AnalyticsLoading() {
 // where the money went and how it was paid.
 export function AnalyticsView() {
   const [monthOffset, setMonthOffset] = useState(0)
+  // On the 1st, an app that stayed open moves on to the new month.
+  useAppDay()
   const analytics = useQuery(analyticsQuery(monthKey(monthOffset)))
   const summary = analytics.data ?? null
   const loading = analytics.isPending

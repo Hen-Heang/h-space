@@ -21,7 +21,7 @@ import { calculateGoalDeadlineInfo } from "@/lib/goals"
 // used to close this page now lives in the Learning hub's Library
 // (components/learn/RoadmapLibraryItem) — it's a study plan, not a goal.
 export default function GoalsOverviewPage() {
-  const { sortedGoals } = useGoals()
+  const { sortedGoals, loadFailed } = useGoals()
 
   const activeGoals = useMemo(
     () => sortedGoals.filter((g) => g.status !== "completed" && g.status !== "archived"),
@@ -31,20 +31,23 @@ export default function GoalsOverviewPage() {
     () => sortedGoals.filter((g) => g.status === "completed"),
     [sortedGoals],
   )
-  const overdueGoals = useMemo(
-    () => activeGoals.filter((g) => calculateGoalDeadlineInfo(g).status === "overdue"),
-    [activeGoals],
-  )
+  // Not memoized by goal: what is overdue also depends on today's date.
+  const overdueGoals = activeGoals.filter((g) => calculateGoalDeadlineInfo(g).status === "overdue")
 
   return (
     <div className="space-y-5 pb-12 sm:space-y-6">
       <GoalsHubHeader
         description="A snapshot of your active goals, deadlines, and progress."
-        stats={[
-          { label: "Active", value: String(activeGoals.length) },
-          { label: "Overdue", value: String(overdueGoals.length) },
-          { label: "Completed", value: String(completedGoals.length) },
-        ]}
+        // After a failed load the counts are unknown, not zero.
+        stats={
+          loadFailed
+            ? undefined
+            : [
+                { label: "Active", value: String(activeGoals.length) },
+                { label: "Overdue", value: String(overdueGoals.length) },
+                { label: "Completed", value: String(completedGoals.length) },
+              ]
+        }
       />
 
       {/* Explicit minmax(0, …) tracks: the implicit auto track grows to the
