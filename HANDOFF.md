@@ -2,29 +2,31 @@
 
 ## Snapshot
 
-- **Updated:** 2026-12-24.
-- **Bug fixes from an app review (branch `fix/app-review-bugs`, from `main` at `b092da16`):** the owner asked for five fixes with tests, then approved the commit and a pull request. The new tests were also run against the old code: the ones that cover a bug fail there.
-  1. **Settings:** changing the name erased country, years of experience and learning goal. `userApi.updateDisplayName` now sends only the name (`updateProfile` is gone). After a failed load the page shows an error instead of an empty form that saves defaults.
-  2. **Failed loads:** Goals, a goal's page, Goals overview, and the Morning and Weekly reviews show "Couldn't load … Try again" instead of "No goals yet", "may have been deleted" or zeros (`components/ui/load-error.tsx`, `loadFailed` in the hooks, `isNotFoundError`).
-  3. **New day:** an app left open overnight shows the new date and loads its data again (`lib/app-day.ts`, `useAppDay`, `NewDayRefresh`). Finance moves on to the new month the same way. It waits until nobody has tapped or typed for 5 minutes, and it leaves a study plan with a running timer alone.
-  4. **Recovery:** the lock now fails closed. When the privacy settings can't be loaded, every Recovery page stays behind the PIN or a "Try again" screen, the Urge page included. Plan and Urge no longer load forever without a recovery plan.
-  5. **Offline screen:** `public/sw.js` shows `public/offline.html` when a page can't be reached. In production the worker is now registered for every signed-in user, not only with notifications on. It stores nothing else.
-- **`main` at `b092da16` (#197).** Merged since the 2026-12-10 snapshot: Learning opens on Today (#191), fairer lesson answers (#190), honest review sessions (#189), no dead ends while AI is off (#188), grammar lessons 25–28 (#187), the new logo (#186), calmer Library filters (#192), mixed review and a forgiving streak (#193), no Quick capture (#194), the project hub note (#195), `FINANCE_READ_ONLY` (#196), and no embedded dev-learning-notes (#197).
-- **Database:** nothing was read or changed in this session. According to the 2026-12-10 snapshot, live Supabase still lacks the MFA, `kori_app_access` and SEC-RPC-1 migrations.
+- **Updated:** 2026-12-24, second snapshot of the day.
+- **Daily-use fixes (branch `fix/app-review-daily-use`, which starts from `fix/app-review-bugs`):** the owner asked for the next four findings of the app review, with tests. The new tests were also run against the old code: the ones that cover a change fail there.
+  1. **Undo on Home:** completing a task in Today shows "Task completed" with **Undo** for 8 seconds, also after moving to another page. Undo brings back the earlier status, such as "blocked" with its reason (`completeWithUndo` in `hooks/useTodaysTasks.ts`).
+  2. **Delete asks first:** tasks (Planner, a goal's Tasks and Plan tabs, the task sheet) and routines open the question that goals already had (`DeleteConfirmDialog`, `DeleteTaskDialog`).
+  3. **Habits on Home:** today's check-ins are between Today and Goals (`TodayHabitCheckins`, up to five, then a link to the rest).
+  4. **Inbox:** the page has a field to add an item (`InboxComposer`). Enter adds, Shift+Enter starts a new line, and the Enter that finishes a Korean syllable doesn't add. Text that isn't added yet stays in memory per user (`hooks/useInboxDraft.ts`), so a failed save or a look at another page doesn't lose it.
+  5. **The installed app opens on Home:** `start_url` is `/home`, and the manifest's `id` is `/`, so installed copies stay the same app. An iPhone keeps the start page it was installed with, so `proxy.ts` also sends a signed-in visitor from `/` to Home.
+- **Checks for the daily-use fixes:** 3,026 unit tests, the type check, ESLint, Prettier and the build pass locally. Browser checks used made-up data, in Chrome and in WebKit (Safari's engine). Not tested: a real iPhone and a real account.
+- **Before that, on `fix/app-review-bugs`:** five bugs from the same review (Settings, failed loads, a new day in an open app, the Recovery lock, the offline screen). Details are in the first 2026-12-24 entry of `HANDOFF_HISTORY.md`.
+- **`main` is at `b092da16` (#197).**
+- **Database:** nothing was read or changed in either session. According to the 2026-12-10 snapshot, live Supabase still lacks the MFA, `kori_app_access` and SEC-RPC-1 migrations.
 
 ## Current focus
 
-1. **Review and merge the pull request for `fix/app-review-bugs`.** To run it locally, do `pnpm install` first: the checkout moved from an old branch to the latest `main`.
-2. **After it is deployed, check on a real iPhone:** the offline screen (airplane mode, then tap a tab), the new day after a night, and that notifications still arrive.
+1. **Review and merge in this order:** `fix/app-review-bugs`, then `fix/app-review-daily-use`. To run either locally, do `pnpm install` first: the checkout moved from an old branch to the latest `main`.
+2. **After it is deployed, check on a real iPhone:** the installed app opens on Home, the offline screen (airplane mode, then tap a tab), the new day after a night, and that notifications still arrive.
 3. **Security migrations (owner decision, needs Orbit's OK):** apply them one at a time, SEC-RPC-1 first (`docs/DATABASE_AUDIT_2026-12-07.md`).
-4. **Review findings that aren't fixed yet:**
-   - Habits: the daily check-in is hidden under More › Growth; put it on Home.
-   - Completing a task on Home has no undo, and Delete works without asking.
+4. **Owner decision:** when the privacy settings can't be loaded, all of Recovery stays closed, the Urge page included. Should the Urge page stay reachable then?
+5. **Review findings that aren't fixed yet:**
    - My Apps, Growth and Memory aren't in the desktop sidebar, and the search hint shows "⌘K" on Windows.
-   - Inbox: nothing in the app can add an item since #194. Add an input or hide the tab.
-   - `start_url` in `public/site.webmanifest` should be `/home`; the installed app shows the landing page first.
-   - Polish: landing and login still promise AI and notes; cut-off day labels on the Progress chart; fields without labels on the new goal and new phrase forms; a dark status bar over the light app when the phone is in dark mode.
-5. **Carried over from 2026-12-10, not checked again:** the Planner, Finance and Memory screen merges; Growth and Learning follow-ups; one source of truth for Finance; `OPENAI_API_KEY` in Vercel; `RESEND_FROM_EMAIL`; the H-Vault security review and its production setup. Details are in `HANDOFF_HISTORY.md`.
+   - These still act at once, without a question: a saved template in Finance (the X on its chip), "Stop tracking" on a goal's learning metric, own tasks in the exam plan (hidden while AI is off), and removing a member from a shared goal.
+   - The task field on the Tasks page doesn't check for a Korean syllable that is still open when Enter is pressed. `InboxComposer` shows how.
+   - Contrast in the light theme is just under the 4.5:1 that small text needs: red text on the light red tint ("Overdue", the Delete button) has 4.31:1, and green success messages have 4.25:1.
+   - Polish: landing and login still promise AI and notes; cut-off day labels on the Progress chart; fields without labels on the new goal and new phrase forms; a dark status bar over the light app when the phone is in dark mode; titles in the Inbox list skip a heading level.
+6. **Carried over from 2026-12-10, not checked again:** the Planner, Finance and Memory screen merges; Growth and Learning follow-ups; one source of truth for Finance; `OPENAI_API_KEY` in Vercel; `RESEND_FROM_EMAIL`; the H-Vault security review and its production setup. Details are in `HANDOFF_HISTORY.md`.
 
 ## Notes for the next session
 
@@ -39,10 +41,12 @@
 - **There's no Neon connection in Claude sessions.** Supabase is reachable through the MCP server. Run read-only SQL only, and only with the owner's approval for that run.
 - **Builds on this machine** need `NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS=1` (Geist font fetch), also for `pnpm build`.
 - **Synthetic UI runs:**
-  - Start `next dev` with the TLS flag above. The sweep mocks Supabase REST itself.
-  - Run Playwright with `PLAYWRIGHT_BASE_URL`, system Chrome (`PLAYWRIGHT_EXECUTABLE_PATH`) and `--workers=1`.
+  - Since 2026-12-10 `proxy.ts` asks Supabase Auth who is signed in before it sends a page, so the signed-in specs all ended on `/login`. `tests/e2e/auth-stand-in.mjs` now answers it, and `seedSyntheticSession` sets a real cookie. Fixed that way: `daily-simplify` and `ui-route-sweep`. **Still to move to `seedSyntheticSession`:** the specs that seed the session themselves (`ask-hengo-entry`, `finance-*`, `interview-*`, `shell-sticky`, `work-korean`).
+  - Playwright starts the stand-in and `next dev` by itself; set the TLS flag above. With `PLAYWRIGHT_BASE_URL`, start both yourself (the header of `auth-stand-in.mjs` says how). The specs mock Supabase REST themselves.
+  - Use system Chrome (`PLAYWRIGHT_EXECUTABLE_PATH`) and `--workers=1`.
   - Route sweep: `UI_SWEEP=1 UI_SWEEP_ROUTES=a,b` (query routes work, e.g. `vocab?type=phrases`; an empty entry, `UI_SWEEP_ROUTES=,`, means `/`), `UI_SWEEP_WIDTHS=390,1440`, `UI_SWEEP_LABEL=x`, optional `UI_SWEEP_DARK=1`.
 - **Stopping a background `next dev`:** a task stop can leave the node server running. It holds the port and locks the worktree folder. Kill it by port.
 - **Full `pnpm test`** can hit random 5-second timeouts under load. Run a failed file on its own before looking for a bug.
 - **Playwright against `next start`:** open at most six pages at once. With twelve, script files stop arriving and every page stays blank, which looks like an app bug.
+- **Pages scroll smoothly.** In a browser script, scroll with `behavior: "instant"` before a tap. Otherwise Playwright can tap while the page still moves, and it hits the row next to the button.
 - **WebKit (Safari's engine) on `http://127.0.0.1`** loads no scripts, because the CSP has `upgrade-insecure-requests`. Put a small proxy in front that removes only that rule.
