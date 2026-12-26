@@ -20,6 +20,7 @@ export const APP_ROUTE_PREFIXES = [
   "history",
   "home",
   "inbox",
+  "insights",
   "interview",
   "korean-coach",
   "learn",

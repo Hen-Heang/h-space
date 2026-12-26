@@ -72,7 +72,10 @@ export function registerUpdateTaskTool(server: McpServer, ctx: McpContext): void
         }
 
         const today = todayInAppTimezone()
-        const patch: Record<string, unknown> = { updated_by: ctx.userId }
+        const patch: Record<string, unknown> = {
+          updated_by: ctx.userId,
+          updated_at: new Date().toISOString(),
+        }
         if (title !== undefined) patch.title = title
         if (description !== undefined) patch.description = description
         if (startDate !== undefined) patch.start_date = startDate

@@ -20,6 +20,7 @@ import {
   navItem,
   navSections,
   primarySections,
+  secondaryNavItems,
   sectionRoutePrefixes,
   shippedItems,
   todayItem,
@@ -28,6 +29,7 @@ import {
   workspaceTabs,
   type NavItem,
 } from "./navigation"
+import * as navigationModule from "./navigation"
 
 function active(pathname: string, id: string, search?: string) {
   return isNavigationItemActive({ pathname, searchParams: search, item: navItem(id) })
@@ -53,23 +55,36 @@ describe("nav model integrity", () => {
 
   // Notes is retired by default (NEXT_PUBLIC_FEATURE_NOTES unset), so the
   // "memory" workspace is Memory. The flag-on shape is covered at the end.
-  it("labels the sections as the seven H-Space workspaces", () => {
+  // Hengo V2 (2026-12-26) renamed four of them; the ids above are unchanged.
+  it("labels the sections Home, Learn, Goals, Insights, Memory, My Apps, Ask Hengo", () => {
     expect(navSections.map((s) => s.label)).toEqual([
-      "Overview",
-      "Learning",
-      "Planner",
-      "Growth",
+      "Home",
+      "Learn",
+      "Goals",
+      "Insights",
       "Memory",
       "My Apps",
       "Ask Hengo",
     ])
   })
 
+  it("lands Goals on /goals and Insights on /insights", () => {
+    expect(Object.fromEntries(navSections.map((s) => [s.id, s.href]))).toEqual({
+      today: "/home",
+      learn: "/learn",
+      plan: "/goals",
+      grow: "/insights",
+      memory: "/ask-hengo/memories",
+      apps: "/apps",
+      ai: "/chat",
+    })
+  })
+
   it("keeps Today out of the primary section list (rendered on its own)", () => {
     expect(primarySections.map((s) => s.id)).not.toContain("today")
   })
 
-  it("leads Learning with its three tabs, keeping every older id", () => {
+  it("leads Learn with its three tabs, keeping every older id", () => {
     const learn = navSections.find((s) => s.id === "learn")!
     expect(learn.items.slice(0, 3).map((i) => [i.id, i.href, i.label])).toEqual([
       ["learn-hub", "/learn", "Today"],
@@ -90,8 +105,8 @@ describe("nav model integrity", () => {
     }
   })
 
-  it("represents /home as the global Overview destination", () => {
-    expect(todayItem).toMatchObject({ href: "/home", label: "Overview" })
+  it("represents /home as the global Home destination", () => {
+    expect(todayItem).toMatchObject({ href: "/home", label: "Home", shortLabel: "Home" })
   })
 
   it("keeps every previously shipped route reachable", () => {
@@ -118,6 +133,7 @@ describe("nav model integrity", () => {
       "/growth/journal",
       "/growth/journal?template=morning",
       "/growth/recovery",
+      "/insights",
       "/progress",
       "/progress?tab=achievements",
       "/progress?tab=timeline",
@@ -131,6 +147,7 @@ describe("nav model integrity", () => {
       "/settings",
       "/apps",
       "/vault",
+      "/finance",
     ]) {
       expect(hrefs).toContain(href)
     }
@@ -141,6 +158,7 @@ describe("nav model integrity", () => {
     expect(allNavItems.some((i) => i.id === "memory-notes")).toBe(false)
     expect(() => navItem("memory-notes")).toThrow()
     expect(moreNavItems.some((i) => i.href === "/notes")).toBe(false)
+    expect(secondaryNavItems.some((i) => i.href === "/notes")).toBe(false)
     expect(workspaceNavItems.some((i) => i.href === "/notes")).toBe(false)
   })
 
@@ -256,6 +274,7 @@ describe("section (workspace) selection", () => {
     expect(getSectionForPath("/goals/create")?.id).toBe("plan")
     expect(getSectionForPath("/growth")?.id).toBe("grow")
     expect(getSectionForPath("/growth/recovery")?.id).toBe("grow")
+    expect(getSectionForPath("/insights")?.id).toBe("grow")
     expect(getSectionForPath("/statistics")?.id).toBe("grow")
     expect(getSectionForPath("/ask-hengo/memories")?.id).toBe("memory")
     expect(getSectionForPath("/chat", "mode=memory")?.id).toBe("ai")
@@ -266,6 +285,8 @@ describe("section (workspace) selection", () => {
     expect(getSectionForPath("/progress", "part=korean")?.id).toBe("grow")
     expect(getSectionForPath("/history")?.id).toBe("learn")
     expect(getSectionForPath("/apps")?.id).toBe("apps")
+    // Finance has no primary entry, but it still belongs to My Apps.
+    expect(getSectionForPath("/finance/transactions")?.id).toBe("apps")
     expect(getSectionForPath("/inbox")?.id).toBe("plan")
     expect(getSectionForPath("/chat")?.id).toBe("ai")
     expect(getSectionForPath("/home")?.id).toBe("today")
@@ -277,6 +298,7 @@ describe("section (workspace) selection", () => {
 
   it("resolves the active item for header titles", () => {
     expect(getActiveNavItem("/progress")?.label).toBe("Progress")
+    expect(getActiveNavItem("/insights")?.label).toBe("This week")
     expect(getActiveNavItem("/growth/journal", "template=weekly")?.label).toBe("Reflect")
     expect(getActiveNavItem("/chat", "mode=corrections")?.label).toBe("Corrections")
   })
@@ -291,55 +313,69 @@ describe("section (workspace) selection", () => {
       "plan",
     ])
     expect(sectionRoutePrefixes.ai).toContain("/chat")
+    expect(sectionRoutePrefixes.grow).toContain("/insights")
+    expect(sectionRoutePrefixes.apps).toContain("/finance")
   })
 })
 
 describe("global sidebar: workspaces and tools", () => {
-  it("lists the four everyday destinations in order: Home, Planner, Finance, Learning", () => {
-    expect(workspaceNavItems.map((i) => i.label)).toEqual([
-      "Overview",
-      "Planner",
-      "Finance",
-      "Learning",
+  it("lists the four destinations in order: Home, Goals, Learn, Insights", () => {
+    expect(workspaceNavItems.map((i) => i.id)).toEqual([
+      "nav-today",
+      "nav-plan",
+      "nav-learn",
+      "nav-grow",
     ])
-    // Planner lands on Tasks and Learning on Today (the daily mission first).
-    expect(workspaceNavItems.map((i) => i.href)).toEqual([
-      "/home",
-      "/goals/tasks",
-      "/finance",
-      "/learn",
-    ])
+    expect(workspaceNavItems.map((i) => i.label)).toEqual(["Home", "Goals", "Learn", "Insights"])
+    // Goals lands on the goals themselves, Learn on Today (the daily mission
+    // first) and Insights on the week.
+    expect(workspaceNavItems.map((i) => i.href)).toEqual(["/home", "/goals", "/learn", "/insights"])
   })
 
-  it("has no primary entry for Memory, Growth, My Apps or Ask Hengo", () => {
-    const hrefs = [...workspaceNavItems, ...toolNavItems].map((i) => i.href)
-    for (const route of ["/ask-hengo/memories", "/growth", "/apps", "/vault", "/chat"]) {
+  it("has no primary entry for Finance, Memory, My Apps or Ask Hengo", () => {
+    const entries = [...workspaceNavItems, ...toolNavItems]
+    const hrefs = entries.map((i) => i.href)
+    for (const route of ["/finance", "/ask-hengo/memories", "/apps", "/vault", "/chat"]) {
       expect(hrefs).not.toContain(route)
+    }
+    for (const id of ["nav-finance", "nav-memory", "nav-apps", "nav-ai"]) {
+      expect(entries.map((i) => i.id)).not.toContain(id)
     }
   })
 
   it("lists only Settings as a tool — the assistant has no primary entry", () => {
+    expect(toolNavItems.map((i) => i.id)).toEqual(["settings"])
     expect(toolNavItems.map((i) => i.label)).toEqual(["Settings"])
     expect(toolNavItems.map((i) => i.href)).toEqual(["/settings"])
   })
 
-  it("never puts a secondary Planner or Learning page in the global sidebar", () => {
+  it("never puts a secondary Goals, Learn or Insights page in the global sidebar", () => {
     const hrefs = [...workspaceNavItems, ...toolNavItems].map((i) => i.href)
-    for (const child of ["/goals/calendar", "/goals/overview", "/vocab", "/timeline"]) {
+    for (const child of [
+      "/goals/tasks",
+      "/goals/calendar",
+      "/goals/overview",
+      "/inbox",
+      "/vocab",
+      "/progress",
+      "/growth/habits",
+      "/timeline",
+    ]) {
       expect(hrefs).not.toContain(child)
     }
   })
 
   it("gives sidebar entries ids that never collide with the registry", () => {
     const registryIds = new Set(allNavItems.map((i) => i.id))
-    for (const item of workspaceNavItems.filter((i) => i.id !== "nav-today")) {
-      expect(registryIds.has(item.id)).toBe(false)
+    for (const item of workspaceNavItems) {
+      expect(registryIds.has(item.id), item.id).toBe(false)
     }
   })
 
   it("keeps each sidebar destination lit on its routes", () => {
     const cases: [string, string, string?][] = [
       ["/home", "nav-today"],
+      ["/goals", "nav-plan"],
       ["/goals/calendar", "nav-plan"],
       ["/goals/abc-123", "nav-plan"],
       ["/inbox", "nav-plan"],
@@ -350,8 +386,16 @@ describe("global sidebar: workspaces and tools", () => {
       ["/learn", "nav-learn"],
       ["/history", "nav-learn"],
       ["/phrasebook", "nav-learn", "mode=reading"],
-      ["/finance", "nav-finance"],
-      ["/finance/review", "nav-finance"],
+      ["/insights", "nav-grow"],
+      ["/progress", "nav-grow"],
+      ["/progress", "nav-grow", "tab=timeline"],
+      ["/growth", "nav-grow"],
+      ["/growth/habits", "nav-grow"],
+      ["/growth/journal", "nav-grow"],
+      ["/growth/recovery", "nav-grow"],
+      ["/growth/recovery/insights", "nav-grow"],
+      ["/statistics", "nav-grow"],
+      ["/review/morning", "nav-grow"],
       ["/settings/reminders", "settings"],
     ]
     const entries = [...workspaceNavItems, ...toolNavItems]
@@ -366,44 +410,78 @@ describe("global sidebar: workspaces and tools", () => {
     }
   })
 
-  it("lights no primary entry on routes outside the everyday workspaces", () => {
+  it("lights no primary entry on Finance, Memory, My Apps or assistant routes", () => {
     const entries = [...workspaceNavItems, ...toolNavItems]
-    for (const pathname of ["/ask-hengo/memories", "/timeline", "/growth", "/vault", "/chat"]) {
-      const lit = entries.filter((item) => isNavigationItemActive({ pathname, item }))
-      expect(lit, pathname).toEqual([])
+    const cases: [string, string?][] = [
+      ["/finance"],
+      ["/finance/transactions"],
+      ["/finance/review"],
+      ["/ask-hengo/memories"],
+      ["/timeline"],
+      ["/apps"],
+      ["/vault"],
+      ["/chat"],
+      ["/chat", "mode=memory"],
+    ]
+    for (const [pathname, search] of cases) {
+      const lit = entries.filter((item) =>
+        isNavigationItemActive({ pathname, searchParams: search, item }),
+      )
+      expect(lit, `${pathname}?${search ?? ""}`).toEqual([])
     }
   })
 
-  it("keeps Overview pinned to /home", () => {
-    const overview = workspaceNavItems[0]
-    expect(isNavigationItemActive({ pathname: "/home/anything", item: overview })).toBe(false)
+  it("keeps Home pinned to /home", () => {
+    const home = workspaceNavItems[0]
+    expect(home.id).toBe("nav-today")
+    expect(isNavigationItemActive({ pathname: "/home", item: home })).toBe(true)
+    expect(isNavigationItemActive({ pathname: "/home/anything", item: home })).toBe(false)
   })
 })
 
 describe("workspace tabs (secondary navigation)", () => {
   const ids = (items: NavItem[] | undefined) => (items ?? []).map((i) => i.id)
 
-  it("gives the Planner Tasks · Goals · Calendar · Inbox, keeping Overview as a route", () => {
-    expect(workspaceTabs.plan!.map((i) => i.label)).toEqual(["Tasks", "Goals", "Calendar", "Inbox"])
-    // No longer tabs, still registered: titles, Quick Switcher, bookmarks.
-    expect(getActiveNavItem("/goals/calendar")?.id).toBe("goals-calendar")
-    expect(getActiveNavItem("/goals/overview")?.id).toBe("goals-overview")
+  it("gives Goals two tabs, Goals · Tasks", () => {
+    expect(ids(workspaceTabs.plan)).toEqual(["goals-goals", "goals-tasks"])
+    expect(workspaceTabs.plan!.map((i) => i.label)).toEqual(["Goals", "Tasks"])
+    expect(workspaceTabs.plan!.map((i) => i.href)).toEqual(["/goals", "/goals/tasks"])
   })
 
-  it("gives Memory, Growth and My Apps their pages", () => {
+  it("hides Calendar, Inbox and Overview from the Goals tabs without deleting them", () => {
+    const tabIds = ids(workspaceTabs.plan)
+    const hidden: [string, string, string][] = [
+      ["/goals/calendar", "goals-calendar", "Calendar"],
+      ["/inbox", "plan-inbox", "Inbox"],
+      ["/goals/overview", "goals-overview", "Overview"],
+    ]
+    for (const [route, id, label] of hidden) {
+      expect(tabIds, route).not.toContain(id)
+      // Still registered: titles, the Quick Switcher and bookmarks find them,
+      // and they keep the Goals workspace lit.
+      expect(allNavItems, route).toContain(navItem(id))
+      expect(navItem(id).soon, route).toBeFalsy()
+      expect(getActiveNavItem(route), route).toMatchObject({ id, label, href: route })
+      expect(getSectionForPath(route)?.id, route).toBe("plan")
+    }
+  })
+
+  it("gives Memory, Insights and My Apps their pages", () => {
     // Timeline is a Progress tab since 2026-12-10.
     expect(ids(workspaceTabs.memory)).toEqual(["memory-hub"])
     expect(ids(workspaceTabs.grow)).toEqual([
-      "growth-habits",
-      "growth-journal",
-      "growth-recovery",
+      "grow-insights",
       "grow-progress",
+      "growth-journal",
+      "growth-habits",
+      "growth-recovery",
     ])
     expect(workspaceTabs.grow!.map((i) => i.label)).toEqual([
-      "Habits",
-      "Reflect",
-      "Recovery",
+      "This week",
       "Progress",
+      "Reflect",
+      "Habits",
+      "Recovery",
     ])
     expect(ids(workspaceTabs.apps)).toEqual(["apps-catalog", "apps-vault"])
     expect(navItem("apps-luyra")).toMatchObject({
@@ -412,7 +490,7 @@ describe("workspace tabs (secondary navigation)", () => {
     })
   })
 
-  it("has exactly one Finance entry, findable as finance or money", () => {
+  it("has exactly one Finance route entry, findable as finance or money", () => {
     const finance = allNavItems.filter(
       (i) => i.href === "/finance" || i.href.startsWith("/finance/"),
     )
@@ -425,15 +503,29 @@ describe("workspace tabs (secondary navigation)", () => {
     }
     // The old app name is no longer shown or searchable.
     expect(terms).not.toContain("luyra")
-    // Finance is a direct phone tab.
-    expect(mobileNavItems[2].id).toBe("nav-finance")
-    expect(mobileNavItems[2].href).toBe("/finance")
+  })
+
+  it("reaches Finance through the account menu, not a primary entry", () => {
+    const isFinance = (i: NavItem) => linkPath(i.href) === "/finance"
+    expect(workspaceNavItems.some(isFinance)).toBe(false)
+    expect(mobileNavItems.some(isFinance)).toBe(false)
+    expect(toolNavItems.some(isFinance)).toBe(false)
+    // One menu row, labelled by the registry item it is built from.
+    const rows = secondaryNavItems.filter(isFinance)
+    expect(rows.map((i) => i.id)).toEqual(["nav-finance"])
+    expect(rows[0].label).toBe(navItem("apps-luyra").label)
+    expect(rows[0].label).toBe("Finance")
+    expect(moreNavItems.filter(isFinance).map((i) => i.id)).toEqual(["nav-finance"])
   })
 
   it("only uses registered routes, each inside its own workspace", () => {
     for (const [sectionId, tabs] of Object.entries(workspaceTabs)) {
       for (const tab of tabs!) {
-        expect(allNavItems).toContain(tab)
+        // A tab is a registered item — the same id and href — though it may
+        // widen its own match (Tasks stays lit on Calendar and Inbox).
+        const registered = allNavItems.find((item) => item.id === tab.id)
+        expect(registered?.href).toBe(tab.href)
+        expect(registered?.label).toBe(tab.label)
         if (!tab.href.startsWith("http")) {
           expect(getSectionForPath(linkPath(tab.href))?.id).toBe(sectionId)
         }
@@ -444,12 +536,15 @@ describe("workspace tabs (secondary navigation)", () => {
   it("picks exactly one active tab even where prefixes overlap", () => {
     const plan = workspaceTabs.plan!
     expect(getActiveTab(plan, "/goals/tasks")?.id).toBe("goals-tasks")
-    // Calendar is its own tab, so it does not light Goals.
-    expect(getActiveTab(plan, "/goals/calendar")?.id).toBe("goals-calendar")
     expect(getActiveTab(plan, "/goals")?.id).toBe("goals-goals")
+    expect(getActiveTab(plan, "/goals/create")?.id).toBe("goals-goals")
     expect(getActiveTab(plan, "/goals/abc-123")?.id).toBe("goals-goals")
-    expect(getActiveTab(plan, "/inbox")?.id).toBe("plan-inbox")
+    // Calendar and Inbox are task views without a tab of their own, reached
+    // from the Tasks page: Tasks stays lit, so the row shows where you are.
+    expect(getActiveTab(plan, "/goals/calendar")?.id).toBe("goals-tasks")
+    expect(getActiveTab(plan, "/inbox")?.id).toBe("goals-tasks")
     const grow = workspaceTabs.grow!
+    expect(getActiveTab(grow, "/insights")?.id).toBe("grow-insights")
     expect(getActiveTab(grow, "/growth/habits")?.id).toBe("growth-habits")
     expect(getActiveTab(grow, "/growth/habits/abc-123")?.id).toBe("growth-habits")
     expect(getActiveTab(grow, "/growth/journal")?.id).toBe("growth-journal")
@@ -463,9 +558,15 @@ describe("workspace tabs (secondary navigation)", () => {
       expect(getActiveTab(grow, route)?.id, route).toBe("growth-recovery")
     }
     expect(getActiveTab(grow, "/progress")?.id).toBe("grow-progress")
+    // In every workspace, each tab is the one that wins on its own route.
+    for (const [sectionId, tabs] of Object.entries(workspaceTabs)) {
+      for (const tab of tabs!) {
+        expect(getActiveTab(tabs!, linkPath(tab.href))?.id, `${sectionId} ${tab.href}`).toBe(tab.id)
+      }
+    }
   })
 
-  it("gives Learning three tabs and always lights the one that owns the page", () => {
+  it("gives Learn three tabs and always lights the one that owns the page", () => {
     const learn = workspaceTabs.learn!
     expect(learn.map((i) => i.label)).toEqual(["Today", "Library", "Speak"])
     const cases: Array<[string, string]> = [
@@ -491,83 +592,180 @@ describe("workspace tabs (secondary navigation)", () => {
   })
 })
 
-describe("mobile bottom bar + More", () => {
-  it("has Home · Planner · Finance · Learning before the More trigger, in the sidebar's order", () => {
+describe("mobile bottom bar + account menu", () => {
+  const litTabs = (pathname: string, searchParams?: string) =>
+    mobileNavItems
+      .filter((item) => isNavigationItemActive({ pathname, searchParams, item }))
+      .map((item) => item.id)
+
+  it("has Home · Goals · Learn · Insights, in the sidebar's order, and no More tab", () => {
+    expect(mobileNavItems.map((i) => i.id)).toEqual([
+      "nav-today",
+      "nav-plan",
+      "nav-learn",
+      "nav-grow",
+    ])
     expect(mobileNavItems.map((i) => i.shortLabel ?? i.label)).toEqual([
       "Home",
-      "Planner",
-      "Finance",
-      "Learning",
+      "Goals",
+      "Learn",
+      "Insights",
     ])
+    expect(mobileNavItems.map((i) => i.href)).toEqual(["/home", "/goals", "/learn", "/insights"])
     expect(mobileNavItems).toEqual(workspaceNavItems)
+    // The fifth "More" tab is gone, and so is its icon export.
+    expect(Object.keys(navigationModule)).not.toContain("moreIcon")
   })
 
-  it("lists one row per workspace without a tab, then Settings, in the More sheet", () => {
-    expect(moreNavItems.map((i) => i.label)).toEqual([
+  it("lists Finance, Memory, My Apps and Ask Hengo as the secondary destinations", () => {
+    expect(secondaryNavItems.map((i) => i.id)).toEqual([
+      "nav-finance",
+      "nav-memory",
+      "nav-apps",
+      "nav-ai",
+    ])
+    expect(secondaryNavItems.map((i) => i.label)).toEqual([
+      "Finance",
       "Memory",
-      "Growth",
+      "My Apps",
+      "Ask Hengo",
+    ])
+    expect(secondaryNavItems.map((i) => linkPath(i.href))).toEqual([
+      "/finance",
+      "/ask-hengo/memories",
+      "/apps",
+      "/chat",
+    ])
+  })
+
+  it("lists the secondary destinations, then Settings, in the phone's menu", () => {
+    // Every workspace has a tab while Notes is off, so nothing leads the list.
+    expect(moreNavItems).toEqual([...secondaryNavItems, ...toolNavItems])
+    expect(moreNavItems.map((i) => i.label)).toEqual([
+      "Finance",
+      "Memory",
       "My Apps",
       "Ask Hengo",
       "Settings",
     ])
     expect(moreNavItems.map((i) => linkPath(i.href))).toEqual([
+      "/finance",
       "/ask-hengo/memories",
-      "/growth/habits",
       "/apps",
       "/chat",
       "/settings",
     ])
   })
 
-  it("lights the More-sheet workspace row on that workspace's routes only", () => {
-    const row = (label: string) => moreNavItems.find((i) => i.label === label)!
-    const lit = (pathname: string, label: string, searchParams?: string) =>
-      isNavigationItemActive({ pathname, searchParams, item: row(label) })
-    expect(lit("/ask-hengo/memories", "Memory")).toBe(true)
-    expect(lit("/growth/habits", "Growth")).toBe(true)
-    expect(lit("/progress", "Growth", "tab=timeline")).toBe(true)
-    expect(lit("/progress", "Memory", "tab=timeline")).toBe(false)
-    expect(lit("/vault", "My Apps")).toBe(true)
-    expect(lit("/apps", "My Apps")).toBe(true)
-    // Finance has its own tab: the My Apps row stays dark there.
-    expect(lit("/finance", "My Apps")).toBe(false)
-    expect(lit("/finance/transactions", "My Apps")).toBe(false)
-    expect(lit("/chat", "Ask Hengo", "mode=memory")).toBe(true)
-  })
-
-  it("lights exactly one tab on tab-owned routes and More nowhere there", () => {
-    for (const route of [
-      "/home",
-      "/goals/calendar",
-      "/inbox",
-      "/learn",
-      "/vocab",
-      "/history",
-      "/finance/transactions",
-    ]) {
-      const lit = mobileNavItems.filter((item) => isNavigationItemActive({ pathname: route, item }))
-      expect(lit, route).toHaveLength(1)
-      expect(isMoreRoute(route)).toBe(false)
+  it("gives menu rows unique ids that never collide with the registry or the tabs", () => {
+    const ids = moreNavItems.map((i) => i.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    const taken = new Set([...allNavItems, ...mobileNavItems].map((i) => i.id))
+    for (const item of secondaryNavItems) {
+      expect(taken.has(item.id), item.id).toBe(false)
     }
   })
 
-  it("lights More on routes no tab owns", () => {
-    for (const route of [
-      "/apps",
-      "/vault",
-      "/timeline",
-      "/ask-hengo/memories",
-      "/growth",
-      "/progress",
-      "/settings",
-    ]) {
-      expect(isMoreRoute(route), route).toBe(true)
+  it("only links the menu to registered, shipped routes", () => {
+    const shipped = shippedItems(allNavItems)
+    for (const item of [...secondaryNavItems, ...moreNavItems]) {
+      expect(item.soon, item.id).toBeFalsy()
+      expect(item.href.startsWith("http"), item.id).toBe(false)
+      // The row's route is a shipped registry item's own route…
+      expect(
+        shipped.some((registered) => linkPath(registered.href) === linkPath(item.href)),
+        item.id,
+      ).toBe(true)
+      // …which resolves a title, and lights the row it was opened from.
+      expect(getActiveNavItem(linkPath(item.href)), item.id).toBeDefined()
+      expect(isNavigationItemActive({ pathname: linkPath(item.href), item }), item.id).toBe(true)
     }
-    expect(isMoreRoute("/chat")).toBe(true)
-    expect(isMoreRoute("/chat", "mode=memory")).toBe(true)
   })
 
-  it("gives every workspace a phone entry: a tab or a More-sheet row", () => {
+  it("lights a menu row on that destination's routes only", () => {
+    const litRows = (pathname: string, searchParams?: string) =>
+      moreNavItems
+        .filter((item) => isNavigationItemActive({ pathname, searchParams, item }))
+        .map((item) => item.id)
+    const cases: [string, string | undefined, string[]][] = [
+      ["/finance", undefined, ["nav-finance"]],
+      // Finance sits in the My Apps section, but the My Apps row stays dark there.
+      ["/finance/transactions", undefined, ["nav-finance"]],
+      ["/apps", undefined, ["nav-apps"]],
+      ["/vault", undefined, ["nav-apps"]],
+      ["/ask-hengo/memories", undefined, ["nav-memory"]],
+      ["/timeline", undefined, ["nav-memory"]],
+      // Timeline's page is a Progress tab, which belongs to Insights.
+      ["/progress", "tab=timeline", []],
+      ["/chat", undefined, ["nav-ai"]],
+      ["/chat", "mode=memory", ["nav-ai"]],
+      ["/settings", undefined, ["settings"]],
+      ["/settings/reminders", undefined, ["settings"]],
+      // Routes a bottom tab owns light no menu row.
+      ["/home", undefined, []],
+      ["/goals/tasks", undefined, []],
+      ["/learn", undefined, []],
+      ["/insights", undefined, []],
+      ["/growth/habits", undefined, []],
+    ]
+    for (const [pathname, search, expected] of cases) {
+      expect(litRows(pathname, search), `${pathname}?${search ?? ""}`).toEqual(expected)
+    }
+  })
+
+  it("lights exactly one tab on tab-owned routes, which are not menu routes", () => {
+    const cases: [string, string, string?][] = [
+      ["/home", "nav-today"],
+      // Goals owns every Planner route, tab or not.
+      ["/goals", "nav-plan"],
+      ["/goals/tasks", "nav-plan"],
+      ["/goals/calendar", "nav-plan"],
+      ["/goals/overview", "nav-plan"],
+      ["/goals/create", "nav-plan"],
+      ["/goals/abc-123", "nav-plan"],
+      ["/inbox", "nav-plan"],
+      ["/roadmap", "nav-plan"],
+      ["/learn", "nav-learn"],
+      ["/vocab", "nav-learn"],
+      ["/korean-coach", "nav-learn"],
+      ["/history", "nav-learn"],
+      // Insights owns the old Growth routes.
+      ["/insights", "nav-grow"],
+      ["/progress", "nav-grow"],
+      ["/progress", "nav-grow", "tab=timeline"],
+      ["/growth", "nav-grow"],
+      ["/growth/habits", "nav-grow"],
+      ["/growth/habits/abc-123", "nav-grow"],
+      ["/growth/journal", "nav-grow"],
+      ["/growth/recovery", "nav-grow"],
+      ["/growth/recovery/insights", "nav-grow"],
+    ]
+    for (const [route, id, search] of cases) {
+      expect(litTabs(route, search), `${route}?${search ?? ""}`).toEqual([id])
+      expect(isMoreRoute(route, search), `${route}?${search ?? ""}`).toBe(false)
+    }
+  })
+
+  it("lights no tab on routes no tab owns, and counts them as menu routes", () => {
+    const cases: [string, string?][] = [
+      ["/finance"],
+      ["/finance/transactions"],
+      ["/vault"],
+      ["/apps"],
+      ["/chat"],
+      ["/chat", "mode=memory"],
+      ["/settings"],
+      ["/settings/security"],
+      ["/ask-hengo/memories"],
+      ["/timeline"],
+    ]
+    for (const [route, search] of cases) {
+      expect(litTabs(route, search), `${route}?${search ?? ""}`).toEqual([])
+      expect(isMoreRoute(route, search), `${route}?${search ?? ""}`).toBe(true)
+    }
+  })
+
+  it("gives every workspace a phone entry: a tab or a menu row", () => {
     const phoneEntries = [...mobileNavItems, ...moreNavItems]
     for (const section of navSections) {
       if (shippedItems(section.items).length === 0) continue
@@ -601,11 +799,14 @@ describe("Ask Hengo routes", () => {
     expect(navSections.find((s) => s.id === "ai")?.label).toBe("Ask Hengo")
   })
 
-  it("has no sidebar or rail entry for the assistant, and one More-sheet row on phones", () => {
-    for (const item of [...workspaceNavItems, ...toolNavItems]) {
+  it("has no sidebar, rail or tab entry for the assistant, and one account-menu row", () => {
+    for (const item of [...workspaceNavItems, ...toolNavItems, ...mobileNavItems]) {
       expect(linkPath(item.href)).not.toBe("/chat")
     }
+    expect(secondaryNavItems.filter((i) => linkPath(i.href) === "/chat")).toHaveLength(1)
     expect(moreNavItems.filter((i) => linkPath(i.href) === "/chat")).toHaveLength(1)
+    // The row is AI-only, which is what lets the menus drop it while AI is off.
+    expect(isAiOnlyHref(moreNavItems.find((i) => i.id === "nav-ai")!.href)).toBe(true)
   })
 
   it("resolves General chat, Search my workspace and the tools by title", () => {
@@ -637,10 +838,20 @@ describe("workspace registry details", () => {
     expect(navItem("review-timeline").href).toBe("/progress?tab=timeline")
   })
 
-  it("opens Growth on Habits and keeps the old Growth ids pointing at their new homes", () => {
+  it("opens Insights on This week and keeps the old Growth ids pointing at their homes", () => {
     const grow = navSections.find((s) => s.id === "grow")!
-    expect(grow.href).toBe("/growth/habits")
-    // /growth is a redirect stub; its item stays registered for old links.
+    expect(grow).toMatchObject({ label: "Insights", href: "/insights" })
+    // The new page leads the section, so it wins the title on /insights.
+    expect(grow.items[0]).toMatchObject({
+      id: "grow-insights",
+      href: "/insights",
+      label: "This week",
+    })
+    expect(getActiveNavItem("/insights")?.id).toBe("grow-insights")
+    // Recovery's own Insights screen is a different page and stays Recovery's.
+    expect(getActiveNavItem("/growth/recovery/insights")?.id).toBe("growth-recovery")
+    expect(active("/growth/recovery/insights", "grow-insights")).toBe(false)
+    // /growth is a redirect stub to Habits; its item stays registered for old links.
     expect(getActiveNavItem("/growth")?.id).toBe("growth-hub")
     expect(navItem("growth-hub").href).toBe("/growth/habits")
     expect(getActiveNavItem("/growth/habits")?.label).toBe("Habits")
@@ -654,7 +865,7 @@ describe("workspace registry details", () => {
     expect(getActiveNavItem("/progress")?.label).toBe("Progress")
   })
 
-  it("files Korean correction History under Learning, with its page in Progress", () => {
+  it("files Korean correction History under Learn, with its page in Progress", () => {
     expect(getSectionForPath("/history")?.id).toBe("learn")
     expect(getActiveNavItem("/history")?.label).toBe("History")
     expect(navItem("history-hub").href).toBe("/progress?part=korean")
@@ -681,7 +892,7 @@ describe("workspace registry details", () => {
     }
   })
 
-  it("keeps every Korean route inside Learning, with specific titles", () => {
+  it("keeps every Korean route inside Learn, with specific titles", () => {
     for (const route of [
       "/learn",
       "/practice",
@@ -701,7 +912,7 @@ describe("workspace registry details", () => {
     expect(getActiveNavItem("/interview/script")?.label).toBe("Speak")
   })
 
-  it("resolves Planner titles, and keeps Inbox in the Planner", () => {
+  it("resolves the Goals workspace's titles, and keeps Inbox in it", () => {
     expect(getActiveNavItem("/goals")?.label).toBe("Goals")
     expect(getActiveNavItem("/goals/overview")?.label).toBe("Overview")
     expect(getActiveNavItem("/goals/tasks")?.label).toBe("Tasks")
@@ -718,8 +929,12 @@ describe("workspace registry details", () => {
   it("leaves every route registered and reachable by URL", () => {
     for (const route of [
       "/goals/tasks",
+      "/goals/calendar",
+      "/inbox",
       "/roadmap",
+      "/insights",
       "/growth/recovery",
+      "/finance",
       "/achievements",
       "/review/morning",
       "/ask-hengo/memories",
@@ -736,12 +951,13 @@ describe("workspace registry details", () => {
 describe("/home stays inside the app shell", () => {
   it("is a first-class nav destination", () => {
     expect(mobileNavItems[0].href).toBe("/home")
+    expect(workspaceNavItems[0].href).toBe("/home")
     expect(navSections.find((s) => s.id === "today")!.items).toContain(todayItem)
   })
 
   it("resolves a section and a title for /home like any other route", () => {
-    expect(getSectionForPath("/home")?.label).toBe("Overview")
-    expect(getActiveNavItem("/home")?.label).toBe("Overview")
+    expect(getSectionForPath("/home")?.label).toBe("Home")
+    expect(getActiveNavItem("/home")?.label).toBe("Home")
   })
 })
 
@@ -759,40 +975,75 @@ describe("with Notes turned back on (NEXT_PUBLIC_FEATURE_NOTES=true)", () => {
     return import("./navigation")
   }
 
-  it("restores the Notes workspace, its tab, and the Notes mobile tab", async () => {
+  it("restores the Notes workspace as a fifth sidebar entry, with its tabs", async () => {
     const nav = await loadWithNotes()
     const memory = nav.navSections.find((s) => s.id === "memory")!
     expect(memory).toMatchObject({ label: "Notes", href: "/notes" })
     expect(memory.items.map((i) => i.id)).toEqual(["memory-notes", "memory-hub", "review-timeline"])
     expect(nav.workspaceTabs.memory?.map((i) => i.id)).toEqual(["memory-notes", "memory-hub"])
-    expect(nav.workspaceNavItems.map((i) => i.label)).toContain("Notes")
-    expect(nav.mobileNavItems.map((i) => i.shortLabel ?? i.label)).toEqual([
+    expect(nav.workspaceNavItems.map((i) => i.id)).toEqual([
+      "nav-today",
+      "nav-plan",
+      "nav-learn",
+      "nav-grow",
+      "nav-memory",
+    ])
+    expect(nav.workspaceNavItems.map((i) => i.label)).toEqual([
       "Home",
-      "Planner",
-      "Finance",
+      "Goals",
+      "Learn",
+      "Insights",
       "Notes",
     ])
+    expect(nav.workspaceNavItems.at(-1)!.href).toBe("/notes")
+  })
+
+  it("keeps the four mobile tabs and moves the workspace into the phone's menu", async () => {
+    const nav = await loadWithNotes()
+    expect(nav.mobileNavItems.map((i) => i.id)).toEqual([
+      "nav-today",
+      "nav-plan",
+      "nav-learn",
+      "nav-grow",
+    ])
+    expect(nav.mobileNavItems.map((i) => i.shortLabel ?? i.label)).toEqual([
+      "Home",
+      "Goals",
+      "Learn",
+      "Insights",
+    ])
+    // It is a workspace now, so it leaves the secondary destinations…
+    expect(nav.secondaryNavItems.map((i) => i.id)).toEqual(["nav-finance", "nav-apps", "nav-ai"])
+    // …and the menu lists it once, first, as the workspace without a tab.
+    expect(nav.moreNavItems.map((i) => i.id)).toEqual([
+      "nav-memory",
+      "nav-finance",
+      "nav-apps",
+      "nav-ai",
+      "settings",
+    ])
     expect(nav.moreNavItems.map((i) => i.label)).toEqual([
-      "Learning",
-      "Growth",
+      "Notes",
+      "Finance",
       "My Apps",
       "Ask Hengo",
       "Settings",
     ])
+    expect(nav.moreNavItems[0]).toBe(nav.workspaceNavItems.at(-1))
   })
 
   it("makes /notes routes findable and lit again", async () => {
     const nav = await loadWithNotes()
     expect(nav.allNavItems.map((i) => i.href)).toContain("/notes")
     expect(nav.getSectionForPath("/notes")?.id).toBe("memory")
-    for (const route of ["/notes", "/notes/projects/abc-123", "/timeline"]) {
-      const lit = nav.mobileNavItems.filter((item) =>
-        nav.isNavigationItemActive({ pathname: route, item }),
-      )
-      expect(
-        lit.map((i) => i.id),
-        route,
-      ).toEqual(["nav-memory"])
+    const lit = (items: NavItem[], pathname: string) =>
+      items.filter((item) => nav.isNavigationItemActive({ pathname, item })).map((item) => item.id)
+    for (const route of ["/notes", "/notes/projects/abc-123", "/timeline", "/ask-hengo/memories"]) {
+      // The sidebar workspace and the phone's menu row light; no tab does.
+      expect(lit(nav.workspaceNavItems, route), route).toEqual(["nav-memory"])
+      expect(lit(nav.moreNavItems, route), route).toEqual(["nav-memory"])
+      expect(lit(nav.mobileNavItems, route), route).toEqual([])
+      expect(nav.isMoreRoute(route), route).toBe(true)
     }
   })
 })

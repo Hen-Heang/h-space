@@ -11,8 +11,9 @@ import type { Breadcrumb } from "./PageHeader"
  * The shell header's location: the page title plus, when it adds something,
  * its workspace as a parent crumb. The workspace is left out when it would
  * repeat the title ("Growth" on /growth), and is plain text rather than a
- * link when it would link back to the page you're on (Planner on /goals). Finance has its own sidebar entry, so it gets no
- * "My Apps" parent crumb.
+ * link when it would link back to the page you're on (Goals on /goals). Finance
+ * is its own destination in the account menu, so it gets no "My Apps" parent
+ * crumb.
  */
 export function getHeaderTrail(
   pathname: string,

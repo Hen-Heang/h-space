@@ -1,5 +1,6 @@
-import { differenceInDays, format, isToday, isPast, parseISO } from "date-fns"
+import { daysBetweenDateKeys, goalDateKey } from "@/lib/goal-dates"
 import type { GoalKeyResult } from "@/lib/goal-key-results"
+import { todayInAppTimezone } from "@/lib/task-status"
 import type { Task } from "@/lib/tasks"
 
 // ── Types (ported from Orbit src/types/goal.ts) ──────────────────────────────
@@ -211,19 +212,26 @@ export interface GoalDeadlineInfo {
   actionSuggestions: string[]
 }
 
-export const calculateGoalDeadlineInfo = (goal: Goal): GoalDeadlineInfo => {
+/**
+ * Deadline facts for a goal's card. Days are counted between civil dates in
+ * the planning timezone (lib/goal-dates.ts) — the same arithmetic as
+ * lib/goal-status.ts and the MCP tools — so "due today" and "overdue" flip at
+ * midnight in Seoul for every surface, whether the date was saved by the web
+ * form (a timestamp) or by MCP (a date).
+ */
+export const calculateGoalDeadlineInfo = (
+  goal: Goal,
+  todayYmd: string = todayInAppTimezone(),
+): GoalDeadlineInfo => {
   const isNoDuration = Boolean(goal.no_duration || goal.metadata?.no_duration)
-  const targetDateStr = goal.target_date || new Date().toISOString().split("T")[0]
-  const targetDate = parseISO(targetDateStr)
-  const startDateStr = goal.metadata?.start_date || new Date().toISOString().split("T")[0]
-  const startDate = parseISO(startDateStr)
-  const today = new Date()
+  const targetYmd = goalDateKey(goal.target_date) ?? todayYmd
+  const startYmd = goalDateKey(goal.metadata?.start_date) ?? todayYmd
 
   if (isNoDuration) {
     return {
       status: "on_track",
       daysRemaining: 0,
-      daysElapsed: Math.max(0, differenceInDays(today, startDate)),
+      daysElapsed: Math.max(0, daysBetweenDateKeys(startYmd, todayYmd)),
       totalDays: 0,
       progressPercentage: 0,
       urgencyLevel: "low",
@@ -232,9 +240,9 @@ export const calculateGoalDeadlineInfo = (goal: Goal): GoalDeadlineInfo => {
     }
   }
 
-  const daysRemaining = differenceInDays(targetDate, today)
-  const daysElapsed = differenceInDays(today, startDate)
-  const totalDays = differenceInDays(targetDate, startDate)
+  const daysRemaining = daysBetweenDateKeys(todayYmd, targetYmd)
+  const daysElapsed = daysBetweenDateKeys(startYmd, todayYmd)
+  const totalDays = daysBetweenDateKeys(startYmd, targetYmd)
   const progressPercentage =
     totalDays > 0 ? Math.max(0, Math.min(100, (daysElapsed / totalDays) * 100)) : 0
 
@@ -248,13 +256,13 @@ export const calculateGoalDeadlineInfo = (goal: Goal): GoalDeadlineInfo => {
     urgencyLevel = "low"
     statusMessage = "Goal completed successfully!"
     actionSuggestions = ["View achievements", "Set new goal"]
-  } else if (isPast(targetDate) && !isToday(targetDate)) {
+  } else if (daysRemaining < 0) {
     status = "overdue"
     urgencyLevel = "critical"
     const overdueDays = Math.abs(daysRemaining)
     statusMessage = `Overdue by ${overdueDays} day${overdueDays === 1 ? "" : "s"}`
     actionSuggestions = ["Mark as complete", "Extend deadline", "Archive goal"]
-  } else if (isToday(targetDate)) {
+  } else if (daysRemaining === 0) {
     status = "due_today"
     urgencyLevel = "critical"
     statusMessage = "Due today!"
@@ -349,15 +357,24 @@ export const formatDeadlineFooter = (
   info: GoalDeadlineInfo,
 ): string => {
   if (info.statusMessage === "No deadline") return "No deadline"
+  const targetYmd = goalDateKey(goal.target_date)
   if (info.status === "completed") {
-    return goal.target_date
-      ? `Completed ${format(parseISO(goal.target_date), "MMM d, yyyy")}`
-      : "Completed"
+    return targetYmd ? `Completed ${formatCivilDate(targetYmd, true)}` : "Completed"
   }
   if (info.status === "overdue") return `Overdue by ${Math.abs(info.daysRemaining)}d`
   if (info.status === "due_today") return "Due today"
-  if (!goal.target_date) return info.statusMessage
-  return `${format(parseISO(goal.target_date), "MMM d")} · ${info.daysRemaining}d left`
+  if (!targetYmd) return info.statusMessage
+  return `${formatCivilDate(targetYmd, false)} · ${info.daysRemaining}d left`
+}
+
+/** "Feb 28" / "Feb 28, 2027" for a civil date key — the same day everywhere. */
+function formatCivilDate(key: string, withYear: boolean): string {
+  return new Date(`${key}T00:00:00Z`).toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    ...(withYear ? { year: "numeric" } : {}),
+  })
 }
 
 export const getDeadlineStatusIcon = (status: GoalDeadlineStatus) => {

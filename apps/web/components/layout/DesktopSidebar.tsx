@@ -21,19 +21,22 @@ import { ProfileMenu } from "./ProfileMenu"
 export const SIDEBAR_EXPANDED_WIDTH = 240
 export const SIDEBAR_COLLAPSED_WIDTH = 68
 
+// Two short groups divided by a hairline. Four rows and one don't need
+// visible headings; they stay for screen readers.
 const GROUPS: { id: string; label: string; items: NavItem[] }[] = [
   { id: "workspace", label: "Workspace", items: workspaceNavItems },
   { id: "tools", label: "Tools", items: toolNavItems },
 ]
 
 /**
- * The global sidebar shows the everyday workspaces (Home, Planner, Finance,
- * Learning) and Settings from `workspaceNavItems` / `toolNavItems` in
- * `lib/navigation.ts`. A workspace's own pages (Planner's Tasks/Goals/Inbox,
- * …) are its local tabs, never extra rows here.
+ * The global sidebar shows the four destinations (Home, Goals, Learn,
+ * Insights) and Settings from `workspaceNavItems` / `toolNavItems` in
+ * `lib/navigation.ts`. A workspace's own pages (Goals' Tasks, Insights'
+ * Progress/Reflect, …) are its local tabs, never extra rows here. Finance,
+ * Memory and My Apps are in the account menu at the bottom.
  *
- * Expanded it's a labelled 240px column with group headings; collapsed it's a
- * 68px icon column with tooltips, the headings kept for screen readers. The
+ * Expanded it's a labelled 240px column; collapsed it's a 68px icon column
+ * with tooltips. The
  * shell decides at which widths this renders at all (`useNavigationMode` in
  * AppShell) — there are deliberately no responsive classes here.
  */
@@ -113,23 +116,12 @@ export function DesktopSidebar({
             <section
               key={group.id}
               aria-labelledby={headingId}
-              className={index > 0 ? "mt-5" : undefined}
+              className={index > 0 ? "mt-3" : undefined}
             >
-              {collapsed ? (
-                <>
-                  {index > 0 && <div className="mx-2 mb-3 h-px bg-border" />}
-                  <h2 id={headingId} className="sr-only">
-                    {group.label}
-                  </h2>
-                </>
-              ) : (
-                <h2
-                  id={headingId}
-                  className="px-2.5 pb-1.5 text-xs font-medium text-muted-foreground"
-                >
-                  {group.label}
-                </h2>
-              )}
+              {index > 0 && <div className="mx-2 mb-3 h-px bg-border" />}
+              <h2 id={headingId} className="sr-only">
+                {group.label}
+              </h2>
 
               <ul className="space-y-0.5">
                 {group.items.map((item) => {

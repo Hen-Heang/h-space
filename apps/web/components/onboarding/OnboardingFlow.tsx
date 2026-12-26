@@ -96,7 +96,7 @@ export function OnboardingFlow({ onDone }: OnboardingFlowProps) {
             Skip for now
           </button>
           <Button type="button" onClick={() => start("/home")} className="h-11 rounded-xl px-5">
-            Go to Overview
+            Go to Home
             <ArrowRight />
           </Button>
         </div>

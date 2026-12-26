@@ -5,7 +5,9 @@ import { dateKeyInTimeZone } from "@/lib/date-key"
 // today) and "Catch up" (everything else that is due). The cap lives in
 // localStorage (no migration needed); so does the reviewed-today counter.
 
-export const DEFAULT_DAILY_REVIEW_CAP = 20
+// 10 since Hengo V2 (2026-12-26; was 20): a sitting you can finish. A cap the
+// learner already chose is stored and wins; only the default changed.
+export const DEFAULT_DAILY_REVIEW_CAP = 10
 export const MIN_DAILY_REVIEW_CAP = 5
 export const MAX_DAILY_REVIEW_CAP = 200
 export const DAILY_REVIEW_CAP_OPTIONS = [10, 20, 30, 50, 100] as const

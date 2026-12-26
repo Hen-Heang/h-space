@@ -4,6 +4,7 @@ import {
   skillsForScenarioCategory,
   type SkillCode,
 } from "@/lib/learning/skills"
+import { DAILY_CORRECTION_SESSION, DAILY_VOCAB_SESSION } from "@/lib/insights"
 import { KOREAN_LEARNING_GOAL_LABEL, type KoreanLearningGoal } from "@/lib/korean-coach/schemas"
 
 // Deterministic daily-mission selection. No Math.random anywhere — the same
@@ -146,53 +147,72 @@ interface Candidate {
   item: DailyMissionItemPlan
 }
 
+// One sitting, not the backlog (Hengo V2, 2026-12-26): a mission asks for at
+// most this many cards of each kind, however many are due. Nothing is
+// rescheduled — cards past the cap stay due and are offered as extra reps
+// (vocabulary: the "Catch up" queue). Applies to missions built from now on;
+// a mission already stored for today keeps its numbers.
+export const MISSION_VOCAB_CAP = DAILY_VOCAB_SESSION
+export const MISSION_CORRECTION_CAP = DAILY_CORRECTION_SESSION
+export const MISSION_PHRASE_CAP = 10
+
+/** "10 of your 1,810 due words" — the backlog is context, never the task. */
+function ofDue(target: number, due: number, noun: string): string {
+  return due > target
+    ? `${target} of your ${due.toLocaleString("en-US")} due ${noun}s — the rest can wait.`
+    : `${plural(due, noun)} you saved earlier came due for review today.`
+}
+
 function buildVocabCandidate(ctx: MissionContext, weight: number): Candidate | null {
   if (ctx.dueVocabularyCount <= 0) return null
-  const targetCount = Math.min(ctx.dueVocabularyCount, 20)
+  const targetCount = Math.min(ctx.dueVocabularyCount, MISSION_VOCAB_CAP)
   return {
     weight,
     item: {
       type: "vocab_review",
-      title: `Review ${plural(ctx.dueVocabularyCount, "vocabulary card")}`,
-      reason: `${plural(ctx.dueVocabularyCount, "word")} you saved earlier came due for review today.`,
+      title: `Review ${plural(targetCount, "vocabulary card")}`,
+      reason: ofDue(targetCount, ctx.dueVocabularyCount, "word"),
       targetCount,
       referenceIds: ctx.dueVocabulary.slice(0, targetCount).map((v) => v.id),
       skillCodes: [],
-      estimatedMinutes: Math.min(15, Math.max(5, Math.ceil(ctx.dueVocabularyCount / 2))),
+      estimatedMinutes: Math.min(15, Math.max(5, Math.ceil(targetCount / 2))),
     },
   }
 }
 
 function buildCorrectionCandidate(ctx: MissionContext, weight: number): Candidate | null {
   if (ctx.dueCorrectionsCount <= 0) return null
-  const targetCount = Math.min(ctx.dueCorrectionsCount, 20)
+  const targetCount = Math.min(ctx.dueCorrectionsCount, MISSION_CORRECTION_CAP)
   return {
     weight,
     item: {
       type: "correction_review",
-      title: `Clear ${plural(ctx.dueCorrectionsCount, "repeated mistake")}`,
-      reason: `${plural(ctx.dueCorrectionsCount, "past mistake")} of yours are due to review again — clearing them keeps them from coming back.`,
+      title: `Clear ${plural(targetCount, "repeated mistake")}`,
+      reason:
+        ctx.dueCorrectionsCount > targetCount
+          ? `${targetCount} of your ${ctx.dueCorrectionsCount.toLocaleString("en-US")} past mistakes due for review — clearing them keeps them from coming back.`
+          : `${plural(ctx.dueCorrectionsCount, "past mistake")} of yours ${ctx.dueCorrectionsCount === 1 ? "is" : "are"} due to review again — clearing ${ctx.dueCorrectionsCount === 1 ? "it" : "them"} keeps ${ctx.dueCorrectionsCount === 1 ? "it" : "them"} from coming back.`,
       targetCount,
       referenceIds: ctx.dueCorrections.slice(0, targetCount).map((c) => c.id),
       skillCodes: [],
-      estimatedMinutes: Math.min(15, Math.max(5, Math.ceil(ctx.dueCorrectionsCount / 2))),
+      estimatedMinutes: Math.min(15, Math.max(5, Math.ceil(targetCount * 1.5))),
     },
   }
 }
 
 function buildPhraseCandidate(ctx: MissionContext, weight: number): Candidate | null {
   if (ctx.duePhrasesCount <= 0) return null
-  const targetCount = Math.min(ctx.duePhrasesCount, 10)
+  const targetCount = Math.min(ctx.duePhrasesCount, MISSION_PHRASE_CAP)
   return {
     weight,
     item: {
       type: "phrase_review",
-      title: `Review ${plural(ctx.duePhrasesCount, "Phrasebook Q&A card")}`,
-      reason: `${plural(ctx.duePhrasesCount, "phrase")} you saved earlier came due for review today.`,
+      title: `Review ${plural(targetCount, "Phrasebook Q&A card")}`,
+      reason: ofDue(targetCount, ctx.duePhrasesCount, "phrase"),
       targetCount,
       referenceIds: ctx.duePhrases.slice(0, targetCount).map((p) => p.id),
       skillCodes: [],
-      estimatedMinutes: Math.min(15, Math.max(5, Math.ceil(ctx.duePhrasesCount / 2))),
+      estimatedMinutes: Math.min(15, Math.max(5, Math.ceil(targetCount / 2))),
     },
   }
 }
@@ -429,9 +449,9 @@ export function buildDailyMission(ctx: MissionContext): DailyMissionPlan {
 
 /** Cards a due-review item can show, by type (same caps as the builders). */
 function reviewCardCap(ctx: MissionContext, type: MissionItemType): number {
-  if (type === "vocab_review") return Math.min(ctx.dueVocabularyCount, 20)
-  if (type === "correction_review") return Math.min(ctx.dueCorrectionsCount, 20)
-  return Math.min(ctx.duePhrasesCount, 10)
+  if (type === "vocab_review") return Math.min(ctx.dueVocabularyCount, MISSION_VOCAB_CAP)
+  if (type === "correction_review") return Math.min(ctx.dueCorrectionsCount, MISSION_CORRECTION_CAP)
+  return Math.min(ctx.duePhrasesCount, MISSION_PHRASE_CAP)
 }
 
 function reviewIds(ctx: MissionContext, type: MissionItemType): string[] {
