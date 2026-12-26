@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useMemo, useState } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, Search } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -11,11 +11,31 @@ import { EditGoalSlidePanel } from "@/components/goals/EditGoalSlidePanel"
 import { GoalList } from "@/components/goals/GoalList"
 import { GoalSorter } from "@/components/goals/GoalSorter"
 import { GoalsHubHeader } from "@/components/goals/hub/GoalsHubHeader"
+import { Input } from "@/components/ui/input"
 import { useGoals } from "@/hooks/useGoals"
+import { goalLifecycle, type GoalLifecycle } from "@/lib/goal-status"
 import { type Goal } from "@/lib/goals"
 import { cn } from "@/lib/utils"
 
-type GoalFilter = "all" | "active" | "completed"
+// A goal is in exactly one of these — its lifecycle, the owner's decision
+// (lib/goal-status.ts). Archived goals used to be listed nowhere, so one
+// could not be found again to unarchive it.
+const GOAL_FILTERS: readonly GoalLifecycle[] = ["active", "completed", "archived"]
+
+const EMPTY_STATES: Record<GoalLifecycle, { title: string; description: string }> = {
+  active: {
+    title: "No active goals",
+    description: "Completed goals can be found under Completed.",
+  },
+  completed: {
+    title: "Nothing completed yet.",
+    description: "Finish a goal and it'll show up here.",
+  },
+  archived: {
+    title: "No archived goals",
+    description: "A goal you archive from its page is kept here, with its tasks.",
+  },
+}
 
 export default function GoalsPage() {
   const {
@@ -38,22 +58,26 @@ export default function GoalsPage() {
     fetchGoals,
   } = useGoals()
 
-  const [goalFilter, setGoalFilter] = useState<GoalFilter>("active")
+  const [goalFilter, setGoalFilter] = useState<GoalLifecycle>("active")
+  const [query, setQuery] = useState("")
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null)
   const [showEditPanel, setShowEditPanel] = useState(false)
 
-  const activeGoals = useMemo(
-    () => sortedGoals.filter((g) => g.status !== "completed" && g.status !== "archived"),
-    [sortedGoals],
-  )
-  const completedGoals = useMemo(
-    () => sortedGoals.filter((g) => g.status === "completed"),
-    [sortedGoals],
-  )
-  const allGoals = useMemo(() => sortedGoals.filter((g) => g.status !== "archived"), [sortedGoals])
+  const byLifecycle = useMemo(() => {
+    const groups: Record<GoalLifecycle, Goal[]> = { active: [], completed: [], archived: [] }
+    for (const goal of sortedGoals) groups[goalLifecycle(goal.status)].push(goal)
+    return groups
+  }, [sortedGoals])
 
-  const filteredGoals =
-    goalFilter === "all" ? allGoals : goalFilter === "active" ? activeGoals : completedGoals
+  // Search is client-side over what is already loaded: title and description.
+  const needle = query.trim().toLowerCase()
+  const filteredGoals = useMemo(() => {
+    const inFilter = byLifecycle[goalFilter]
+    if (!needle) return inFilter
+    return inFilter.filter((goal) =>
+      `${goal.title ?? ""} ${goal.description ?? ""}`.toLowerCase().includes(needle),
+    )
+  }, [byLifecycle, goalFilter, needle])
   const filteredTotalPages = Math.max(1, Math.ceil(filteredGoals.length / itemsPerPage))
   const displayGoals = useMemo(
     () => filteredGoals.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage),
@@ -61,19 +85,17 @@ export default function GoalsPage() {
   )
 
   const emptyState =
-    allGoals.length === 0
+    sortedGoals.length === 0
       ? {
           title: "No goals yet",
           description: "Create your first goal and turn it into a clear plan.",
         }
-      : goalFilter === "active"
-        ? { title: "No active goals", description: "Completed goals can be found under Completed." }
-        : goalFilter === "completed"
-          ? {
-              title: "Nothing completed yet.",
-              description: "Finish a goal and it'll show up here.",
-            }
-          : undefined
+      : needle
+        ? {
+            title: "No goals match your search",
+            description: `Nothing ${goalFilter} matches “${query.trim()}”. Try another word or filter.`,
+          }
+        : EMPTY_STATES[goalFilter]
 
   const handleEditGoal = useCallback((goal: Goal, event: React.MouseEvent) => {
     event.stopPropagation()
@@ -116,13 +138,8 @@ export default function GoalsPage() {
           aria-label="Filter goals"
           className="flex w-full gap-1 rounded-lg bg-muted p-1 sm:w-fit"
         >
-          {(["all", "active", "completed"] as const).map((tab) => {
-            const count =
-              tab === "all"
-                ? allGoals.length
-                : tab === "active"
-                  ? activeGoals.length
-                  : completedGoals.length
+          {GOAL_FILTERS.map((tab) => {
+            const count = byLifecycle[tab].length
             const isSelected = goalFilter === tab
             return (
               <button
@@ -153,6 +170,27 @@ export default function GoalsPage() {
             )
           })}
         </div>
+
+        {sortedGoals.length > 0 && (
+          <div className="relative max-w-md">
+            <Search
+              size={16}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                setCurrentPage(1)
+              }}
+              placeholder="Search goals"
+              aria-label="Search goals"
+              className="pl-9"
+            />
+          </div>
+        )}
 
         <GoalList
           toolbar={<GoalSorter sortOption={sortOption} onSortChange={updateSort} />}

@@ -17,11 +17,9 @@ import {
   Languages,
   LayoutGrid,
   ListChecks,
-  ListTodo,
   Map,
   MessageCircle,
   MessagesSquare,
-  MoreHorizontal,
   Mic,
   NotebookPen,
   RotateCcw,
@@ -151,7 +149,7 @@ export type NavSection = {
 export const todayItem: NavItem = {
   id: "today",
   href: "/home",
-  label: "Overview",
+  label: "Home",
   shortLabel: "Home",
   icon: Home,
   color: "text-blue-500",
@@ -298,6 +296,21 @@ export const progressHubItem: NavItem = {
 }
 
 /**
+ * Insights › This week (Hengo V2, 2026-12-26): tasks completed, learning and
+ * goal progress over seven days, plus the weekly reflection. Recovery's own
+ * "Insights" screen is a different page (`/growth/recovery/insights`).
+ */
+export const insightsItem: NavItem = {
+  id: "grow-insights",
+  href: "/insights",
+  label: "This week",
+  icon: ChartLine,
+  color: "text-emerald-500",
+  description: "Your week: tasks, learning, goals, and a short reflection",
+  keywords: ["insights", "week", "weekly", "review", "reflection", "summary", "analytics"],
+}
+
+/**
  * Korean correction history. Listed under Learning, but the page is Growth ›
  * Progress › Stats › Korean since 2026-12-10 (`/history` redirects there).
  */
@@ -358,7 +371,7 @@ export const vaultItem: NavItem = {
 export const navSections: NavSection[] = [
   {
     id: "today",
-    label: "Overview",
+    label: "Home",
     icon: Home,
     color: "text-blue-500",
     href: todayItem.href,
@@ -368,7 +381,7 @@ export const navSections: NavSection[] = [
     // The Learning workspace. Korean is its only module today, so the items
     // keep their Korean-specific names.
     id: "learn",
-    label: "Learning",
+    label: "Learn",
     icon: GraduationCap,
     color: "text-violet-500",
     // Lands on Today (2026-12-11): the daily mission and the next lesson are
@@ -531,12 +544,14 @@ export const navSections: NavSection[] = [
     // highlighting. Inbox lives here too (not a "Memory" browsing tool — it's
     // where a stray idea becomes a goal or task).
     id: "plan",
-    label: "Planner",
-    icon: ListTodo,
-    color: "text-sky-500",
-    // Lands on Tasks ("what do I do today"). `/goals` stays the Goals tab and
+    // "Goals" since Hengo V2 (2026-12-26); the id stays "plan" (stored
+    // last-visited state). Home answers "what do I do today", so this
+    // workspace lands on the goals themselves. Tasks is its second tab and
     // every /goals/* URL keeps working.
-    href: "/goals/tasks",
+    label: "Goals",
+    icon: Target,
+    color: "text-sky-500",
+    href: "/goals",
     items: [
       {
         id: "goals-overview",
@@ -608,12 +623,15 @@ export const navSections: NavSection[] = [
     // original URLs with their own data untouched, same pattern as Plan's
     // Overview/Tasks.
     id: "grow",
-    label: "Growth",
-    icon: Sprout,
+    // "Insights" since Hengo V2 (2026-12-26): the week at a glance, with
+    // Progress, Reflect, Habits and Recovery as its tabs. The id stays "grow"
+    // (stored last-visited state); `/growth` still redirects to Habits.
+    label: "Insights",
+    icon: ChartLine,
     color: "text-emerald-500",
-    // Growth opens on Habits: `/growth` is a redirect stub since 2026-12-10.
-    href: "/growth/habits",
+    href: "/insights",
     items: [
+      insightsItem,
       {
         // The old Growth landing page, now a redirect to Habits. Kept (with
         // its id) for saved links; exact match only, so it never claims the
@@ -826,13 +844,13 @@ function section(id: NavSectionId): NavSection {
 // decides visibility itself:
 //
 //   1. `workspaceNavItems` + `toolNavItems` — the global sidebar / tablet rail:
-//      the four everyday workspaces (Home, Planner, Finance, Learning), plus Settings.
+//      the four destinations (Home, Goals, Learn, Insights), plus Settings.
 //   2. `workspaceTabs` — each workspace's local navigation, rendered inside the
-//      workspace by `WorkspaceTabs` (Planner: Tasks · Goals · Calendar · Inbox).
-//   3. `mobileNavItems` — the four mobile bottom-bar tabs before "More".
-//   4. `moreNavItems` — the mobile "More" sheet: one row per workspace
-//      without a tab, then Settings. Any other page is one Search away
-//      (the Quick Switcher lists every shipped route).
+//      workspace by `WorkspaceTabs` (Goals: Goals · Tasks).
+//   3. `mobileNavItems` — the four mobile bottom-bar tabs.
+//   4. `secondaryNavItems` / `moreNavItems` — the account menu: Finance,
+//      Memory, My Apps and the assistant, then Settings. Any other page is one
+//      Search away (the Quick Switcher lists every shipped route).
 //
 // Entries in layers 1 and 3 represent a whole workspace, so they use a
 // `sectionId` match: every route in that workspace (Calendar, `/vocab`,
@@ -856,11 +874,11 @@ function workspaceEntry(id: NavSectionId, overrides: Partial<NavItem> = {}): Nav
 }
 
 /**
- * The global sidebar's WORKSPACE group, in display order: the four everyday
- * destinations. Memory, Growth, My Apps and Ask Hengo keep every route —
- * reachable through the Quick Switcher, and on phones through one More-sheet
- * row each — they just have no primary entry. Notes, if switched back
- * on with NEXT_PUBLIC_FEATURE_NOTES, returns as a workspace as before.
+ * The global sidebar's primary group, in display order: Home, Goals, Learn,
+ * Insights (Hengo V2, 2026-12-26). Finance, Memory, My Apps and Ask Hengo
+ * keep every route — reachable through the account menu and the Quick
+ * Switcher — they just have no primary entry. Notes, if switched back on
+ * with NEXT_PUBLIC_FEATURE_NOTES, returns as a workspace as before.
  */
 export const workspaceNavItems: NavItem[] = [
   // /home has no children, so a plain exact match is enough.
@@ -869,11 +887,14 @@ export const workspaceNavItems: NavItem[] = [
     description: todayItem.description,
     match: todayItem.match,
   }),
-  workspaceEntry("plan", { shortLabel: "Planner", description: "Tasks, goals, and inbox" }),
-  { ...navItem("apps-luyra"), id: "nav-finance", shortLabel: "Finance" },
+  workspaceEntry("plan", { shortLabel: "Goals", description: "Goals, milestones, and tasks" }),
   workspaceEntry("learn", {
-    shortLabel: "Learning",
+    shortLabel: "Learn",
     description: "Flashcards, vocabulary, and Korean practice",
+  }),
+  workspaceEntry("grow", {
+    shortLabel: "Insights",
+    description: "Your week, progress, reflections, and habits",
   }),
   ...(NOTES_ENABLED
     ? [workspaceEntry("memory", { description: "Notes, memories, and timeline" })]
@@ -881,34 +902,32 @@ export const workspaceNavItems: NavItem[] = [
 ]
 
 /**
- * The global sidebar's TOOLS group. The assistant has no primary entry: `/chat`
- * is reached through the Quick Switcher or its More-sheet row on phones.
+ * The global sidebar's second group, under the divider: Settings only. The
+ * assistant has no primary entry: `/chat` is reached through the Quick
+ * Switcher or the account menu.
  */
 export const toolNavItems: NavItem[] = [settingsItem]
 
 /**
- * Mobile bottom bar: four tabs in the sidebar's order; the fifth slot is the
- * "More" sheet trigger. The last tab is Notes while Notes is on, and Learn
- * while it's retired.
+ * Mobile bottom bar: Home · Goals · Learn · Insights, the sidebar's order.
+ * There is no fifth "More" tab; the header's account button opens the menu
+ * (`MoreSheet`) with everything else.
  */
-export const mobileNavItems: NavItem[] = [
-  "nav-today",
-  "nav-plan",
-  "nav-finance",
-  NOTES_ENABLED ? "nav-memory" : "nav-learn",
-].map((id) => workspaceNavItems.find((item) => item.id === id)!)
+export const mobileNavItems: NavItem[] = ["nav-today", "nav-plan", "nav-learn", "nav-grow"].map(
+  (id) => workspaceNavItems.find((item) => item.id === id)!,
+)
 
 /**
- * Workspaces with no sidebar entry and no tab — one More-sheet row each, so a
- * phone reaches them in two taps. Their own pages (workspace tabs, hub links)
- * lead on to every child route. Memory is left out while Notes is on: it is
- * then a workspace and a tab.
+ * Destinations without a primary entry — one row each in the account menu
+ * (desktop `ProfileMenu`, phone `MoreSheet`), so each is two taps away. Their
+ * own pages (workspace tabs, hub links) lead on to every child route. Finance
+ * sits in the My Apps section, so both rows match their own routes rather
+ * than the whole section. Memory is left out while Notes is on: it is then a
+ * workspace.
  */
-const secondaryWorkspaceItems: NavItem[] = [
+export const secondaryNavItems: NavItem[] = [
+  { ...navItem("apps-luyra"), id: "nav-finance", shortLabel: "Finance" },
   ...(NOTES_ENABLED ? [] : [workspaceEntry("memory", { description: "Memories and timeline" })]),
-  workspaceEntry("grow", { description: "Habits, reflections, and progress" }),
-  // Finance sits in the My Apps section but has its own tab, so this row
-  // matches its own routes rather than the whole section.
   workspaceEntry("apps", {
     description: "Your apps and H-Vault",
     match: { pathname: linkPath(appsItem.href), alsoPathnames: [linkPath(vaultItem.href)] },
@@ -917,21 +936,19 @@ const secondaryWorkspaceItems: NavItem[] = [
 ]
 
 /**
- * The "More" sheet: every workspace without a tab, then Settings. Deliberately
- * short — any other page is one Search away.
+ * The phone's account menu: any workspace without a tab, the secondary
+ * destinations, then Settings. Deliberately short — any other page is one
+ * Search away.
  */
 export const moreNavItems: NavItem[] = [
   ...workspaceNavItems.filter(
     (item) => !mobileNavItems.includes(item) && !item.href.startsWith("http"),
   ),
-  ...secondaryWorkspaceItems,
+  ...secondaryNavItems,
   ...toolNavItems,
 ]
 
-/** Icon for the "More" trigger, kept here with the rest of the nav vocabulary. */
-export const moreIcon = MoreHorizontal
-
-/** Whether the "More" trigger should read as current: no bottom tab owns the route. */
+/** Whether a route belongs to the account menu: no bottom tab owns it. */
 export function isMoreRoute(pathname: string, searchParams?: NavSearchParams): boolean {
   return !mobileNavItems.some((item) => isNavigationItemActive({ pathname, searchParams, item }))
 }
@@ -945,15 +962,27 @@ export function isMoreRoute(pathname: string, searchParams?: NavSearchParams): b
  * Library stays lit on every chip and Speak on every section.
  */
 export const workspaceTabs: Partial<Record<NavSectionId, NavItem[]>> = {
-  // Calendar and Overview stay real routes (Quick Switcher, More sheet). Tasks
-  // links to Calendar as "Upcoming tasks": it is where future-dated work and
-  // tasks without a goal are listed.
-  plan: ["goals-tasks", "goals-goals", "goals-calendar", "plan-inbox"].map(navItem),
+  // Goals · Tasks. Calendar ("Upcoming tasks") and the Inbox are task views
+  // reached from the Tasks page; they keep their routes and Tasks stays lit
+  // on them, so the tab row always shows where you are.
+  plan: [
+    navItem("goals-goals"),
+    {
+      ...navItem("goals-tasks"),
+      match: { pathname: "/goals/tasks", alsoPathnames: ["/goals/calendar", "/inbox"] },
+    },
+  ],
   // Timeline moved into Growth › Progress (2026-12-10).
   memory: [...(NOTES_ENABLED ? ["memory-notes"] : []), "memory-hub"].map(navItem),
-  // Habits · Reflect · Recovery · Progress (2026-12-10). `/growth` redirects
-  // to Habits; Recovery has its own Today · Plan · Insights row.
-  grow: ["growth-habits", "growth-journal", "growth-recovery", "grow-progress"].map(navItem),
+  // This week · Progress · Reflect · Habits · Recovery (Hengo V2). Recovery
+  // has its own Today · Plan · Insights row.
+  grow: [
+    "grow-insights",
+    "grow-progress",
+    "growth-journal",
+    "growth-habits",
+    "growth-recovery",
+  ].map(navItem),
   // Today · Library · Speak (2026-12-10). Speak is AI-only (`isAiOnlyHref`),
   // so `WorkspaceTabs` hides it while AI is off.
   learn: ["learn-hub", "learn-vocab", "learn-korean-coach"].map(navItem),

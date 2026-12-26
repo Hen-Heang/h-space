@@ -22,8 +22,9 @@ import {
 const chevron = <ChevronRight size={16} aria-hidden className="shrink-0 opacity-40" />
 
 /**
- * The mobile bottom bar's "More" sheet: one row per workspace without a tab
- * (Memory, Growth, My Apps, Ask Hengo), then Settings (`moreNavItems`). It is
+ * The phone's account menu, opened from the header's account button: one row
+ * per destination without a bottom tab (Finance, Memory, My Apps, Ask Hengo),
+ * then Settings (`moreNavItems`), with the theme switch in its header. It is
  * kept short on purpose; each workspace's own page leads to its other pages,
  * and the header's Search finds any page by name.
  */
@@ -51,16 +52,16 @@ export function MoreSheet({
       >
         {/* pr-14 keeps the theme switch clear of the sheet's close button. */}
         <SheetHeader className="flex-row items-center justify-between gap-3 pb-1 pr-14">
-          <SheetTitle>More</SheetTitle>
-          {/* The phone's theme switch (moved out of MobileHeader). */}
+          <SheetTitle>Menu</SheetTitle>
+          {/* The phone's theme switch. */}
           <ThemeToggle className="size-11 rounded-lg border-transparent bg-transparent shadow-none" />
           <SheetDescription className="sr-only">
-            Workspaces without a tab, and Settings.
+            Finance, your other apps, and Settings.
           </SheetDescription>
         </SheetHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-          <nav aria-label="More destinations" className="space-y-0.5">
+          <nav aria-label="Menu" className="space-y-0.5">
             {items.map((item) => (
               <NavRow
                 key={item.id}

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
+import { seedSessionCookie, SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 const USER_ID = "11111111-1111-4111-8111-111111111111"
 
@@ -29,6 +29,8 @@ type ProgressRow = {
 
 async function installMocks(page: Page) {
   const progress = new Map<string, ProgressRow>()
+  // The server-side guard reads the session cookie before any page script runs.
+  await seedSessionCookie(page, { userId: USER_ID, name: null })
   await page.addInitScript(
     ({ userId, sessionKey, session }) => {
       window.localStorage.setItem(sessionKey, session)

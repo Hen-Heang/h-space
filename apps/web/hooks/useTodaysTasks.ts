@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { goalsApi, tasksApi, getApiErrorMessage, type CreateTaskPayload } from "@/lib/api"
 import { getUserId } from "@/lib/auth-store"
 import { useAppDay } from "@/hooks/useAppDay"
+import { WEEK_INSIGHTS_KEY } from "@/hooks/useInsights"
 import { goalsQueryKey } from "@/hooks/useGoals"
 import { taskCompletionPatch, todayInAppTimezone } from "@/lib/task-status"
 import type { Task } from "@/lib/tasks"
@@ -153,10 +154,11 @@ export function useTodaysTasks() {
 
   // Goal lists show "n of m tasks done" from the goals query; refresh it after
   // a completion change so Home, Goals and goal detail agree.
-  const invalidateGoals = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: goalsQueryKey(userId) }),
-    [queryClient, userId],
-  )
+  const invalidateGoals = useCallback(() => {
+    // "Tasks completed this week" (Home, Insights) counts the same rows.
+    void queryClient.invalidateQueries({ queryKey: [WEEK_INSIGHTS_KEY] })
+    return queryClient.invalidateQueries({ queryKey: goalsQueryKey(userId) })
+  }, [queryClient, userId])
 
   const toggleGoal = useCallback(
     (goalId: string) => {

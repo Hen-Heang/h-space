@@ -1,4 +1,4 @@
-## 2026-12-10 - Screen merge plan: Learning and Growth
+## 2026-12-26 - Snapshot before Hengo V2 (the 2026-12-10 handoff)
 
 # HANDOFF
 

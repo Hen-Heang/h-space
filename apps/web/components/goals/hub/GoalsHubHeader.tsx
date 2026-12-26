@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { CalendarDays, Plus } from "lucide-react"
+import { CalendarDays, Inbox, Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
@@ -32,12 +32,22 @@ export function GoalsHubHeader({ description, stats, action = "new-goal" }: Goal
       <GoalsHubNav
         actions={
           action === "upcoming-tasks" ? (
-            <Button asChild size="sm" variant="outline" className="h-9 rounded-md px-3">
-              <Link href="/goals/calendar?view=month">
-                <CalendarDays size={16} aria-hidden="true" />
-                Upcoming tasks
-              </Link>
-            </Button>
+            // The two task views without a tab of their own (Hengo V2): the
+            // calendar for later work, and the Inbox of things to sort.
+            <>
+              <Button asChild size="sm" variant="outline" className="h-9 rounded-md px-3">
+                <Link href="/inbox">
+                  <Inbox size={16} aria-hidden="true" />
+                  Inbox
+                </Link>
+              </Button>
+              <Button asChild size="sm" variant="outline" className="h-9 rounded-md px-3">
+                <Link href="/goals/calendar?view=month">
+                  <CalendarDays size={16} aria-hidden="true" />
+                  Upcoming tasks
+                </Link>
+              </Button>
+            </>
           ) : (
             <Button asChild size="sm" className="h-9 rounded-md px-3">
               <Link href="/goals/create">

@@ -119,7 +119,7 @@ export async function retrieveMemoryContext(
       .limit(30),
     db
       .from("goals")
-      .select("id, title, status, health_status, health_reason, outcome_statement")
+      .select("id, title, status, outcome_statement")
       .order("created_at", { ascending: false })
       .limit(10),
     db
@@ -210,13 +210,12 @@ export async function retrieveMemoryContext(
     id: string
     title: string
     status: string
-    health_status: string | null
-    health_reason: string | null
     outcome_statement: string | null
   }[]) {
+    // The stored health_status is never written (it keeps its 'not_started'
+    // default), so it is left out rather than shown as a fact. Live health
+    // needs the goal's tasks: lib/goal-status.ts.
     const bits = [`status: ${row.status}`]
-    if (row.health_status)
-      bits.push(`health: ${row.health_status}${row.health_reason ? ` (${row.health_reason})` : ""}`)
     if (row.outcome_statement) bits.push(row.outcome_statement)
     items.push({
       type: "goal",

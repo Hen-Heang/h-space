@@ -98,3 +98,41 @@ export function formatRangeLabel(
   }
   return date.toLocaleDateString(LABEL_LOCALE, { month: "long", year: "numeric" })
 }
+
+/**
+ * A date range in the two forms the database needs. Columns that hold an
+ * instant (`created_at`, `occurred_at`, a task's start and end) are compared
+ * with `fromIso`/`toIso`; columns that hold a calendar day (`date`,
+ * `local_date`) with `fromDate`/`toDate`.
+ *
+ * Either bound may be given as a local `YYYY-MM-DD` day or as an ISO instant.
+ * A day becomes the whole local day — start of day for `from`, the last
+ * millisecond for `to` — so `{ from: day, to: day }` is that day, not the
+ * empty instant at its midnight, and a week's last day is included.
+ */
+export interface RangeBounds {
+  fromIso: string
+  toIso: string
+  fromDate: string
+  toDate: string
+}
+
+const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/
+
+function localDay(value: string): Date {
+  const [y, m, d] = value.split("-").map(Number)
+  return new Date(y, m - 1, d)
+}
+
+export function resolveRangeBounds(range: { from: string; to: string }): RangeBounds {
+  const from = DAY_ONLY.test(range.from)
+    ? startOfLocalDay(localDay(range.from))
+    : new Date(range.from)
+  const to = DAY_ONLY.test(range.to) ? endOfLocalDay(localDay(range.to)) : new Date(range.to)
+  return {
+    fromIso: from.toISOString(),
+    toIso: to.toISOString(),
+    fromDate: toLocalDateString(from),
+    toDate: toLocalDateString(to),
+  }
+}

@@ -7,7 +7,8 @@ import { financeFixture } from "./finance-fixtures"
 import { answerSupabaseAuth, seedSyntheticSession, SYNTHETIC_USER_ID } from "./synthetic-session"
 
 // Daily-workflow check for the simplified navigation — opt-in
-// (`DAILY_SIMPLIFY=1`). Runs the owner's scenarios at 375px and 1440px against
+// (`DAILY_SIMPLIFY=1`). Updated for Hengo V2 (Home · Goals · Learn · Insights,
+// menu behind the header's avatar). Runs the owner's scenarios at 375px, 430px and 1440px against
 // a small in-memory stand-in for Supabase REST, so writes persist across
 // reloads and every page reads the same rows: a task completed on Home is the
 // row goal detail reads after a reload. Synthetic data only; every request
@@ -23,6 +24,10 @@ import { answerSupabaseAuth, seedSyntheticSession, SYNTHETIC_USER_ID } from "./s
 
 const enabled = process.env.DAILY_SIMPLIFY === "1"
 const shotsOnly = process.env.DAILY_SIMPLIFY_SHOTS_ONLY === "1"
+// `DAILY_SIMPLIFY_EXPLORE=1` with `-g explore --headed` opens one signed-in
+// desktop window on the synthetic test account and leaves it open to look
+// around by hand (see the "explore" test at the end).
+const explore = process.env.DAILY_SIMPLIFY_EXPLORE === "1"
 const label = process.env.DAILY_SIMPLIFY_LABEL ?? "after"
 const shotDir = `test-results/daily-simplify/${label}`
 
@@ -397,7 +402,7 @@ for (const vp of VIEWPORTS) {
         ? page.getByRole("navigation", { name: "Primary" }).last()
         : page.getByRole("navigation", { name: "Primary" }).first()
 
-    test("screenshots: Home, Tasks, empty Tasks, Goals, More / sidebar", async ({ page }) => {
+    test("screenshots: Home, Tasks, empty Tasks, Goals, Menu / sidebar", async ({ page }) => {
       await page.goto("/home")
       await expect(page.getByRole("heading", { name: "Today" }).first()).toBeVisible({
         timeout: 90_000,
@@ -417,9 +422,10 @@ for (const vp of VIEWPORTS) {
 
       if (vp.mobile) {
         await page.goto("/home")
-        await page.getByRole("button", { name: "More" }).click()
-        await expect(page.getByRole("dialog", { name: "More" })).toBeVisible()
-        await shot(page, `${vp.name}-more-sheet`)
+        // Hengo V2: no More tab — the header's avatar opens the menu.
+        await page.getByRole("button", { name: "Open menu" }).click()
+        await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible()
+        await shot(page, `${vp.name}-menu-sheet`)
         await page.keyboard.press("Escape")
       }
 
@@ -429,17 +435,24 @@ for (const vp of VIEWPORTS) {
       await shot(page, `${vp.name}-tasks-empty`)
     })
 
-    test("A: add a title-only task for today from Planner; reload; complete; Home agrees", async ({
+    test("A: add a title-only task for today from Goals; reload; complete; Home agrees", async ({
       page,
     }) => {
       test.skip(shotsOnly)
       await page.goto("/home")
       await expect(page.getByRole("heading", { name: "Today" })).toBeVisible({ timeout: 90_000 })
-      const planner = primaryNav(page).getByRole("link", { name: vp.mobile ? "Plan" : "Planner" })
-      await expect(planner).toHaveAttribute("href", "/goals/tasks")
-      await planner.click()
+      // Hengo V2: Goals is the destination; Tasks is its second tab.
+      const goalsLink = primaryNav(page).getByRole("link", { name: "Goals" })
+      await expect(goalsLink).toHaveAttribute("href", "/goals")
+      await goalsLink.click()
+      await expect(page).toHaveURL(/\/goals$/)
+      await expect(goalsLink).toHaveAttribute("aria-current", "page")
+      await page
+        .getByRole("navigation", { name: "Workspace sections" })
+        .getByRole("link", { name: "Tasks" })
+        .click()
       await expect(page).toHaveURL(/\/goals\/tasks$/)
-      await expect(planner).toHaveAttribute("aria-current", "page")
+      await expect(goalsLink).toHaveAttribute("aria-current", "page")
 
       const input = page.getByLabel("New task title")
       await input.fill("Synthetic title-only task")
@@ -456,9 +469,7 @@ for (const vp of VIEWPORTS) {
       await expect.poll(() => created.status).toBe("completed")
       expect(created.completed).toBe(true)
 
-      await primaryNav(page)
-        .getByRole("link", { name: vp.mobile ? "Home" : "Overview" })
-        .click()
+      await primaryNav(page).getByRole("link", { name: "Home" }).click()
       await expect(page).toHaveURL(/\/home$/)
       await expect(page.getByRole("heading", { name: "Today" })).toBeVisible()
       // Home lists pending work only; the completed task isn't offered again.
@@ -491,7 +502,8 @@ for (const vp of VIEWPORTS) {
       await expect(
         page.getByRole("heading", { name: "Recent progress" }).locator("xpath=.."),
       ).toContainText("Review the synthetic weekly plan")
-      await expect(page.getByRole("progressbar", { name: "Activity progress" })).toBeVisible()
+      // The header labels the bar with the count ("Tasks (1/2)").
+      await expect(page.getByRole("progressbar", { name: "Tasks (1/2)" })).toBeVisible()
       await expect(page.getByText("50%").first()).toBeVisible()
       await expect(page.getByRole("link", { name: "Tasks 1 open" })).toBeVisible()
     })
@@ -521,14 +533,21 @@ for (const vp of VIEWPORTS) {
       })
       await page.goto("/home")
 
-      // Planner → Inbox tab (client-side navigation, no reload).
-      await primaryNav(page)
-        .getByRole("link", { name: vp.mobile ? "Plan" : "Planner" })
-        .click()
+      // Goals → Tasks → Inbox (client-side navigation, no reload). The Inbox
+      // has no tab of its own: it is a button beside "Upcoming tasks".
+      await primaryNav(page).getByRole("link", { name: "Goals" }).click()
       await page
         .getByRole("navigation", { name: "Workspace sections" })
-        .getByRole("link", { name: "Inbox" })
+        .getByRole("link", { name: "Tasks" })
         .click()
+      await page.locator("main").getByRole("link", { name: "Inbox", exact: true }).click()
+      await expect(page).toHaveURL(/\/inbox$/)
+      // The Tasks tab stays lit on the Inbox.
+      await expect(
+        page
+          .getByRole("navigation", { name: "Workspace sections" })
+          .getByRole("link", { name: "Tasks" }),
+      ).toHaveAttribute("aria-current", "page")
       await expect(page.getByText("Synthetic captured follow-up").first()).toBeVisible({
         timeout: 90_000,
       })
@@ -602,29 +621,49 @@ for (const vp of VIEWPORTS) {
       expect(db.goals.find((g) => g.id === KR_GOAL_ID)!.status).toBe("active")
     })
 
-    test("E: Finance, flashcard review, settings, and old bookmarks", async ({ page }) => {
+    test("E: today's practice, Finance and Settings from the menu", async ({ page }) => {
       test.skip(shotsOnly)
       await page.goto("/home")
-      const review = page.getByRole("link", { name: "Review flashcards · 12 due" })
-      await expect(review).toBeVisible({ timeout: 90_000 })
-      await expect(review).toHaveAttribute("href", "/vocab?review=session")
-      await page.getByRole("link", { name: "Finance" }).last().click()
-      await expect(page).toHaveURL(/\/finance$/)
+      // Twelve words are due. Home offers one sitting of ten, and says the
+      // other two can wait — it never shows the backlog as the task.
+      const learning = page.locator("main").getByRole("region", { name: "Learning" })
+      await expect(learning.getByText(/^10 words/)).toBeVisible({ timeout: 90_000 })
+      await expect(learning.getByText(/2 more words are due and can wait/)).toBeVisible()
+      await expect(page.getByText(/12 due/)).toHaveCount(0)
+      const start = learning.getByRole("link", { name: "Start practice" })
+      await expect(start).toHaveAttribute("href", "/learn")
 
-      await page.goto("/home")
-      await page
-        .getByRole("link", { name: "Review flashcards · 12 due" })
-        .click({ timeout: 90_000 })
-      await expect(page).toHaveURL(/\/vocab/)
+      // The review session keeps its own address.
+      await page.goto("/vocab?review=session")
       await expect(page.getByText("단어1").first()).toBeVisible({ timeout: 90_000 })
       await shot(page, `${vp.name}-flashcard-review`)
 
-      // Settings is in visible navigation on both layouts. (The review session
-      // is full-screen and covers the header, so leave it first.)
+      // Finance is no longer a primary destination, but stays one step away:
+      // the header's menu on phones, the account menu on desktop. (The review
+      // session is full-screen and covers the header, so leave it first.)
+      await page.goto("/home")
+      await expect(page.getByRole("heading", { name: "Today" })).toBeVisible({ timeout: 90_000 })
+      await expect(primaryNav(page).getByRole("link", { name: "Finance" })).toHaveCount(0)
+      if (vp.mobile) {
+        await page.getByRole("button", { name: "Open menu" }).click()
+        await page
+          .getByRole("dialog", { name: "Menu" })
+          .getByRole("link", { name: "Finance" })
+          .click()
+      } else {
+        await page.getByRole("button", { name: "Account menu" }).click()
+        await page.getByRole("menuitem", { name: "Finance" }).click()
+      }
+      await expect(page).toHaveURL(/\/finance$/)
+
       await page.goto("/home")
       await expect(page.getByRole("heading", { name: "Today" })).toBeVisible({ timeout: 90_000 })
       if (vp.mobile) {
-        await page.getByRole("link", { name: "Settings" }).first().click()
+        await page.getByRole("button", { name: "Open menu" }).click()
+        await page
+          .getByRole("dialog", { name: "Menu" })
+          .getByRole("link", { name: "Settings" })
+          .click()
       } else {
         await primaryNav(page).getByRole("link", { name: "Settings" }).click()
       }
@@ -639,9 +678,9 @@ for (const vp of VIEWPORTS) {
         ["/goals", "Goals"],
         ["/goals/overview", "Overview"],
         ["/goals/calendar", "Calendar"],
-        ["/learn", "Learning Hub"],
+        ["/learn", "Today"],
         ["/growth/habits", "Habits"],
-        ["/growth/journal", "Reflections"],
+        ["/growth/journal", "Reflect"],
         ["/ask-hengo/memories", "Memories"],
         ["/chat", "General chat"],
       ] as const) {
@@ -703,10 +742,7 @@ for (const vp of VIEWPORTS) {
           els.map((el) => (el.getAttribute("aria-label") ?? el.textContent ?? "").trim()),
         )
       expect(names.every((n) => n.length > 0)).toBe(true)
-      await expect(nav.getByRole("link", { name: vp.mobile ? "Plan" : "Planner" })).toHaveAttribute(
-        "aria-current",
-        "page",
-      )
+      await expect(nav.getByRole("link", { name: "Goals" })).toHaveAttribute("aria-current", "page")
       // Tab until a nav link has focus, then check the focus ring is drawn.
       let focusedInNav = false
       for (let i = 0; i < 40 && !focusedInNav; i++) {
@@ -726,13 +762,26 @@ for (const vp of VIEWPORTS) {
       await shot(page, `${vp.name}-keyboard-focus`)
     })
 
+    // Not a check: a window to look around in, signed in as the synthetic
+    // test account, over the same in-memory rows the scenarios use. Nothing
+    // leaves this machine and nothing is saved when the window closes. Stay in
+    // the one tab — the stand-in data is attached to it. Close the window to
+    // end the test.
+    //
+    //   DAILY_SIMPLIFY=1 DAILY_SIMPLIFY_EXPLORE=1 \
+    //     npx playwright test daily-simplify -g explore --headed --workers=1
+    test("explore: a signed-in window on the synthetic test account", async ({ page }) => {
+      test.skip(!explore || vp.mobile, "Set DAILY_SIMPLIFY_EXPLORE=1 to open the window.")
+      test.setTimeout(0)
+      await page.goto("/home")
+      await page.waitForEvent("close", { timeout: 0 })
+    })
+
     test("scrolled to the end, the last item clears the bottom bar", async ({ page }) => {
       test.skip(shotsOnly || !vp.mobile)
       for (const [path, last] of [
-        [
-          "/home",
-          page.getByRole("navigation", { name: "Daily shortcuts" }).getByRole("link").last(),
-        ],
+        // Home ends with This week's last figure.
+        ["/home", page.locator("main").getByText("Goals moved")],
         ["/goals/tasks", page.getByRole("button", { name: /^Mark ".*" complete$/ }).last()],
         ["/goals", page.getByRole("button", { name: /^Actions for / }).last()],
       ] as const) {

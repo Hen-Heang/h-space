@@ -51,11 +51,12 @@ import { getHeaderTrail } from "./header-trail"
 import { MobileBottomNav } from "./MobileBottomNav"
 import { MobileHeader, isDetailRoute } from "./MobileHeader"
 import { MoreSheet } from "./MoreSheet"
+import { ProfileMenu } from "./ProfileMenu"
 import { TabletNavigationRail } from "./TabletNavigationRail"
 import { WorkspaceTabs } from "./WorkspaceTabs"
 import { AiFeaturesProvider } from "@/components/providers/ai-features"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { moreNavItems, toolNavItems, workspaceNavItems } from "@/lib/navigation"
+import { moreNavItems, secondaryNavItems, toolNavItems, workspaceNavItems } from "@/lib/navigation"
 
 // Radix needs these in jsdom.
 beforeAll(() => {
@@ -94,95 +95,111 @@ describe("MobileBottomNav", () => {
     render(<MobileBottomNav pathname={pathname} searchParams={searchParams} />)
   }
 
-  // Notes is retired by default (NEXT_PUBLIC_FEATURE_NOTES unset): the last
-  // tab is Learn. lib/navigation.test.ts covers the flag-on bar.
-  it("renders Home · Planner · Finance · Learning plus a More trigger", () => {
+  function currentTabs() {
+    return screen
+      .getAllByRole("link")
+      .filter((el) => el.getAttribute("aria-current") === "page")
+      .map((el) => el.getAttribute("href"))
+  }
+
+  // The bar is the same with Notes on (lib/navigation.test.ts covers that):
+  // the Notes workspace goes to the menu, not to a tab.
+  it("renders exactly four links — Home · Goals · Learn · Insights — and no button", () => {
     setup("/home")
     const nav = screen.getByRole("navigation", { name: "Primary" })
-    expect(within(nav).getAllByRole("listitem")).toHaveLength(5)
-    for (const label of ["Home", "Planner", "Finance", "Learning", "More"]) {
-      expect(within(nav).getByText(label)).toBeTruthy()
-    }
-    expect(within(nav).getByRole("button", { name: "More" })).toBeTruthy()
+    expect(within(nav).getAllByRole("listitem")).toHaveLength(4)
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((el) => el.textContent),
+    ).toEqual(["Home", "Goals", "Learn", "Insights"])
+    // No fifth "More" tab: the menu opens from the header (see MobileHeader).
+    expect(within(nav).queryAllByRole("button")).toHaveLength(0)
+    expect(within(nav).queryByText("More")).toBeNull()
+    expect(within(nav).queryByText("Finance")).toBeNull()
   })
 
   it("uses the workspace route mapping, in the sidebar's order", () => {
     setup("/home")
     const hrefs = screen.getAllByRole("link").map((el) => el.getAttribute("href"))
-    expect(hrefs).toEqual(["/home", "/goals/tasks", "/finance", "/learn"])
+    expect(hrefs).toEqual(["/home", "/goals", "/learn", "/insights"])
+    expect(hrefs).toEqual(workspaceNavItems.map((item) => item.href))
   })
 
   it("marks the current destination with aria-current", () => {
-    setup("/finance/transactions")
-    const current = screen
-      .getAllByRole("link")
-      .filter((el) => el.getAttribute("aria-current") === "page")
-    expect(current).toHaveLength(1)
-    expect(current[0].getAttribute("href")).toBe("/finance")
+    setup("/goals/abc-123")
+    expect(currentTabs()).toEqual(["/goals"])
   })
 
-  it("lights More, not a tab, on routes no tab owns", () => {
+  it("lights no tab on routes no tab owns", () => {
     for (const route of [
-      "/apps",
+      "/finance",
+      "/finance/transactions",
       "/vault",
-      "/ask-hengo/memories",
-      "/timeline",
-      "/growth/recovery",
-      "/progress",
+      "/apps",
       "/chat",
       "/settings",
+      "/ask-hengo/memories",
+      "/timeline",
     ]) {
       setup(route)
-      expect(
-        screen.queryAllByRole("link").filter((el) => el.getAttribute("aria-current") === "page"),
-      ).toHaveLength(0)
-      expect(screen.getByRole("button", { name: "More" }).getAttribute("aria-current")).toBe("page")
+      expect(currentTabs(), route).toEqual([])
+      // Nothing else in the bar claims the route either.
+      const nav = screen.getByRole("navigation", { name: "Primary" })
+      expect(nav.querySelectorAll("[aria-current]"), route).toHaveLength(0)
+      expect(within(nav).getAllByRole("link"), route).toHaveLength(4)
       cleanup()
     }
   })
 
-  it("lights the Learn tab on every Learning route, not just /learn", () => {
+  it("lights the Learn tab on every Learn route, not just /learn", () => {
     for (const route of ["/learn", "/vocab", "/practice", "/korean-coach", "/history"]) {
       setup(route)
-      expect(screen.getByRole("link", { name: "Learning" }).getAttribute("aria-current")).toBe(
-        "page",
-      )
+      expect(currentTabs(), route).toEqual(["/learn"])
+      expect(screen.getByRole("link", { name: "Learn" }).getAttribute("aria-current")).toBe("page")
       cleanup()
     }
   })
 
-  it("lights the Plan tab across the Planner (Calendar, Tasks, Inbox)", () => {
-    for (const route of ["/goals", "/goals/calendar", "/goals/tasks", "/inbox"]) {
+  it("lights the Goals tab across the workspace (Tasks, Calendar, Inbox, a goal)", () => {
+    for (const route of [
+      "/goals",
+      "/goals/tasks",
+      "/goals/calendar",
+      "/goals/overview",
+      "/goals/abc-123",
+      "/inbox",
+      "/roadmap",
+    ]) {
       setup(route)
-      expect(screen.getByRole("link", { name: "Planner" }).getAttribute("aria-current")).toBe(
-        "page",
-      )
+      expect(currentTabs(), route).toEqual(["/goals"])
+      expect(screen.getByRole("link", { name: "Goals" }).getAttribute("aria-current")).toBe("page")
       cleanup()
     }
   })
 
-  it("lights More on My Apps pages outside the bottom bar", () => {
-    setup("/vault")
-    expect(screen.getByRole("button", { name: "More" }).getAttribute("aria-current")).toBe("page")
-  })
-
-  it("opens the More sheet from the trigger", () => {
-    setup("/home")
-    expect(screen.queryByRole("dialog")).toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: "More" }))
-    expect(screen.getByRole("dialog", { name: "More" })).toBeTruthy()
+  it("lights the Insights tab on This week, Progress and the old Growth routes", () => {
+    for (const route of [
+      "/insights",
+      "/progress",
+      "/growth/habits",
+      "/growth/journal",
+      "/growth/recovery",
+    ]) {
+      setup(route)
+      expect(currentTabs(), route).toEqual(["/insights"])
+      expect(screen.getByRole("link", { name: "Insights" }).getAttribute("aria-current")).toBe(
+        "page",
+      )
+      cleanup()
+    }
   })
 })
 
-// ─── More sheet ───────────────────────────────────────────────────────────────
+// ─── Menu sheet (the phone's account menu) ────────────────────────────────────
 
 describe("MoreSheet", () => {
-  function setup(
-    open: boolean,
-    onOpenChange = vi.fn(),
-    pathname = "/growth/recovery",
-    aiEnabled = true,
-  ) {
+  function setup(open: boolean, onOpenChange = vi.fn(), pathname = "/home", aiEnabled = true) {
     render(
       <AiFeaturesProvider enabled={aiEnabled}>
         <MoreSheet
@@ -201,45 +218,80 @@ describe("MoreSheet", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
+  it("is titled Menu", () => {
+    setup(true)
+    expect(screen.getByRole("dialog", { name: "Menu" })).toBeTruthy()
+    expect(screen.queryByRole("dialog", { name: "More" })).toBeNull()
+  })
+
   it("holds the phone's theme switch (moved out of the mobile header)", () => {
     setup(true)
     const dialog = screen.getByRole("dialog")
     expect(within(dialog).getByRole("button", { name: "Toggle theme" })).toBeTruthy()
   })
 
-  it("shows one row per workspace without a tab, then Settings, and nothing else", () => {
+  it("shows Finance, Memory, My Apps and Ask Hengo, then Settings, and nothing else", () => {
     setup(true)
     const dialog = screen.getByRole("dialog")
-    const lead = within(dialog).getByRole("navigation", { name: "More destinations" })
-    const hrefs = within(lead)
-      .getAllByRole("link")
-      .map((el) => el.getAttribute("href"))
+    const menu = within(dialog).getByRole("navigation", { name: "Menu" })
+    const links = within(menu).getAllByRole("link")
+    const hrefs = links.map((el) => el.getAttribute("href"))
     expect(hrefs).toEqual(moreNavItems.map((item) => item.href))
-    expect(hrefs).toEqual(["/ask-hengo/memories", "/growth/habits", "/apps", "/chat", "/settings"])
-    // The sheet is the short list only: no per-page rows, no second nav.
+    expect(hrefs).toEqual(["/finance", "/ask-hengo/memories", "/apps", "/chat", "/settings"])
+    // Each row leads with its label (a description follows on a second line).
+    moreNavItems.forEach((item, index) => {
+      expect(links[index].textContent?.startsWith(item.label), item.id).toBe(true)
+    })
+    // The sheet is the short list only: no per-page rows, no second nav, and
+    // none of the four bottom-bar destinations repeated.
     expect(within(dialog).getAllByRole("link")).toHaveLength(hrefs.length)
     expect(within(dialog).getAllByRole("navigation")).toHaveLength(1)
+    for (const tab of workspaceNavItems) {
+      expect(hrefs, tab.id).not.toContain(tab.href)
+    }
     expect(within(dialog).getByText(/Use Search at the top/)).toBeTruthy()
   })
 
   it("leaves out Ask Hengo while AI is off", () => {
-    setup(true, vi.fn(), "/growth", false)
-    const lead = within(screen.getByRole("dialog")).getByRole("navigation", {
-      name: "More destinations",
-    })
-    const hrefs = within(lead)
+    setup(true, vi.fn(), "/home", false)
+    const menu = within(screen.getByRole("dialog")).getByRole("navigation", { name: "Menu" })
+    const hrefs = within(menu)
       .getAllByRole("link")
       .map((el) => el.getAttribute("href"))
-    expect(hrefs).toEqual(["/ask-hengo/memories", "/growth/habits", "/apps", "/settings"])
+    expect(hrefs).toEqual(["/finance", "/ask-hengo/memories", "/apps", "/settings"])
   })
 
-  it("marks the current workspace and closes on navigation", () => {
-    const onOpenChange = setup(true, vi.fn(), "/growth/habits")
-    const growth = screen.getByRole("link", { name: /^Growth/ })
-    expect(growth.getAttribute("aria-current")).toBe("page")
+  it("marks the current destination and closes on navigation", () => {
+    const onOpenChange = setup(true, vi.fn(), "/finance/transactions")
+    const finance = screen.getByRole("link", { name: /^Finance/ })
+    expect(finance.getAttribute("aria-current")).toBe("page")
+    // Finance is filed under My Apps, but only its own row is current.
+    expect(screen.getByRole("link", { name: /^My Apps/ }).getAttribute("aria-current")).toBeNull()
     expect(screen.getByRole("link", { name: /^Settings/ }).getAttribute("aria-current")).toBeNull()
-    fireEvent.click(growth)
+    fireEvent.click(finance)
     expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it("marks one row per menu route and none on a route a tab owns", () => {
+    const cases: [string, string | null][] = [
+      ["/vault", "/apps"],
+      ["/apps", "/apps"],
+      ["/ask-hengo/memories", "/ask-hengo/memories"],
+      ["/chat", "/chat"],
+      ["/settings", "/settings"],
+      ["/insights", null],
+      ["/growth/habits", null],
+      ["/goals/tasks", null],
+    ]
+    for (const [pathname, expected] of cases) {
+      setup(true, vi.fn(), pathname)
+      const current = within(screen.getByRole("dialog"))
+        .getAllByRole("link")
+        .filter((el) => el.getAttribute("aria-current") === "page")
+        .map((el) => el.getAttribute("href"))
+      expect(current, pathname).toEqual(expected ? [expected] : [])
+      cleanup()
+    }
   })
 
   it("closes on Escape", async () => {
@@ -274,7 +326,7 @@ describe("MobileHeader", () => {
     expect(screen.getByRole("button", { name: /notifications/i })).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Go back" })).toBeNull()
     expect(screen.queryByRole("link", { name: /profile/i })).toBeNull()
-    // Content over chrome: the theme switch lives in the More sheet.
+    // Content over chrome: the theme switch lives in the menu sheet.
     expect(screen.queryByRole("button", { name: "Toggle theme" })).toBeNull()
   })
 
@@ -289,9 +341,80 @@ describe("MobileHeader", () => {
     }
   })
 
-  it("gives Settings its own icon on the root-page bar", () => {
-    render(<MobileHeader pathname="/goals" searchParams={undefined} onOpenSearch={vi.fn()} />)
-    expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings")
+  it("has an Open menu button showing the user's avatar, on root and detail pages", () => {
+    for (const pathname of ["/goals", "/goals/abc-123"]) {
+      render(<MobileHeader pathname={pathname} searchParams={undefined} onOpenSearch={vi.fn()} />)
+      const menu = screen.getByRole("button", { name: "Open menu" })
+      expect(menu.getAttribute("aria-haspopup"), pathname).toBe("dialog")
+      expect(menu.getAttribute("aria-expanded"), pathname).toBe("false")
+      // The mocked profile has no photo, so the avatar falls back to initials.
+      expect(within(menu).getByText("HH")).toBeTruthy()
+      expect(screen.queryByRole("dialog"), pathname).toBeNull()
+      cleanup()
+    }
+  })
+
+  it("has no Settings link of its own any more, on root or detail pages", () => {
+    for (const pathname of ["/home", "/goals", "/goals/abc-123"]) {
+      render(<MobileHeader pathname={pathname} searchParams={undefined} onOpenSearch={vi.fn()} />)
+      expect(screen.queryByRole("link", { name: "Settings" }), pathname).toBeNull()
+      expect(screen.queryAllByRole("link"), pathname).toHaveLength(0)
+      cleanup()
+    }
+  })
+
+  it("opens the Menu sheet from the Open menu button", () => {
+    render(<MobileHeader pathname="/home" searchParams={undefined} onOpenSearch={vi.fn()} />)
+    expect(screen.queryByRole("dialog")).toBeNull()
+    const trigger = screen.getByRole("button", { name: "Open menu" })
+    fireEvent.click(trigger)
+    const dialog = screen.getByRole("dialog", { name: "Menu" })
+    expect(trigger.getAttribute("aria-expanded")).toBe("true")
+    // AI is off by default (no provider), so Ask Hengo is left out.
+    const hrefs = within(within(dialog).getByRole("navigation", { name: "Menu" }))
+      .getAllByRole("link")
+      .map((el) => el.getAttribute("href"))
+    expect(hrefs).toEqual(["/finance", "/ask-hengo/memories", "/apps", "/settings"])
+    // Settings moved here from the header's own icon.
+    expect(
+      within(dialog)
+        .getByRole("link", { name: /^Settings/ })
+        .getAttribute("href"),
+    ).toBe("/settings")
+  })
+
+  it("lists Ask Hengo in the menu while AI is on", () => {
+    render(
+      <AiFeaturesProvider enabled>
+        <MobileHeader pathname="/home" searchParams={undefined} onOpenSearch={vi.fn()} />
+      </AiFeaturesProvider>,
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }))
+    const hrefs = within(screen.getByRole("dialog", { name: "Menu" }))
+      .getAllByRole("link")
+      .map((el) => el.getAttribute("href"))
+    expect(hrefs).toEqual(moreNavItems.map((item) => item.href))
+  })
+
+  it("marks the current route's row in the menu and closes it on navigation", async () => {
+    render(<MobileHeader pathname="/vault" searchParams={undefined} onOpenSearch={vi.fn()} />)
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }))
+    const apps = within(screen.getByRole("dialog", { name: "Menu" })).getByRole("link", {
+      name: /^My Apps/,
+    })
+    expect(apps.getAttribute("aria-current")).toBe("page")
+    fireEvent.click(apps)
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(screen.getByRole("button", { name: "Open menu" }).getAttribute("aria-expanded")).toBe(
+      "false",
+    )
+  })
+
+  it("closes the menu on Escape", async () => {
+    render(<MobileHeader pathname="/home" searchParams={undefined} onOpenSearch={vi.fn()} />)
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }))
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Menu" }), { key: "Escape" })
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   })
 
   it("announces the unread notification count to screen readers", () => {
@@ -299,17 +422,21 @@ describe("MobileHeader", () => {
     expect(screen.getByRole("button", { name: "Notifications (3 unread)" })).toBeTruthy()
   })
 
-  it("switches to Back | Title | Search Settings on a detail route", () => {
+  it("switches to Back | Title | Search, Menu on a detail route", () => {
     render(
       <MobileHeader pathname="/goals/abc-123" searchParams={undefined} onOpenSearch={vi.fn()} />,
     )
-    expect(screen.getByRole("button", { name: "Go back" })).toBeTruthy()
-    expect(screen.getByRole("button", { name: "Search" })).toBeTruthy()
-    expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings")
+    // In that order, and nothing else: notifications stay on root pages.
+    expect(screen.getAllByRole("button").map((el) => el.getAttribute("aria-label"))).toEqual([
+      "Go back",
+      "Search",
+      "Open menu",
+    ])
+    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy()
     expect(screen.queryByRole("button", { name: /notifications/i })).toBeNull()
   })
 
-  it("has no overflow menu on a detail route — Search and Settings are direct", () => {
+  it("has no 'More actions' overflow on a detail route — Search is direct", () => {
     const onOpenSearch = vi.fn()
     render(
       <MobileHeader
@@ -370,46 +497,104 @@ describe("DesktopSidebar", () => {
     return onToggle
   }
 
-  it("renders Finance with the workspace destinations and tools under two headings", () => {
+  function currentLinks() {
+    return within(screen.getByRole("navigation", { name: "Primary" }))
+      .getAllByRole("link")
+      .filter((el) => el.getAttribute("aria-current") === "page")
+      .map((el) => el.textContent)
+  }
+
+  it("renders Home · Goals · Learn · Insights, then Settings, as two groups", () => {
     setup("/practice", false)
     const nav = screen.getByRole("navigation", { name: "Primary" })
     const links = within(nav).getAllByRole("link")
     const expected = [...workspaceNavItems, ...toolNavItems]
-    expect(links.map((el) => el.textContent)).toEqual(
-      expected.map((item) =>
-        item.href.startsWith("http") ? `${item.label} (opens in a new tab)` : item.label,
-      ),
-    )
+    expect(links.map((el) => el.textContent)).toEqual([
+      "Home",
+      "Goals",
+      "Learn",
+      "Insights",
+      "Settings",
+    ])
+    expect(links.map((el) => el.textContent)).toEqual(expected.map((item) => item.label))
     expect(links.map((el) => el.getAttribute("href"))).toEqual(expected.map((item) => item.href))
-    expect(within(nav).getByRole("heading", { name: "Workspace" })).toBeTruthy()
-    expect(within(nav).getByRole("heading", { name: "Tools" })).toBeTruthy()
+    // Each group is its own list: the four destinations, then Settings.
+    expect(
+      within(nav)
+        .getAllByRole("list")
+        .map((list) => within(list).getAllByRole("link").length),
+    ).toEqual([workspaceNavItems.length, toolNavItems.length])
+  })
+
+  it("keeps the group headings for screen readers only, even when expanded", () => {
+    setup("/practice", false)
+    const nav = screen.getByRole("navigation", { name: "Primary" })
+    for (const name of ["Workspace", "Tools"]) {
+      expect(within(nav).getByRole("heading", { name }).className, name).toContain("sr-only")
+    }
   })
 
   it("keeps workspace pages out of the global sidebar", () => {
     setup("/practice", false)
     const nav = screen.getByRole("navigation", { name: "Primary" })
-    for (const label of ["Calendar", "Inbox", "Vocabulary", "Timeline", "H-Vault", "Recovery"]) {
+    for (const label of [
+      "Tasks",
+      "Calendar",
+      "Inbox",
+      "Vocabulary",
+      "Timeline",
+      "H-Vault",
+      "Recovery",
+      "Progress",
+      "Habits",
+    ]) {
       expect(within(nav).queryByRole("link", { name: label })).toBeNull()
     }
   })
 
   it("lights the owning workspace for a child route", () => {
     setup("/practice", false)
-    expect(screen.getByRole("link", { name: "Learning" }).getAttribute("aria-current")).toBe("page")
-    for (const label of ["Overview", "Planner", "Finance"]) {
+    expect(screen.getByRole("link", { name: "Learn" }).getAttribute("aria-current")).toBe("page")
+    for (const label of ["Home", "Goals", "Insights"]) {
       expect(screen.getByRole("link", { name: label }).getAttribute("aria-current")).toBeNull()
     }
-    for (const label of ["Memory", "Growth"]) {
+    // No primary entry: these are in the account menu, which is closed.
+    for (const label of ["Finance", "Memory", "My Apps", "Ask Hengo"]) {
       expect(screen.queryByRole("link", { name: label })).toBeNull()
     }
   })
 
-  it("lights Finance across its routes", () => {
-    for (const route of ["/finance", "/finance/transactions", "/finance/review"]) {
+  it("lights Goals across its workspace and Insights across the old Growth routes", () => {
+    const cases: [string, string][] = [
+      ["/goals", "Goals"],
+      ["/goals/tasks", "Goals"],
+      ["/goals/calendar", "Goals"],
+      ["/inbox", "Goals"],
+      ["/insights", "Insights"],
+      ["/progress", "Insights"],
+      ["/growth/habits", "Insights"],
+      ["/growth/journal", "Insights"],
+      ["/growth/recovery", "Insights"],
+    ]
+    for (const [route, label] of cases) {
       setup(route, false)
-      expect(screen.getByRole("link", { name: "Finance" }).getAttribute("aria-current")).toBe(
-        "page",
-      )
+      expect(currentLinks(), route).toEqual([label])
+      cleanup()
+    }
+  })
+
+  it("lights no entry on Finance or the other account-menu routes", () => {
+    for (const route of [
+      "/finance",
+      "/finance/transactions",
+      "/finance/review",
+      "/vault",
+      "/apps",
+      "/ask-hengo/memories",
+      "/chat",
+    ]) {
+      setup(route, false)
+      expect(currentLinks(), route).toEqual([])
       cleanup()
     }
   })
@@ -422,6 +607,7 @@ describe("DesktopSidebar", () => {
     }
     // Headings stay for screen readers even with no room to show them.
     expect(screen.getByRole("heading", { name: "Workspace" }).className).toContain("sr-only")
+    expect(screen.getByRole("heading", { name: "Tools" }).className).toContain("sr-only")
   })
 
   it("exposes the collapse state to screen readers and toggles it", () => {
@@ -450,6 +636,62 @@ describe("DesktopSidebar", () => {
   })
 })
 
+// ─── Account menu (desktop sidebar + tablet rail) ─────────────────────────────
+
+describe("ProfileMenu", () => {
+  function open(aiEnabled: boolean) {
+    renderWithTooltips(
+      <AiFeaturesProvider enabled={aiEnabled}>
+        <ProfileMenu />
+      </AiFeaturesProvider>,
+    )
+    fireEvent.keyDown(screen.getByRole("button", { name: "Account menu" }), { key: "Enter" })
+    return screen.getByRole("menu")
+  }
+
+  function linkedRows(menu: HTMLElement) {
+    return within(menu)
+      .getAllByRole("menuitem")
+      .filter((el) => el.hasAttribute("href"))
+      .map((el) => [el.textContent?.trim(), el.getAttribute("href")])
+  }
+
+  it("lists Settings, then the destinations without a primary entry, as links", () => {
+    const menu = open(true)
+    expect(linkedRows(menu)).toEqual([
+      ["Settings", "/settings"],
+      ["Finance", "/finance"],
+      ["Memory", "/ask-hengo/memories"],
+      ["My Apps", "/apps"],
+      ["Ask Hengo", "/chat"],
+    ])
+    expect(linkedRows(menu).slice(1)).toEqual(
+      secondaryNavItems.map((item) => [item.label, item.href]),
+    )
+    // The rest of the menu is unchanged: the signed-in email, theme, sign out.
+    expect(within(menu).getByText("dev@example.com")).toBeTruthy()
+    expect(within(menu).getByRole("button", { name: "Toggle theme" })).toBeTruthy()
+    expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toBeTruthy()
+  })
+
+  it("leaves out Ask Hengo while AI is off", () => {
+    const menu = open(false)
+    expect(linkedRows(menu)).toEqual([
+      ["Settings", "/settings"],
+      ["Finance", "/finance"],
+      ["Memory", "/ask-hengo/memories"],
+      ["My Apps", "/apps"],
+    ])
+  })
+
+  it("repeats none of the four primary destinations", () => {
+    const hrefs = linkedRows(open(true)).map(([, href]) => href)
+    for (const item of workspaceNavItems) {
+      expect(hrefs, item.id).not.toContain(item.href)
+    }
+  })
+})
+
 // ─── Desktop header ───────────────────────────────────────────────────────────
 
 describe("DesktopHeader", () => {
@@ -471,35 +713,76 @@ describe("DesktopHeader", () => {
 // ─── Tablet rail ──────────────────────────────────────────────────────────────
 
 describe("TabletNavigationRail", () => {
+  function currentLinks() {
+    return within(screen.getByRole("navigation", { name: "Primary" }))
+      .getAllByRole("link")
+      .filter((el) => el.getAttribute("aria-current") === "page")
+      .map((el) => el.getAttribute("href"))
+  }
+
   it("shows the same workspaces and tools as the desktop sidebar, with short labels", () => {
-    renderWithTooltips(<TabletNavigationRail pathname="/finance/review" searchParams={undefined} />)
+    renderWithTooltips(<TabletNavigationRail pathname="/progress" searchParams={undefined} />)
     const nav = screen.getByRole("navigation", { name: "Primary" })
-    expect(
-      within(nav)
-        .getAllByRole("link")
-        .map((el) => el.getAttribute("href")),
-    ).toEqual([...workspaceNavItems, ...toolNavItems].map((item) => item.href))
-    expect(screen.getByRole("link", { name: "Finance" }).getAttribute("aria-current")).toBe("page")
-    expect(within(nav).getByText("Finance")).toBeTruthy()
+    const links = within(nav).getAllByRole("link")
+    expect(links.map((el) => el.getAttribute("href"))).toEqual(
+      [...workspaceNavItems, ...toolNavItems].map((item) => item.href),
+    )
+    expect(links.map((el) => el.textContent)).toEqual([
+      "Home",
+      "Goals",
+      "Learn",
+      "Insights",
+      "Settings",
+    ])
+    expect(screen.getByRole("link", { name: "Insights" }).getAttribute("aria-current")).toBe("page")
+    expect(currentLinks()).toEqual(["/insights"])
+  })
+
+  it("lights no entry on Finance routes, and reaches them through the account menu", () => {
+    renderWithTooltips(<TabletNavigationRail pathname="/finance/review" searchParams={undefined} />)
+    expect(currentLinks()).toEqual([])
+    const nav = screen.getByRole("navigation", { name: "Primary" })
+    expect(within(nav).queryByRole("link", { name: "Finance" })).toBeNull()
+    expect(screen.getByRole("button", { name: "Account menu" })).toBeTruthy()
   })
 })
 
 // ─── Workspace tabs + header trail ────────────────────────────────────────────
 
 describe("WorkspaceTabs", () => {
-  it("renders a workspace's pages with exactly one current tab", () => {
+  function currentTabs() {
+    return within(screen.getByRole("navigation", { name: "Workspace sections" }))
+      .getAllByRole("link")
+      .filter((el) => el.getAttribute("aria-current") === "page")
+      .map((el) => el.textContent)
+  }
+
+  it("renders the Goals workspace as Goals · Tasks with exactly one current tab", () => {
     mockPathname.value = "/goals/tasks"
     render(<WorkspaceTabs sectionId="plan" />)
     const nav = screen.getByRole("navigation", { name: "Workspace sections" })
-    expect(
-      within(nav)
-        .getAllByRole("link")
-        .map((el) => el.textContent),
-    ).toEqual(["Tasks", "Goals", "Calendar", "Inbox"])
-    const current = within(nav)
-      .getAllByRole("link")
-      .filter((el) => el.getAttribute("aria-current") === "page")
-    expect(current.map((el) => el.textContent)).toEqual(["Tasks"])
+    const links = within(nav).getAllByRole("link")
+    expect(links.map((el) => el.textContent)).toEqual(["Goals", "Tasks"])
+    expect(links.map((el) => el.getAttribute("href"))).toEqual(["/goals", "/goals/tasks"])
+    expect(currentTabs()).toEqual(["Tasks"])
+  })
+
+  it("keeps Goals current on the list and on a single goal, not Tasks", () => {
+    for (const pathname of ["/goals", "/goals/abc-123"]) {
+      mockPathname.value = pathname
+      const { unmount } = render(<WorkspaceTabs sectionId="plan" />)
+      expect(currentTabs(), pathname).toEqual(["Goals"])
+      unmount()
+    }
+  })
+
+  it("no longer lists Calendar or Inbox as Goals tabs", () => {
+    mockPathname.value = "/goals"
+    render(<WorkspaceTabs sectionId="plan" />)
+    const nav = screen.getByRole("navigation", { name: "Workspace sections" })
+    for (const label of ["Calendar", "Inbox", "Overview"]) {
+      expect(within(nav).queryByRole("link", { name: label }), label).toBeNull()
+    }
   })
 
   it("renders actions beside the tabs", () => {
@@ -510,15 +793,40 @@ describe("WorkspaceTabs", () => {
     expect(screen.queryByRole("link", { name: "Notes" })).toBeNull()
   })
 
-  it("shows Growth as Habits · Reflect · Recovery · Progress", () => {
-    mockPathname.value = "/growth/habits"
+  it("shows Insights as This week · Progress · Reflect · Habits · Recovery", () => {
+    mockPathname.value = "/insights"
     render(<WorkspaceTabs sectionId="grow" />)
     const nav = screen.getByRole("navigation")
-    expect(
-      within(nav)
-        .getAllByRole("link")
-        .map((el) => el.textContent),
-    ).toEqual(["Habits", "Reflect", "Recovery", "Progress"])
+    const links = within(nav).getAllByRole("link")
+    expect(links.map((el) => el.textContent)).toEqual([
+      "This week",
+      "Progress",
+      "Reflect",
+      "Habits",
+      "Recovery",
+    ])
+    expect(links.map((el) => el.getAttribute("href"))).toEqual([
+      "/insights",
+      "/progress",
+      "/growth/journal",
+      "/growth/habits",
+      "/growth/recovery",
+    ])
+    expect(currentTabs()).toEqual(["This week"])
+  })
+
+  it("keeps the old Growth pages current on their own tabs", () => {
+    const cases: [string, string][] = [
+      ["/progress", "Progress"],
+      ["/growth/journal", "Reflect"],
+      ["/growth/habits", "Habits"],
+    ]
+    for (const [pathname, label] of cases) {
+      mockPathname.value = pathname
+      const { unmount } = render(<WorkspaceTabs sectionId="grow" />)
+      expect(currentTabs(), pathname).toEqual([label])
+      unmount()
+    }
   })
 
   it("keeps Recovery current on its Plan and Insights screens", () => {
@@ -536,7 +844,7 @@ describe("WorkspaceTabs", () => {
     }
   })
 
-  it("shows Learning as Today · Library · Speak while AI is on", () => {
+  it("shows Learn as Today · Library · Speak while AI is on", () => {
     mockPathname.value = "/vocab"
     render(
       <AiFeaturesProvider enabled>
@@ -578,27 +886,49 @@ describe("WorkspaceTabs", () => {
 
 describe("getHeaderTrail", () => {
   it("shows Workspace / Page, linking the workspace only when it's another page", () => {
-    // Planner's landing page is Tasks, so the crumb links there from Goals.
+    // The Goals workspace lands on /goals, so the crumb links there from Tasks.
     expect(getHeaderTrail("/goals/tasks")).toEqual({
       title: "Tasks",
-      crumbs: [{ label: "Planner", href: undefined }],
+      crumbs: [{ label: "Goals", href: "/goals" }],
     })
-    expect(getHeaderTrail("/goals")).toEqual({
-      title: "Goals",
-      crumbs: [{ label: "Planner", href: "/goals/tasks" }],
+    expect(getHeaderTrail("/goals/calendar")).toEqual({
+      title: "Calendar",
+      crumbs: [{ label: "Goals", href: "/goals" }],
+    })
+    // Insights lands on This week: plain text there, a link from its other tabs.
+    expect(getHeaderTrail("/insights")).toEqual({
+      title: "This week",
+      crumbs: [{ label: "Insights", href: undefined }],
+    })
+    expect(getHeaderTrail("/growth/habits")).toEqual({
+      title: "Habits",
+      crumbs: [{ label: "Insights", href: "/insights" }],
+    })
+    expect(getHeaderTrail("/progress")).toEqual({
+      title: "Progress",
+      crumbs: [{ label: "Insights", href: "/insights" }],
     })
   })
 
-  it("gives Finance no My Apps crumb, matching the sidebar", () => {
-    expect(getHeaderTrail("/finance/transactions").crumbs.map((c) => c.label)).not.toContain(
-      "My Apps",
-    )
+  it("uses the Learn label for the Learning crumb", () => {
+    expect(getHeaderTrail("/learn")).toEqual({
+      title: "Today",
+      crumbs: [{ label: "Learn", href: undefined }],
+    })
+    expect(getHeaderTrail("/vocab")).toEqual({
+      title: "Library",
+      crumbs: [{ label: "Learn", href: "/learn" }],
+    })
+  })
+
+  it("gives Finance no My Apps crumb", () => {
+    expect(getHeaderTrail("/finance/transactions")).toEqual({ title: "Finance", crumbs: [] })
     expect(getHeaderTrail("/vault").crumbs[0]?.label).toBe("My Apps")
   })
 
   it("drops the crumb when it would repeat the title", () => {
-    expect(getHeaderTrail("/home")).toEqual({ title: "Overview", crumbs: [] })
-    expect(getHeaderTrail("/growth")).toEqual({ title: "Growth", crumbs: [] })
+    expect(getHeaderTrail("/home")).toEqual({ title: "Home", crumbs: [] })
+    expect(getHeaderTrail("/goals")).toEqual({ title: "Goals", crumbs: [] })
   })
 
   it("titles query-based AI modes", () => {
@@ -634,13 +964,21 @@ describe("QuickSwitcher", () => {
     expect(screen.queryByText("Pages")).toBeNull()
     // Section headings — getAllByText because a section label can also appear
     // inside an entry's own description text.
-    for (const label of ["Learning", "Planner", "Growth", "Memory"]) {
+    for (const label of ["Home", "Learn", "Goals", "Insights", "Memory", "My Apps"]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0)
+    }
+    // The old workspace names are gone from the headings.
+    for (const label of ["Planner", "Learning"]) {
+      expect(screen.queryByText(label), label).toBeNull()
     }
     // Retired Notes is not a Quick Switcher result.
     expect(screen.queryByRole("option", { name: /^notes$/i })).toBeNull()
     expect(screen.getByRole("option", { name: /library/i })).toBeTruthy()
     expect(screen.getByRole("option", { name: /^goals$/i })).toBeTruthy()
+    // Pages without a tab or a primary entry are still one Search away.
+    for (const name of [/^this week/i, /^calendar/i, /^inbox/i, /^finance/i, /^h-vault/i]) {
+      expect(screen.getByRole("option", { name }), String(name)).toBeTruthy()
+    }
   })
 
   it("switches to the full 'Pages' catalog once the user types a query", async () => {

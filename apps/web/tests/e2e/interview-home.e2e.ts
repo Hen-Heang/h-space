@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
+import { seedSessionCookie, SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 import { dateKeyInTimeZone } from "@/lib/date-key"
 import {
@@ -40,6 +40,8 @@ async function installMocks(
     dateKeyInTimeZone(now, INTERVIEW_TIME_ZONE),
     recommendedDifficulty(daysRemainingInSeoul(EXAM_DATE, now)),
   )
+  // The server-side guard reads the session cookie before any page script runs.
+  await seedSessionCookie(page, { userId: USER_ID, name: null })
   await page.addInitScript(
     ({ userId, sessionKey, session, key, pinned }) => {
       window.localStorage.setItem(sessionKey, session)

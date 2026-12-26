@@ -1,16 +1,8 @@
 "use client"
 
-import { useState } from "react"
 import Link from "next/link"
 
-import { MoreSheet } from "@/components/layout/MoreSheet"
-import {
-  isMoreRoute,
-  isNavigationItemActive,
-  mobileNavItems,
-  moreIcon as MoreIcon,
-  type NavSearchParams,
-} from "@/lib/navigation"
+import { isNavigationItemActive, mobileNavItems, type NavSearchParams } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 
 const TAB =
@@ -20,7 +12,7 @@ function TabLabel({ active, children }: { active: boolean; children: React.React
   return (
     <span
       className={cn(
-        // text-xs is the 13px floor (globals.css); five tabs still fit at 320px.
+        // text-xs is the 13px floor (globals.css); four tabs fit at 320px.
         "w-full truncate px-0.5 text-center text-xs leading-none",
         active ? "font-semibold" : "font-medium",
       )}
@@ -31,10 +23,11 @@ function TabLabel({ active, children }: { active: boolean; children: React.React
 }
 
 /**
- * Mobile bottom bar: Home · Planner · Finance · Learning (`mobileNavItems`, the
- * sidebar's order) plus a "More" trigger that opens `MoreSheet` (Settings,
- * then every page by workspace). More reads as current on any route
- * none of the four tabs owns.
+ * Mobile bottom bar: Home · Goals · Learn · Insights (`mobileNavItems`, the
+ * sidebar's order). There is no "More" tab: everything else — Finance, Memory,
+ * My Apps, Settings, the theme switch — is in the menu the header's account
+ * button opens (`MobileHeader` → `MoreSheet`). On a route no tab owns, no tab
+ * is highlighted.
  *
  * The bar is a quiet floating capsule: a solid card fill, one hairline
  * border and a soft shadow, with a neutral "lens" that slides behind the
@@ -52,12 +45,10 @@ export function MobileBottomNav({
   pathname: string
   searchParams: NavSearchParams
 }) {
-  const [moreOpen, setMoreOpen] = useState(false)
-  const moreActive = isMoreRoute(pathname, searchParams)
-  const activeIndex = moreActive
-    ? mobileNavItems.length
-    : mobileNavItems.findIndex((item) => isNavigationItemActive({ pathname, searchParams, item }))
-  const tabCount = mobileNavItems.length + 1
+  const activeIndex = mobileNavItems.findIndex((item) =>
+    isNavigationItemActive({ pathname, searchParams, item }),
+  )
+  const tabCount = mobileNavItems.length
 
   return (
     <nav
@@ -100,31 +91,7 @@ export function MobileBottomNav({
             </li>
           )
         })}
-        <li className="flex min-w-0 flex-1">
-          <button
-            type="button"
-            onClick={() => setMoreOpen(true)}
-            aria-haspopup="dialog"
-            aria-expanded={moreOpen}
-            aria-current={moreActive ? "page" : undefined}
-            className={cn(TAB, moreActive ? "text-primary" : "text-muted-foreground")}
-          >
-            <MoreIcon
-              size={20}
-              strokeWidth={moreActive ? 2.3 : 2}
-              aria-hidden
-              className="shrink-0"
-            />
-            <TabLabel active={moreActive}>More</TabLabel>
-          </button>
-        </li>
       </ul>
-      <MoreSheet
-        open={moreOpen}
-        onOpenChange={setMoreOpen}
-        pathname={pathname}
-        searchParams={searchParams}
-      />
     </nav>
   )
 }

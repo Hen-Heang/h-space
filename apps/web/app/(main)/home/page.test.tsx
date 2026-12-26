@@ -3,10 +3,13 @@
 import { act, cleanup, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-vi.mock("@/components/home/ActiveGoalsCard", () => ({ ActiveGoalsCard: () => null }))
+// Home's four sections (Hengo V2) load their own data; this test is about the
+// header only.
+vi.mock("@/components/home/FocusGoalCard", () => ({ FocusGoalCard: () => null }))
 vi.mock("@/components/home/TodayTasksCard", () => ({ TodayTasksCard: () => null }))
+vi.mock("@/components/home/LearningCard", () => ({ LearningCard: () => null }))
+vi.mock("@/components/home/WeekSummary", () => ({ WeekSummary: () => null }))
 vi.mock("@/hooks/useProfileImage", () => ({ useProfileImage: () => ({ firstName: "" }) }))
-vi.mock("@/hooks/useVocab", () => ({ useVocabDueCount: () => ({ dueCount: 0, known: false }) }))
 
 import HomePage from "./page"
 

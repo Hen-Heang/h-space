@@ -18,6 +18,7 @@ export const PROTECTED_PREFIXES = [
   "/history",
   "/home",
   "/inbox",
+  "/insights",
   "/interview",
   "/korean-coach",
   "/learn",

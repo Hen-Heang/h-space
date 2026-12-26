@@ -14,7 +14,7 @@ export function AiOffNotice({
   title = "AI features are turned off",
   description = "This part of H-Space uses AI, which is switched off for now. Everything else works as usual.",
   backHref = "/home",
-  backLabel = "Back to Overview",
+  backLabel = "Back to Home",
   secondaryAction,
   className,
 }: {
