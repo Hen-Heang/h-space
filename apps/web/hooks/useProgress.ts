@@ -23,7 +23,7 @@ export const dashboardQueryKey = (userId?: string | null) => ["dashboard", userI
 export function useProgress() {
   const userId = getUserId()
 
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isError, isLoadingError } = useQuery({
     queryKey: dashboardQueryKey(userId),
     queryFn: () => progressApi.getDashboard(),
     enabled: userId != null,
@@ -48,6 +48,8 @@ export function useProgress() {
     chartData,
     dailyAverage,
     error: isError ? "Failed to load progress data." : "",
+    /** Never loaded, so the zeros above mean "unknown". */
+    loadFailed: isLoadingError,
     loading: isPending,
     stats,
   }

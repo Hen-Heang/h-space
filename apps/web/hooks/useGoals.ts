@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
+import { useAppDay } from "@/hooks/useAppDay"
 import { goalsApi, getApiErrorMessage } from "@/lib/api"
 import { getUserId } from "@/lib/auth-store"
 import type { Goal, SortOption } from "@/lib/goals"
@@ -53,6 +54,8 @@ export const useGoals = () => {
   const userId = getUserId()
   const queryClient = useQueryClient()
   const key = goalsQueryKey(userId)
+  // Lists and cards work out deadlines and health while rendering.
+  useAppDay()
 
   const [isDeleting, setIsDeleting] = useState<string | null>(null)
   const [goalToDelete, setGoalToDelete] = useState<Goal | null>(null)
@@ -66,6 +69,7 @@ export const useGoals = () => {
   const {
     data: allGoals = [],
     isPending,
+    isLoadingError,
     error,
     refetch,
   } = useQuery({
@@ -201,6 +205,12 @@ export const useGoals = () => {
     isLoading: isPending,
     /** The goals query failed (a toast also fires once); lets a card show an inline error. */
     isError: error != null,
+    /**
+     * The goals never loaded, so the empty lists above mean "unknown", not "no
+     * goals". Stays false when only a later refresh fails and the cached goals
+     * are still there.
+     */
+    loadFailed: isLoadingError,
     isDeleting,
     goalToDelete,
     showDeleteDialog,

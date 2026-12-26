@@ -3,8 +3,8 @@
 import { useQuery } from "@tanstack/react-query"
 import { motion } from "motion/react"
 
+import { ReviewLoadError } from "@/components/review/ReviewLoadError"
 import { WeeklyReviewView } from "@/components/review/WeeklyReviewView"
-import { ErrorBanner } from "@/components/ui/error-banner"
 import { Skeleton } from "@/components/ui/skeleton"
 import { habitsApi } from "@/lib/api"
 import { useGoals } from "@/hooks/useGoals"
@@ -28,16 +28,21 @@ export function WeeklyReview() {
   const rangeLabel = formatRangeLabel(now, "week")
 
   const { entries, loading: timelineLoading, error } = useTimeline({ from, to })
-  const { allGoals, isLoading: goalsLoading } = useGoals()
-  const { activeHabits, loading: habitsLoading } = useHabits()
+  const { allGoals, isLoading: goalsLoading, loadFailed: goalsFailed } = useGoals()
+  const { activeHabits, loading: habitsLoading, loadFailed: habitsFailed } = useHabits()
 
-  const { data: weekCheckins = [], isPending: checkinsLoading } = useQuery({
+  const {
+    data: weekCheckins = [],
+    isPending: checkinsLoading,
+    isLoadingError: checkinsFailed,
+  } = useQuery({
     queryKey: ["review", "habit-checkins-week", userId, from, to],
     queryFn: () => habitsApi.getCheckinsInRange({ from, to }),
     enabled: userId != null,
   })
 
   const loading = timelineLoading || goalsLoading || habitsLoading || checkinsLoading
+  const failed = error || goalsFailed || habitsFailed || checkinsFailed
 
   const daySummaries = groupTimelineByDay(entries)
   const habitCompletion = buildHabitWeeklyCompletion(
@@ -53,8 +58,8 @@ export function WeeklyReview() {
           <Skeleton className="h-20 w-full rounded-2xl" />
           <Skeleton className="h-32 w-full rounded-2xl" />
         </div>
-      ) : error ? (
-        <ErrorBanner>{error}</ErrorBanner>
+      ) : failed ? (
+        <ReviewLoadError />
       ) : (
         <WeeklyReviewView
           summary={buildWeeklyReviewSummary(daySummaries, allGoals, habitCompletion, rangeLabel)}

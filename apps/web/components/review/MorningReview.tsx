@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { motion } from "motion/react"
 
 import { MorningBriefView } from "@/components/review/MorningBriefView"
+import { ReviewLoadError } from "@/components/review/ReviewLoadError"
 import { Skeleton } from "@/components/ui/skeleton"
 import { habitsApi } from "@/lib/api"
 import { useGoals } from "@/hooks/useGoals"
@@ -23,13 +24,27 @@ export function MorningReview() {
   const userId = getUserId()
   const today = toLocalDateString(new Date())
 
-  const { stats, loading: progressLoading } = useProgress()
-  const { allGoals, isLoading: goalsLoading } = useGoals()
-  const { activeHabits, loading: habitsLoading } = useHabits()
-  const { reminders, loading: remindersLoading } = useReminders({ status: "active" })
-  const { groups, completedCount, totalCount, loading: tasksLoading } = useTodaysTasks()
+  const { stats, loading: progressLoading, loadFailed: progressFailed } = useProgress()
+  const { allGoals, isLoading: goalsLoading, loadFailed: goalsFailed } = useGoals()
+  const { activeHabits, loading: habitsLoading, loadFailed: habitsFailed } = useHabits()
+  const {
+    reminders,
+    loading: remindersLoading,
+    loadFailed: remindersFailed,
+  } = useReminders({ status: "active" })
+  const {
+    groups,
+    completedCount,
+    totalCount,
+    loading: tasksLoading,
+    loadFailed: tasksFailed,
+  } = useTodaysTasks()
 
-  const { data: todaysCheckins = [], isPending: checkinsLoading } = useQuery({
+  const {
+    data: todaysCheckins = [],
+    isPending: checkinsLoading,
+    isLoadingError: checkinsFailed,
+  } = useQuery({
     queryKey: ["review", "habit-checkins-today", userId, today],
     queryFn: () => habitsApi.getCheckinsInRange({ from: today, to: today }),
     enabled: userId != null,
@@ -42,6 +57,13 @@ export function MorningReview() {
     remindersLoading ||
     tasksLoading ||
     checkinsLoading
+  const failed =
+    progressFailed ||
+    goalsFailed ||
+    habitsFailed ||
+    remindersFailed ||
+    tasksFailed ||
+    checkinsFailed
 
   return (
     <motion.div initial="hidden" animate="visible" variants={containerVariants}>
@@ -51,6 +73,8 @@ export function MorningReview() {
           <Skeleton className="h-32 w-full rounded-2xl" />
           <Skeleton className="h-32 w-full rounded-2xl" />
         </div>
+      ) : failed ? (
+        <ReviewLoadError />
       ) : (
         <MorningBriefView
           brief={buildMorningBrief({

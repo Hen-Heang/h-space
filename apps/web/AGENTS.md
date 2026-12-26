@@ -102,6 +102,8 @@ Three deliberate conventions coexist — match the one the domain already uses i
 ### Data state
 
 - TanStack Query is provided globally (`components/providers/app-providers.tsx`, staleTime 60s, no refetch on focus), but several hooks (`useChat`, parts of others) manage state manually with `useState` + direct api calls.
+- **A new day in an open app.** `lib/app-day.ts` starts the new day once the date has changed and nobody has tapped or typed for 5 minutes; `NewDayRefresh` then loads everything again (except a study plan with a running timer). A component that works out "today" while rendering must call `useAppDay()`, or it stays on yesterday until something else renders it. Don't memoize such a value by its data alone.
+- **A failed load is not an empty list.** After a first load fails, an empty array means "unknown". Hooks expose that as `loadFailed` (TanStack's `isLoadingError`; false when only a refresh of cached data failed), and screens show `LoadError` (`components/ui/load-error.tsx`) instead of their empty state, zeros or "not found". For a single row, `isNotFoundError` (`lib/api/errors.ts`) tells "it isn't there" from "it couldn't be read".
 - `useChat` injects response-language and "Dev Mode" (technical Korean) instructions into the outgoing message text rather than via API parameters.
 
 ## Environment (`.env.local`)

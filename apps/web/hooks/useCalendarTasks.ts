@@ -3,6 +3,7 @@
 import { useCallback } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 
+import { useAppDay } from "@/hooks/useAppDay"
 import { goalsApi, tasksApi, type CreateTaskPayload, type UpdateTaskPayload } from "@/lib/api"
 import { getUserId } from "@/lib/auth-store"
 import type { Task } from "@/lib/tasks"
@@ -25,6 +26,8 @@ export const calendarTasksKey = (goalId?: string) =>
   ["calendar-tasks", goalId ?? "personal"] as const
 
 export function useCalendarTasks(goalId?: string) {
+  // The calendar marks today's cell while rendering.
+  useAppDay()
   const queryClient = useQueryClient()
   const key = calendarTasksKey(goalId)
 

@@ -81,34 +81,16 @@ export const userApi = {
     }))
   },
 
-  updateProfile: async (
-    id: string,
-    data: {
-      displayName: string
-      koreanLevel: string
-      country?: string
-      nativeLanguage?: string
-      occupation?: string
-      yearsOfExperience?: number
-      learningGoal?: string
-    },
-  ) => {
-    const { error } = await supabase.from("kori_profiles").upsert({
-      id,
-      display_name: data.displayName,
-      korean_level: data.koreanLevel,
-      country: data.country ?? null,
-      native_language: data.nativeLanguage ?? null,
-      occupation: data.occupation ?? null,
-      years_of_experience: data.yearsOfExperience ?? null,
-      learning_goal: data.learningGoal ?? null,
-    })
+  // Every profile write here is a partial upsert: it sends only the columns
+  // the screen edits. A column left out keeps its stored value (or gets its
+  // default on a brand-new row), so a save can't clear the rest of the
+  // profile. Sending `?? null` for the others once erased country, years of
+  // experience and learning goal on every rename.
+  updateDisplayName: async (id: string, displayName: string) => {
+    const { error } = await supabase.from("kori_profiles").upsert({ id, display_name: displayName })
     if (error) throw error
   },
 
-  // Partial upsert (only these two columns) so it's safe to call for a
-  // brand-new profile row without clobbering fields the full-form
-  // updateProfile() above would otherwise null out.
   completeOnboarding: async (id: string, data: { koreanLevel: string; learningGoal: string }) => {
     const { error } = await supabase.from("kori_profiles").upsert({
       id,

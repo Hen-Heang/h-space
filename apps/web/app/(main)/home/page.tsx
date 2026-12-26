@@ -8,6 +8,7 @@ import { LearningCard } from "@/components/home/LearningCard"
 import { TodayTasksCard } from "@/components/home/TodayTasksCard"
 import { WeekSummary } from "@/components/home/WeekSummary"
 import { PageSection } from "@/components/ui/page-section"
+import { useAppDay } from "@/hooks/useAppDay"
 import { useProfileImage } from "@/hooks/useProfileImage"
 
 function getGreeting() {
@@ -35,6 +36,8 @@ function getTodayLabel() {
 // no dashboard-specific endpoint or table.
 
 export default function HomePage() {
+  // The date and greeting below are worked out while rendering.
+  useAppDay()
   // Shares the avatar's cached profile fetch; no name yet → plain greeting.
   const { firstName } = useProfileImage()
 

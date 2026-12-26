@@ -8,6 +8,7 @@ import {
   useRecoveryTriggers,
 } from "@/hooks/useRecovery"
 import { UrgeRescueFlow } from "@/components/recovery/UrgeRescueFlow"
+import { BackLink } from "@/components/ui/back-link"
 import { ErrorBanner } from "@/components/ui/error-banner"
 
 export default function RecoveryUrgePage() {
@@ -26,7 +27,9 @@ export default function RecoveryUrgePage() {
   const error = targetsError || triggersError || protectionError || eventsError
   if (error || !target) {
     return (
-      <div className="mx-auto max-w-lg pt-10">
+      <div className="mx-auto max-w-lg px-4 pt-[max(2.5rem,env(safe-area-inset-top))]">
+        {/* The app hides its menus on this route, so this is the way back. */}
+        <BackLink href="/growth/recovery" label="Recovery" className="mb-3" />
         <ErrorBanner>{error || "Create a private recovery plan first."}</ErrorBanner>
       </div>
     )

@@ -6,7 +6,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { format } from "date-fns"
 import { toast } from "sonner"
 
-import { goalsApi, tasksApi, getApiErrorMessage } from "@/lib/api"
+import { goalsApi, tasksApi, getApiErrorMessage, isNotFoundError } from "@/lib/api"
+import { useAppDay } from "@/hooks/useAppDay"
 import { goalsQueryKey } from "@/hooks/useGoals"
 import { useGoalPlan } from "@/hooks/useGoalPlan"
 import { getUserId } from "@/lib/auth-store"
@@ -36,8 +37,10 @@ export function useGoalDetail(id: string) {
 
   // Today as a civil date **in Asia/Seoul** — every planning calculation takes
   // this as an argument so the pure engines stay clock-independent, testable,
-  // and agree with the user's day rather than the host's.
-  const todayYmd = useMemo(() => todayInAppTimezone(), [])
+  // and agree with the user's day rather than the host's. Read on every render,
+  // and rendered again on a new day, so a page left open doesn't keep yesterday.
+  useAppDay()
+  const todayYmd = todayInAppTimezone()
 
   const goalKey = useMemo(() => ["goal", id] as const, [id])
   const tasksKey = useMemo(() => ["goal", id, "tasks"] as const, [id])
@@ -47,7 +50,15 @@ export function useGoalDetail(id: string) {
     data: goal,
     isPending: goalLoading,
     error: goalError,
-  } = useQuery({ queryKey: goalKey, queryFn: () => goalsApi.get(id), enabled: !!id })
+    refetch: refetchGoal,
+  } = useQuery({
+    queryKey: goalKey,
+    queryFn: () => goalsApi.get(id),
+    enabled: !!id,
+    // Asking again can't find a goal that isn't there.
+    retry: (failures, error) => failures < 3 && !isNotFoundError(error),
+  })
+  const goalNotFound = isNotFoundError(goalError)
 
   const { data: tasks = [] } = useQuery({
     queryKey: tasksKey,
@@ -64,12 +75,15 @@ export function useGoalDetail(id: string) {
   const { phases, phasesLoading, rules, rulesLoading, refetchPhases, refetchRules } =
     useGoalPlan(id)
 
+  // "Please try again" would be wrong advice for a goal that isn't there; the
+  // page itself says that it's not found.
   useEffect(() => {
-    if (goalError) toast.error("Could not load this goal", { description: "Please try again." })
+    if (goalError && !isNotFoundError(goalError))
+      toast.error("Could not load this goal", { description: "Please try again." })
   }, [goalError])
 
   const isOwner = goal != null && userId != null && String(userId) === String(goal.user_id)
-  const deadlineInfo = useMemo(() => (goal ? calculateGoalDeadlineInfo(goal) : null), [goal])
+  const deadlineInfo = goal ? calculateGoalDeadlineInfo(goal) : null
 
   const completedTasks = tasks.filter((t) => t.completed).length
   const totalTasks = tasks.length
@@ -80,7 +94,8 @@ export function useGoalDetail(id: string) {
     goal?.keyResults ?? [],
   )
 
-  const health = useMemo(() => {
+  // Not memoized: like the deadline above, health also depends on today's date.
+  const health = (() => {
     if (!goal) return null
     const now = new Date()
     const overdueHighImpactTaskCount = tasks.filter(
@@ -109,7 +124,7 @@ export function useGoalDetail(id: string) {
       daysSinceLastActivity,
       overdueHighImpactTaskCount,
     })
-  }, [goal, tasks, progress.hasActiveKeyResults, progress.outcomeProgress, totalTasks])
+  })()
 
   // ── Refetch helpers ───────────────────────────────────────────────────────
 
@@ -269,6 +284,9 @@ export function useGoalDetail(id: string) {
     id,
     goal,
     goalLoading,
+    /** The goal is gone or not shared with this user, as opposed to a failed load. */
+    goalNotFound,
+    refetchGoal,
     tasks,
     members,
     memberCount: members.length || goal?.memberCounts?.total || 0,

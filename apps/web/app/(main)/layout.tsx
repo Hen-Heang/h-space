@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from "react"
 import { AdmissionGate } from "@/components/auth/admission-gate"
 import { AppShell } from "@/components/layout/AppShell"
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow"
+import { RegisterServiceWorker } from "@/components/providers/register-service-worker"
 import { userApi } from "@/lib/api"
 import { isAuthenticated, getUserId, onAuthChange } from "@/lib/auth-store"
 import { hasCompletedOnboarding, markOnboardingComplete } from "@/lib/onboarding-store"
@@ -71,6 +72,7 @@ export default function MainLayout({ children }: Readonly<{ children: React.Reac
     <AdmissionGate>
       <AppShell>{children}</AppShell>
       <OnboardingCheck />
+      <RegisterServiceWorker />
     </AdmissionGate>
   )
 }

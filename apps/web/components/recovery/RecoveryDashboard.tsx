@@ -19,6 +19,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { useAppDay } from "@/hooks/useAppDay"
 import type {
   DailyCheckIn,
   ProtectionItem,
@@ -73,6 +74,8 @@ export function RecoveryDashboard({
   onAddTarget: () => void
   onSelectTarget: (id: string) => void
 }) {
+  // The greeting and today's check-ins are worked out while rendering.
+  useAppDay()
   const today = todayKey()
   const todaysCheckIns = checkIns.filter((checkIn) => checkIn.date === today)
   const latest = todaysCheckIns[0]
