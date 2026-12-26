@@ -245,9 +245,11 @@ describe("actionableTasks", () => {
         task({ id: "open" }),
         task({ id: "done", completed: true }),
         task({ id: "blocked", status: "blocked" }),
-        task({ id: "status-done", status: "completed" }),
+        task({ id: "done-both", completed: true, status: "completed" }),
+        // Reopened by a writer that only cleared the boolean: open work.
+        task({ id: "reopened", completed: false, status: "completed" }),
       ]).map((t) => t.id),
-    ).toEqual(["open"])
+    ).toEqual(["open", "reopened"])
     expect(actionableTasks(undefined)).toEqual([])
   })
 })

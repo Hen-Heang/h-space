@@ -71,8 +71,11 @@ from public.kori_activity_log
 where created_at >= now() - interval '7 days'
 group by 1;
 
--- 5. No duplicate weekly reflection for the same week.
-select date_trunc('week', occurred_at) as week, count(*)
+-- 5. No duplicate weekly reflection for the same week
+--    (Sunday–Saturday in Asia/Seoul, as reflectionWeek in lib/insights.ts).
+select (date_trunc('week', (occurred_at at time zone 'Asia/Seoul') + interval '1 day')
+        - interval '1 day')::date as week_start,
+       count(*)
 from public.kori_journal_entries
 where tags @> array['weekly-reflection']
 group by 1 having count(*) > 1;

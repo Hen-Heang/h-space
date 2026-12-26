@@ -85,7 +85,7 @@ describe("TodayTasksCard", () => {
     render(<TodayTasksCard />)
 
     const link = screen.getByRole("link", { name: /Draft the weekly plan/ })
-    expect(link.getAttribute("href")).toBe("/goals/goal-1?task=t1")
+    expect(link.getAttribute("href")).toBe("/goals/goal-1/tasks?task=t1")
     expect(within(link).queryByRole("button")).toBeNull()
 
     fireEvent.click(screen.getByRole("button", { name: 'Mark "Draft the weekly plan" complete' }))
@@ -152,8 +152,8 @@ describe("TodayTasksCard", () => {
     const links = within(suggested).getAllByRole("link")
     // One per goal, and never the task already listed as due today.
     expect(links.map((l) => l.getAttribute("href"))).toEqual([
-      "/goals/goal-1?task=later",
-      "/goals/goal-2?task=book",
+      "/goals/goal-1/tasks?task=later",
+      "/goals/goal-2/tasks?task=book",
     ])
     expect(within(suggested).getByText("Ship the side project")).toBeTruthy()
     // A suggestion is a link only: nothing is completed or created from it.

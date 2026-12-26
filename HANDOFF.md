@@ -3,7 +3,7 @@
 ## Snapshot
 
 - **Updated:** 2026-12-26.
-- **Hengo V2 — branch `refactor/hengo-v2-simplification`, committed locally, not pushed, no PR yet.** The app's everyday face is now a personal growth dashboard. Full record in `docs/hengo-v2/` (start with `implementation-summary.md`; test results in `regression-test-report.md`).
+- **Hengo V2 — branch `refactor/hengo-v2-simplification`, PR #201 open, not merged.** Four findings from the automatic review on the PR were fixed in a follow-up commit (fixed Sunday–Saturday week for reflections, creation-date fallback on the goal page, Home task links open the goal's Tasks page, reopened tasks count as open work). The app's everyday face is now a personal growth dashboard. Full record in `docs/hengo-v2/` (start with `implementation-summary.md`; test results in `regression-test-report.md`).
   - **Navigation:** four destinations — Home · Goals · Learn · Insights — plus Settings. Finance, Memory, My Apps and the assistant moved to the account menu (`secondaryNavItems`); phones have four tabs and the header avatar opens the menu. No route, table, API or MCP tool was deleted; nav ids are unchanged.
   - **Home:** four sections — Current focus, Today (at most three tasks), Learning (one capped sitting), This week.
   - **Goals:** one source of truth for status, `summarizeGoalStatus` in `lib/goal-status.ts`: lifecycle, task progress and deadline are three separate facts, and a goal is never completed automatically. Rules in `docs/hengo-v2/goal-progress-rules.md`.
@@ -17,7 +17,7 @@
 
 ## Current focus
 
-1. **Owner review of the V2 branch**, then push and open a PR. Nothing is deployed.
+1. **Owner merges PR #201** (merging deploys to production; agents don't merge). Nothing is deployed yet.
 2. **Before release** (`docs/hengo-v2/release-checklist.md`):
    - Run the five read-only aggregate checks in `docs/hengo-v2/data-integrity-report.md` against production — pending, needs the owner's approval for that run.
    - Reconnect the MCP client after deploy so it picks up the 0.3.0 tool list; `list_knowledge_projects` was not verified against the deployed server.

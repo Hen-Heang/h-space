@@ -47,7 +47,10 @@ use the capped number and mention the backlog once, in the reason line.
 
 **Insights.** New `/insights`: week switcher (`?week=`), tasks completed,
 learning time, Korean practice days, reviews, learning by day, goal progress,
-and a three-question weekly reflection saved as one journal entry.
+and a three-question weekly reflection saved as one journal entry. The
+numbers cover a rolling seven days; the reflection belongs to a fixed
+Sunday–Saturday week (`reflectionWeek` in `lib/insights.ts`), so a later week
+never finds or overwrites an earlier week's answers.
 
 **MCP.** See `mcp-tool-inventory.md`. Optional fields added; nothing removed
 or renamed.
@@ -105,7 +108,8 @@ all twelve specs that sign in.
 
 ## Suggested commits
 
-Nothing is committed. One possible split, each commit passing on its own:
+The work was committed as three commits (app, browser tests, documents) and
+opened as PR #201. A finer split, had it been wanted:
 
 1. `docs(hengo-v2): add the phase 0 audit`
 2. `fix(goals): derive goal status in one module shared by the app and MCP`

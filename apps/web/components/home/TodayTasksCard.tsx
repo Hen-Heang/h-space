@@ -12,7 +12,12 @@ import { goalsQueryKey } from "@/hooks/useGoals"
 import { useTodaysTasks } from "@/hooks/useTodaysTasks"
 import { goalsApi } from "@/lib/api"
 import { getUserId } from "@/lib/auth-store"
-import { TODAY_ACTION_LIMIT, selectFocusGoal, selectSuggestedActions } from "@/lib/home-dashboard"
+import {
+  TODAY_ACTION_LIMIT,
+  goalTaskHref,
+  selectFocusGoal,
+  selectSuggestedActions,
+} from "@/lib/home-dashboard"
 import { todayInAppTimezone } from "@/lib/task-status"
 
 import { DashboardNote } from "./dashboard-card"
@@ -22,9 +27,9 @@ import { HOME_LINK, HOME_ROW } from "./home-primitives"
 // one link away in Tasks.
 const VISIBLE_LIMIT = TODAY_ACTION_LIMIT
 
-/** Where a task row leads: its goal (focused on the task), or the calendar. */
+/** Where a task row leads: its goal's tasks with the task opened, or the calendar. */
 function taskHref(task: { id: string; goal_id?: string | null }) {
-  return task.goal_id ? `/goals/${task.goal_id}?task=${task.id}` : "/goals/calendar"
+  return task.goal_id ? goalTaskHref(task.goal_id, task.id) : "/goals/calendar"
 }
 
 /**
@@ -180,7 +185,7 @@ export function TodayTasksCard() {
             {suggestions.map(({ task, goalId, goalTitle }) => (
               <li key={task.id}>
                 <Link
-                  href={`/goals/${goalId}?task=${task.id}`}
+                  href={goalTaskHref(goalId, task.id)}
                   className={`${HOME_ROW} rounded-md px-1 hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring`}
                 >
                   <span className="min-w-0 flex-1">

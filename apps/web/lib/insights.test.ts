@@ -13,6 +13,7 @@ import {
   parseWeeksAgo,
   reflectionToJournalInput,
   reflectionValuesFromEntry,
+  reflectionWeek,
   learningTimeEvidence,
   planPracticeSession,
   shiftDateKey,
@@ -224,6 +225,55 @@ describe("weekly reflection", () => {
     expect(findWeeklyReflection(entries, window)?.achievement).toBe("latest")
     expect(findWeeklyReflection(entries, weekWindow(NOW, 1))?.achievement).toBe("old")
     expect(findWeeklyReflection(entries, weekWindow(NOW, 5))).toBeNull()
+  })
+
+  it("belongs to a fixed Sunday–Saturday week, not the rolling seven days", () => {
+    // Wednesday: the numbers cover Dec 17–23, the reflection is Dec 20–26's.
+    const wednesday = weekWindow(new Date("2026-12-23T03:00:00.000Z"))
+    expect(wednesday.startYmd).toBe("2026-12-17")
+    expect(reflectionWeek(wednesday)).toMatchObject({
+      startYmd: "2026-12-20",
+      endYmd: "2026-12-26",
+      fromIso: "2026-12-19T15:00:00.000Z",
+      toIso: "2026-12-26T15:00:00.000Z",
+    })
+    // Every day of that week names the same week; Sunday starts the next.
+    for (const day of ["2026-12-20", "2026-12-23", "2026-12-26"]) {
+      expect(reflectionWeek({ endYmd: day }).startYmd).toBe("2026-12-20")
+    }
+    expect(reflectionWeek({ endYmd: "2026-12-27" }).startYmd).toBe("2026-12-27")
+    // A week back is the week before, whatever the weekday.
+    expect(reflectionWeek(weekWindow(new Date("2026-12-23T03:00:00.000Z"), 1)).startYmd).toBe(
+      "2026-12-13",
+    )
+  })
+
+  it("a later week never picks up, or overwrites, an earlier week's reflection", () => {
+    const saved = {
+      ...reflectionToJournalInput(answers, window, NOW),
+      achievement: "written on Dec 26",
+    }
+    // Still this week's while the week lasts…
+    expect(findWeeklyReflection([saved], window)?.achievement).toBe("written on Dec 26")
+    // …but not on Jan 1, whose rolling window (Dec 26 – Jan 1) contains its date.
+    const janFirst = weekWindow(new Date("2027-01-01T03:00:00.000Z"))
+    expect(janFirst.startYmd).toBe("2026-12-26")
+    expect(saved.occurredAt >= janFirst.fromIso && saved.occurredAt < janFirst.toIso).toBe(true)
+    expect(findWeeklyReflection([saved], janFirst)).toBeNull()
+    expect(
+      reflectionToJournalInput(answers, janFirst, new Date("2027-01-01T03:00:00.000Z")).title,
+    ).toBe("Weekly reflection · Dec 27 – Jan 2")
+    // Stepping back a week from Jan 1 finds it again.
+    expect(findWeeklyReflection([saved], weekWindow(new Date("2027-01-01T03:00:00.000Z"), 1))).toBe(
+      saved,
+    )
+  })
+
+  it("written mid-week it is titled for the fixed week and dated now", () => {
+    const now = new Date("2026-12-23T03:00:00.000Z")
+    const input = reflectionToJournalInput(answers, weekWindow(now), now)
+    expect(input.title).toBe("Weekly reflection · Dec 20 – Dec 26")
+    expect(input.occurredAt).toBe(now.toISOString())
   })
 
   it("round-trips the three answers through a journal entry", () => {

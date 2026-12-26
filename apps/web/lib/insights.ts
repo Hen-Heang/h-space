@@ -79,6 +79,41 @@ export function weekWindow(
   }
 }
 
+/** A fixed Sunday–Saturday week in the planning timezone. */
+export interface ReflectionWeek {
+  /** Sunday and Saturday, inclusive. */
+  startYmd: string
+  endYmd: string
+  fromIso: string
+  toIso: string
+}
+
+/**
+ * The fixed week a reflection belongs to: the Sunday–Saturday week (the app's
+ * week, as on the calendar) that holds the window's last day.
+ *
+ * The numbers on Insights cover a rolling seven days, so that window cannot
+ * say which reflection is "this week's": one written on a Saturday would be
+ * found again — and overwritten — in the following Friday's window. Every
+ * rolling window maps to exactly one fixed week, and windows a week apart map
+ * to consecutive ones, so each week keeps its own answers.
+ */
+export function reflectionWeek(
+  window: Pick<WeekWindow, "endYmd">,
+  timeZone = APP_TIMEZONE,
+): ReflectionWeek {
+  const [y, m, d] = window.endYmd.split("-").map(Number)
+  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
+  const startYmd = shiftDateKey(window.endYmd, -weekday)
+  const endYmd = shiftDateKey(startYmd, WEEK_DAYS - 1)
+  return {
+    startYmd,
+    endYmd,
+    fromIso: startOfDateKeyIso(startYmd, timeZone),
+    toIso: startOfDateKeyIso(shiftDateKey(endYmd, 1), timeZone),
+  }
+}
+
 /** Rows asked for per request when a week's rows are read page by page. */
 export const WEEK_READ_PAGE_SIZE = 1000
 /** A ceiling far above one person's week, so a paging bug cannot loop forever. */
@@ -303,16 +338,20 @@ interface ReflectionEntry {
   content: string
 }
 
-/** The week's reflection among its journal entries: the latest tagged one. */
+/**
+ * The reflection for the window's fixed week (`reflectionWeek`) among journal
+ * entries: the latest tagged one dated inside that week.
+ */
 export function findWeeklyReflection<T extends ReflectionEntry>(
   entries: readonly T[],
-  window: WeekWindow,
+  window: Pick<WeekWindow, "endYmd">,
 ): T | null {
+  const week = reflectionWeek(window)
   const inWeek = entries.filter(
     (entry) =>
       entry.tags.includes(WEEKLY_REFLECTION_TAG) &&
-      entry.occurredAt >= window.fromIso &&
-      entry.occurredAt < window.toIso,
+      entry.occurredAt >= week.fromIso &&
+      entry.occurredAt < week.toIso,
   )
   if (inWeek.length === 0) return null
   return inWeek.reduce((latest, entry) => (entry.occurredAt > latest.occurredAt ? entry : latest))
@@ -332,20 +371,22 @@ export function isReflectionEmpty(values: WeeklyReflectionValues): boolean {
 }
 
 /**
- * The journal entry for a week's reflection. Written for the current week it
- * is dated now; written later for a past week it is dated that week's last
- * moment, so it stays inside the week it describes.
+ * The journal entry for a week's reflection, filed under the window's fixed
+ * week (`reflectionWeek`). Written during that week it is dated now; written
+ * later it is dated the week's last moment, so it stays inside the week it
+ * describes.
  */
 export function reflectionToJournalInput(
   values: WeeklyReflectionValues,
-  window: WeekWindow,
+  window: Pick<WeekWindow, "endYmd">,
   now: Date = new Date(),
 ) {
-  const lastMoment = new Date(new Date(window.toIso).getTime() - 1)
+  const week = reflectionWeek(window)
+  const lastMoment = new Date(new Date(week.toIso).getTime() - 1)
   const occurredAt = now.getTime() < lastMoment.getTime() ? now : lastMoment
   return {
     occurredAt: occurredAt.toISOString(),
-    title: `Weekly reflection · ${formatWeekRange(window)}`,
+    title: `Weekly reflection · ${formatWeekRange(week)}`,
     achievement: values.achieved.trim() || null,
     blocker: values.difficult.trim() || null,
     content: values.priorities.trim(),

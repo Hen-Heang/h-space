@@ -13,9 +13,11 @@ import { getApiErrorMessage } from "@/lib/api"
 import {
   WEEKLY_REFLECTION_QUESTIONS,
   findWeeklyReflection,
+  formatWeekRange,
   isReflectionEmpty,
   reflectionToJournalInput,
   reflectionValuesFromEntry,
+  reflectionWeek,
   type WeekWindow,
   type WeeklyReflectionValues,
 } from "@/lib/insights"
@@ -32,22 +34,25 @@ const FIELDS: {
 
 /**
  * The week's reflection: three questions, saved as one journal entry (see
- * lib/insights.ts — no new table). It is found again by its tag and date, so
- * reopening the week shows what was written and saving updates that entry
- * instead of adding a second one. Nothing is sent to an AI model.
+ * lib/insights.ts — no new table). It belongs to a fixed Sunday–Saturday week
+ * (`reflectionWeek`), not to the rolling seven days the numbers cover, and is
+ * found again by its tag and date: reopening that week shows what was written
+ * and saving updates that entry, while a new week starts empty. Nothing is
+ * sent to an AI model.
  */
 export function WeeklyReflection({ window }: { window: WeekWindow }) {
+  const week = reflectionWeek(window)
   const { entries, loading, error } = useJournal({
-    from: window.fromIso,
-    // journalApi's `to` is inclusive; the window's end is not.
-    to: new Date(new Date(window.toIso).getTime() - 1).toISOString(),
+    from: week.fromIso,
+    // journalApi's `to` is inclusive; the week's end is not.
+    to: new Date(new Date(week.toIso).getTime() - 1).toISOString(),
   })
   const existing = loading || error ? null : findWeeklyReflection(entries, window)
 
   return (
     <PageSection
       title="Weekly reflection"
-      description="Three short answers. Saved to your journal."
+      description={`Three short answers for ${formatWeekRange(week)}. Saved to your journal.`}
       action={
         <Link
           href="/growth/journal"
@@ -70,7 +75,7 @@ export function WeeklyReflection({ window }: { window: WeekWindow }) {
         // Remount when the week or the saved entry changes, so the fields
         // always start from what is stored.
         <ReflectionForm
-          key={`${window.startYmd}:${existing?.id ?? "new"}:${existing?.updatedAt ?? ""}`}
+          key={`${week.startYmd}:${existing?.id ?? "new"}:${existing?.updatedAt ?? ""}`}
           window={window}
           existing={existing}
         />

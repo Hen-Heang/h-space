@@ -99,7 +99,7 @@ describe("FocusGoalCard", () => {
     expect(screen.getByText("Due Feb 28, 2027 · 64 days left")).toBeTruthy()
     expect(screen.getByText("Write the import screen")).toBeTruthy()
     expect(screen.getByRole("link", { name: /Continue/ }).getAttribute("href")).toBe(
-      "/goals/g1?task=t-next",
+      "/goals/g1/tasks?task=t-next",
     )
     // Only one goal is shown.
     expect(screen.queryByText("Another goal")).toBeNull()

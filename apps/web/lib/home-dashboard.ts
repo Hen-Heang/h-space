@@ -55,11 +55,23 @@ export interface FocusGoal {
   actionableCount: number
 }
 
-/** Open tasks that can be worked on now: not done and not blocked. */
+/**
+ * Open tasks that can be worked on now: not done and not blocked. `completed`
+ * is the authority on done, as in `resolveTaskStatus`: a task reopened by a
+ * writer that only clears the boolean keeps a stale `status: "completed"` and
+ * is open work.
+ */
 export function actionableTasks(tasks: readonly Task[] | undefined): Task[] {
-  return (tasks ?? []).filter(
-    (t) => !t.completed && t.status !== "blocked" && t.status !== "completed",
-  )
+  return (tasks ?? []).filter((t) => !t.completed && t.status !== "blocked")
+}
+
+/**
+ * Where a task on Home leads: its goal's Tasks page with the task opened.
+ * The goal's Overview does not read `?task=`, so a link to it would show the
+ * same screen for every task.
+ */
+export function goalTaskHref(goalId: string, taskId: string): string {
+  return `/goals/${goalId}/tasks?task=${taskId}`
 }
 
 const FAR = "9999-12-31"

@@ -13,7 +13,7 @@ import { goalsQueryKey } from "@/hooks/useGoals"
 import { goalsApi } from "@/lib/api"
 import { getUserId } from "@/lib/auth-store"
 import { describeDeadline, describeTaskProgress, summarizeGoalStatus } from "@/lib/goal-status"
-import { selectFocusGoal } from "@/lib/home-dashboard"
+import { goalTaskHref, selectFocusGoal } from "@/lib/home-dashboard"
 import { shareOrCopy } from "@/lib/share"
 import { todayInAppTimezone } from "@/lib/task-status"
 
@@ -88,7 +88,7 @@ function FocusGoal({
   const { goal, next } = focus
   const status = summarizeGoalStatus(goal, { todayYmd })
   const { taskProgress } = status
-  const continueHref = next ? `/goals/${goal.id}?task=${next.task.id}` : `/goals/${goal.id}`
+  const continueHref = next ? goalTaskHref(goal.id, next.task.id) : `/goals/${goal.id}`
   const nextTitle = next ? next.task.title || next.task.description || "" : ""
 
   return (
