@@ -3,13 +3,15 @@
 import { act, cleanup, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-vi.mock("@/components/home/ActiveGoalsCard", () => ({ ActiveGoalsCard: () => <p>[goals]</p> }))
+// Home's sections load their own data; these tests are about the page itself.
+vi.mock("@/components/home/FocusGoalCard", () => ({ FocusGoalCard: () => <p>[focus]</p> }))
 vi.mock("@/components/home/TodayTasksCard", () => ({ TodayTasksCard: () => <p>[tasks]</p> }))
 vi.mock("@/components/home/TodayHabitCheckins", () => ({
   TodayHabitCheckins: () => <p>[habits]</p>,
 }))
+vi.mock("@/components/home/LearningCard", () => ({ LearningCard: () => <p>[learning]</p> }))
+vi.mock("@/components/home/WeekSummary", () => ({ WeekSummary: () => <p>[week]</p> }))
 vi.mock("@/hooks/useProfileImage", () => ({ useProfileImage: () => ({ firstName: "" }) }))
-vi.mock("@/hooks/useVocab", () => ({ useVocabDueCount: () => ({ dueCount: 0, known: false }) }))
 
 import HomePage from "./page"
 
@@ -26,9 +28,19 @@ afterEach(() => {
 })
 
 describe("Home", () => {
-  it("shows habit check-ins after today's tasks and before goals", () => {
+  it("shows habit check-ins in Today, right after today's tasks", () => {
     const { container } = render(<HomePage />)
-    expect(container.textContent?.match(/\[\w+\]/g)).toEqual(["[tasks]", "[habits]", "[goals]"])
+    expect(container.textContent?.match(/\[\w+\]/g)).toEqual([
+      "[focus]",
+      "[tasks]",
+      "[habits]",
+      "[learning]",
+      "[week]",
+    ])
+    // Inside the Today section, not a section of its own.
+    const today = screen.getByRole("heading", { name: "Today" }).closest("section")
+    expect(today?.textContent).toContain("[tasks]")
+    expect(today?.textContent).toContain("[habits]")
   })
 })
 

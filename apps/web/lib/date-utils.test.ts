@@ -6,6 +6,7 @@ import {
   endOfLocalWeek,
   formatRangeLabel,
   localRangeFor,
+  resolveRangeBounds,
   shiftAnchorDate,
   startOfLocalDay,
   startOfLocalMonth,
@@ -110,5 +111,39 @@ describe("formatRangeLabel", () => {
 
   it("labels a month as 'Month Year'", () => {
     expect(formatRangeLabel(now, "month", now)).toBe("July 2026")
+  })
+})
+
+describe("resolveRangeBounds", () => {
+  it("turns a single day into the whole local day, not the instant at its midnight", () => {
+    const bounds = resolveRangeBounds({ from: "2026-12-26", to: "2026-12-26" })
+    const from = new Date(bounds.fromIso)
+    const to = new Date(bounds.toIso)
+    expect(from.getTime()).toBe(new Date(2026, 11, 26).getTime())
+    // One millisecond short of a full day: the Evening review's window.
+    expect(to.getTime() - from.getTime()).toBe(24 * 60 * 60 * 1000 - 1)
+    expect(bounds.fromDate).toBe("2026-12-26")
+    expect(bounds.toDate).toBe("2026-12-26")
+  })
+
+  it("includes the last day of a week given as days", () => {
+    const bounds = resolveRangeBounds({ from: "2026-12-20", to: "2026-12-26" })
+    // Something logged at 21:00 on the last day is inside the range.
+    const lateOnLastDay = new Date(2026, 11, 26, 21, 0).toISOString()
+    expect(lateOnLastDay <= bounds.toIso).toBe(true)
+    expect(lateOnLastDay >= bounds.fromIso).toBe(true)
+    expect(bounds.fromDate).toBe("2026-12-20")
+    expect(bounds.toDate).toBe("2026-12-26")
+  })
+
+  it("keeps instants as they are and gives day columns their local days", () => {
+    const start = new Date(2026, 11, 26)
+    const end = new Date(2026, 11, 26, 23, 59, 59, 999)
+    const bounds = resolveRangeBounds({ from: start.toISOString(), to: end.toISOString() })
+    expect(bounds.fromIso).toBe(start.toISOString())
+    expect(bounds.toIso).toBe(end.toISOString())
+    // Not the UTC date of the instant, which can be the day before.
+    expect(bounds.fromDate).toBe("2026-12-26")
+    expect(bounds.toDate).toBe("2026-12-26")
   })
 })

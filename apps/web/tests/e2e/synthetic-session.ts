@@ -1,10 +1,10 @@
-import { test, type Page } from "@playwright/test"
+import type { Page } from "@playwright/test"
 
 // A signed-in browser for the e2e specs, without a real account.
 //
 // The app signs in with Supabase Auth and keeps the session in a cookie. The
 // browser reads it (lib/auth-store.ts), and so does the server: proxy.ts asks
-// Supabase Auth about it before it sends a page, which auth-stand-in.mjs
+// Supabase Auth about it before it sends a page, which stub-supabase-auth.mjs
 // answers.
 //
 // Everything here is synthetic: a fixed fake user, an unsigned token that no
@@ -65,6 +65,37 @@ export function syntheticSessionJson(
   })
 }
 
+/** The cookie value @supabase/ssr stores: "base64-" + base64url(JSON). */
+function sessionCookieValue(session: string): string {
+  return `base64-${Buffer.from(session, "utf8").toString("base64url")}`
+}
+
+/**
+ * Puts the synthetic session cookie in the browser context, for both local
+ * host names. The server-side guard (proxy.ts) reads the cookie on the very
+ * first request, before any page script could set it, and then checks the
+ * token with the configured Supabase Auth server — in an e2e run, the local
+ * stand-in (tests/e2e/stub-supabase-auth.mjs). Call it before `page.goto`.
+ */
+export async function seedSessionCookie(
+  page: Page,
+  { userId = SYNTHETIC_USER_ID, name = null }: { userId?: string; name?: string | null } = {},
+): Promise<void> {
+  const value = sessionCookieValue(syntheticSessionJson(userId, name))
+  const chunks = value.match(/.{1,3180}/g) ?? [value]
+  await page.context().addCookies(
+    ["127.0.0.1", "localhost"].flatMap((domain) =>
+      chunks.map((chunk, i) => ({
+        name: chunks.length === 1 ? SUPABASE_SESSION_KEY : `${SUPABASE_SESSION_KEY}.${i}`,
+        value: chunk,
+        domain,
+        path: "/",
+        sameSite: "Lax" as const,
+      })),
+    ),
+  )
+}
+
 /**
  * Signs the browser in, and marks onboarding done. Call it before `page.goto`:
  * the server looks for the session in the very first request, so a script in
@@ -74,16 +105,7 @@ export async function seedSyntheticSession(
   page: Page,
   { userId = SYNTHETIC_USER_ID, name = null }: { userId?: string; name?: string | null } = {},
 ): Promise<void> {
-  // As @supabase/ssr writes it: "base64-" + base64url(JSON), in chunks of 3180 when large.
-  const value = `base64-${Buffer.from(syntheticSessionJson(userId, name)).toString("base64url")}`
-  const chunks = value.match(/.{1,3180}/g) ?? [value]
-  await page.context().addCookies(
-    chunks.map((chunk, i) => ({
-      name: chunks.length === 1 ? SUPABASE_SESSION_KEY : `${SUPABASE_SESSION_KEY}.${i}`,
-      value: chunk,
-      url: test.info().project.use.baseURL,
-    })),
-  )
+  await seedSessionCookie(page, { userId, name })
   await page.addInitScript(
     (id) => window.localStorage.setItem(`hengo:onboarding:${id}`, "done"),
     userId,

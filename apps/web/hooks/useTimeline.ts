@@ -12,8 +12,10 @@ import {
   tasksApi,
 } from "@/lib/api"
 import { getUserId } from "@/lib/auth-store"
+import { resolveRangeBounds } from "@/lib/date-utils"
 import { buildTimeline, type TimelineEntry } from "@/lib/timeline"
 
+/** Each bound is a local `YYYY-MM-DD` day or an ISO instant. */
 export interface TimelineRange {
   from: string
   to: string
@@ -26,14 +28,27 @@ export interface TimelineRange {
  * and testable. `habitsQuery` exists only to resolve habit_id -> label for
  * check-in entries (Timeline entries need a display label, the check-in rows
  * themselves only carry the id).
+ *
+ * The range is resolved once (`resolveRangeBounds`): sources stored as
+ * instants get timestamps, sources stored as calendar days get dates. Passing
+ * a bare day to a timestamp column used to cut the range at that day's
+ * midnight, which left the Evening review empty and the Weekly review a day
+ * short.
  */
 export function useTimeline(range: TimelineRange) {
   const userId = getUserId()
   const enabled = userId != null
+  const { fromIso, toIso, fromDate, toDate } = useMemo(
+    () => resolveRangeBounds(range),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the two strings are the range
+    [range.from, range.to],
+  )
+  const instants = { from: fromIso, to: toIso }
+  const days = { from: fromDate, to: toDate }
 
   const tasksQuery = useQuery({
     queryKey: ["timeline", "tasks", userId, range],
-    queryFn: () => tasksApi.range({ from: range.from, to: range.to }),
+    queryFn: () => tasksApi.range(instants),
     enabled,
   })
   const habitsQuery = useQuery({
@@ -43,27 +58,27 @@ export function useTimeline(range: TimelineRange) {
   })
   const habitCheckinsQuery = useQuery({
     queryKey: ["timeline", "habit-checkins", userId, range],
-    queryFn: () => habitsApi.getCheckinsInRange({ from: range.from, to: range.to }),
+    queryFn: () => habitsApi.getCheckinsInRange(days),
     enabled,
   })
   const activityLogQuery = useQuery({
     queryKey: ["timeline", "activity-log", userId, range],
-    queryFn: () => progressApi.getActivityLog({ from: range.from, to: range.to }),
+    queryFn: () => progressApi.getActivityLog(instants),
     enabled,
   })
   const manualActivitiesQuery = useQuery({
     queryKey: ["timeline", "manual-activities", userId, range],
-    queryFn: () => manualActivitiesApi.list({ from: range.from, to: range.to }),
+    queryFn: () => manualActivitiesApi.list(instants),
     enabled,
   })
   const journalQuery = useQuery({
     queryKey: ["timeline", "journal", userId, range],
-    queryFn: () => journalApi.list({ from: range.from, to: range.to }),
+    queryFn: () => journalApi.list(instants),
     enabled,
   })
   const recoveryCheckinsQuery = useQuery({
     queryKey: ["timeline", "recovery-checkins", userId, range],
-    queryFn: () => recoveryApi.getDailyCheckInsInRange({ from: range.from, to: range.to }),
+    queryFn: () => recoveryApi.getDailyCheckInsInRange(days),
     enabled,
   })
 

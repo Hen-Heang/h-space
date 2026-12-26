@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
+import { seedSessionCookie, SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 // Listen & Repeat inside My exam script, the /interview/repeat route, and the
 // script editor's actions menu. Supabase REST and TTS are mocked; the speech
@@ -11,6 +11,8 @@ const USER_ID = "11111111-1111-4111-8111-111111111111"
 const SAVED_OPENING = "안녕하세요. 저는 헨리입니다."
 
 async function installMocks(page: Page) {
+  // The server-side guard reads the session cookie before any page script runs.
+  await seedSessionCookie(page, { userId: USER_ID, name: null })
   await page.addInitScript(
     ({ userId, sessionKey, session }) => {
       window.localStorage.setItem(sessionKey, session)

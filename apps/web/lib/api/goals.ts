@@ -65,9 +65,10 @@ type GoalRow = Goal & {
 // The tasks columns beyond id/completed (title, description, dates, impact,
 // key_result_id, phase_id) are the exact subset selectNextBestAction needs —
 // widened so the goals list can show a Next Action per card without a
-// per-goal task fetch. Rows are otherwise a partial Task (no user_id, etc.).
+// per-goal task fetch; `status` so a blocked task is never offered as the
+// next thing to do. Rows are otherwise a partial Task (no user_id, etc.).
 const GOAL_SELECT =
-  "*, goal_stars(user_id), tasks(id, title, description, completed, start_date, end_date, daily_start_time, is_anytime, effort_minutes, duration_minutes, impact_level, key_result_id, phase_id), goal_key_results(*)"
+  "*, goal_stars(user_id), tasks(id, title, description, completed, status, start_date, end_date, daily_start_time, is_anytime, effort_minutes, duration_minutes, impact_level, key_result_id, phase_id), goal_key_results(*)"
 
 function enrichGoal(row: GoalRow): Goal {
   const me = getUserId()
@@ -438,7 +439,10 @@ export const tasksApi = {
   update: async (id: string, data: UpdateTaskPayload): Promise<Task> => {
     const { data: row, error } = await supabase
       .from("tasks")
-      .update({ ...data, updated_by: getUserId() })
+      // `updated_at` is set here on purpose: `tasks` has no completion
+      // timestamp, so "completed this week" (lib/insights.ts) dates a finished
+      // task by its last write.
+      .update({ ...data, updated_by: getUserId(), updated_at: new Date().toISOString() })
       .eq("id", id)
       .select()
       .single()

@@ -12,10 +12,10 @@ import {
 } from "./vocab-queue"
 
 describe("selectReviewQueue", () => {
-  it("caps today at the default 20 and leaves the rest as catch-up", () => {
+  it("caps today at the default 10 and leaves the rest as catch-up", () => {
     expect(selectReviewQueue({ dueCount: 1972 })).toEqual({
-      todayCount: 20,
-      catchUpCount: 1952,
+      todayCount: 10,
+      catchUpCount: 1962,
       capReached: false,
     })
   })
@@ -69,8 +69,8 @@ describe("clampDailyCap", () => {
 describe("storage helpers", () => {
   beforeEach(() => window.localStorage.clear())
 
-  it("defaults the cap to 20 and persists changes", () => {
-    expect(readDailyCap()).toBe(20)
+  it("defaults the cap to 10 and persists changes — a saved choice wins over the default", () => {
+    expect(readDailyCap()).toBe(10)
     writeDailyCap(50)
     expect(readDailyCap()).toBe(50)
   })

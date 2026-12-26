@@ -20,7 +20,13 @@ import { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
 import type { McpContext } from "./context"
 import { isNotesEnabled } from "../feature-flags"
-import { READ_TOOL_NAMES, WRITE_TOOL_NAMES, registerReadTools, registerWriteTools } from "./tools"
+import {
+  READ_TOOL_NAMES,
+  WRITE_TOOL_NAMES,
+  registerReadTools,
+  registerWithdrawnTools,
+  registerWriteTools,
+} from "./tools"
 
 /**
  * Stable identity of the MCP server. Clients key stored connections and
@@ -36,8 +42,14 @@ export const MCP_SERVER_TITLE = "Hengo"
  * Version of the MCP *surface*, not of the web app. It moves when the tool
  * set or a tool's contract changes, and stays put for unrelated app releases —
  * so a client can reason about what it is talking to.
+ *
+ * 0.3.0 (2026-12-26): goal health is derived instead of read from a stored
+ * column; goals gain lifecycle, taskProgress and deadline; weekly progress
+ * gains learning minutes, practice days, review and task counts; the
+ * project-note tools are reported as withdrawn while Notes is off. Every
+ * addition is optional, so 0.2.0 clients keep working.
  */
-export const MCP_SERVER_VERSION = "0.2.0"
+export const MCP_SERVER_VERSION = "0.3.0"
 
 /**
  * Which tools a connection has. `foundation` is the auth-less probe case
@@ -193,6 +205,8 @@ export function createHengoMcpServer(mcpContext?: McpContext): McpServer {
     // Absent entirely from tools/list when writes are off — not present and
     // erroring. A client that never sees create_task never plans around it.
     if (mcpContext.writeEnabled) registerWriteTools(server, mcpContext)
+    // Hidden from tools/list; only changes the error a stale client gets.
+    registerWithdrawnTools(server)
   }
 
   return server

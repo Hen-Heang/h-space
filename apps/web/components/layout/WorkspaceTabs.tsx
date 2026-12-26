@@ -15,8 +15,8 @@ import {
 import { cn } from "@/lib/utils"
 
 /**
- * A workspace's local navigation — Planner's Tasks · Goals · Calendar · …,
- * Notes' Notes · Memories · Timeline — from `workspaceTabs` in
+ * A workspace's local navigation — Goals' Goals · Tasks, Insights' This week ·
+ * Progress · Reflect · … — from `workspaceTabs` in
  * `lib/navigation.ts`. This is where a workspace's pages live instead of the
  * global sidebar. Real links, so back/forward, middle-click and pasted URLs
  * behave normally; on narrow screens the tabs wrap onto a second line rather

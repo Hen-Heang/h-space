@@ -15,14 +15,16 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { UserAvatar } from "@/components/ui/UserAvatar"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { useAiEnabled } from "@/components/providers/ai-features"
 import { clearAuth, getUserEmail } from "@/lib/auth-store"
+import { isAiOnlyHref, secondaryNavItems } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 
 /**
  * Account entry point for the desktop sidebar and tablet rail (the top bar
- * deliberately has none, so it isn't shown twice). Replaces the bare
- * avatar-linking-to-settings that used to sit in every header — profile,
- * theme and sign out now live behind one menu.
+ * deliberately has none, so it isn't shown twice): Settings, the destinations
+ * without a primary entry (`secondaryNavItems`: Finance, Memory, My Apps, the
+ * assistant), theme and sign out, behind one menu.
  */
 export function ProfileMenu({
   collapsed = false,
@@ -37,6 +39,9 @@ export function ProfileMenu({
 }) {
   const router = useRouter()
   const email = getUserEmail()
+  const aiEnabled = useAiEnabled()
+  // While AI is off, the assistant (AI only) leaves the list.
+  const destinations = secondaryNavItems.filter((item) => aiEnabled || !isAiOnlyHref(item.href))
 
   async function handleSignOut() {
     await clearAuth()
@@ -91,6 +96,17 @@ export function ProfileMenu({
             <Settings size={16} /> Settings
           </Link>
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {destinations.map((item) => {
+          const Icon = item.icon
+          return (
+            <DropdownMenuItem key={item.id} asChild className="rounded-lg">
+              <Link href={item.href}>
+                <Icon size={16} /> {item.label}
+              </Link>
+            </DropdownMenuItem>
+          )
+        })}
         <DropdownMenuSeparator />
         <div className="flex items-center justify-between gap-2 px-2 py-1.5">
           <span className="text-sm">Theme</span>

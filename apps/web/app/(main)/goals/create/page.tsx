@@ -145,7 +145,7 @@ export default function CreateGoalPage() {
   return (
     <div className="space-y-6">
       <PageHero
-        eyebrow="Planner"
+        eyebrow="Goals"
         title="New goal"
         variant="compact"
         description="Start from a template or launch a blank goal — then schedule the work."

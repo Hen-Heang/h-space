@@ -69,6 +69,36 @@ export const WRITE_TOOL_NAMES: readonly string[] = [
   ...(NOTES_ENABLED ? PROJECT_NOTE_WRITE_TOOL_NAMES : []),
 ]
 
+/**
+ * Tools this server has advertised before and no longer offers — today the
+ * six project-note tools while Notes is retired. A client keeps the tool list
+ * it fetched when it connected, so after a redeploy it can still call one of
+ * these. Registering each as a disabled stub keeps it out of `tools/list` and
+ * makes that call fail as "Tool … disabled" instead of "Tool … not found":
+ * the tool was withdrawn on purpose, and the client should refresh its list.
+ * The stub's handler can never run.
+ */
+export const WITHDRAWN_TOOL_NAMES: readonly string[] = NOTES_ENABLED
+  ? []
+  : [...PROJECT_NOTE_READ_TOOL_NAMES, ...PROJECT_NOTE_WRITE_TOOL_NAMES]
+
+export function registerWithdrawnTools(server: McpServer): void {
+  for (const name of WITHDRAWN_TOOL_NAMES) {
+    server
+      .registerTool(
+        name,
+        { description: "Withdrawn: project notes are turned off on this server." },
+        () => ({
+          isError: true,
+          content: [
+            { type: "text" as const, text: "Project notes are turned off on this server." },
+          ],
+        }),
+      )
+      .disable()
+  }
+}
+
 export function registerReadTools(server: McpServer, ctx: McpContext): void {
   registerTodayOverviewTool(server, ctx)
   registerGoalTools(server, ctx)

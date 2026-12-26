@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { goalsApi, tasksApi, getApiErrorMessage, type CreateTaskPayload } from "@/lib/api"
 import { getUserId } from "@/lib/auth-store"
 import { useAppDay } from "@/hooks/useAppDay"
+import { WEEK_INSIGHTS_KEY } from "@/hooks/useInsights"
 import { goalsQueryKey } from "@/hooks/useGoals"
 import {
   resolveTaskStatus,
@@ -160,13 +161,15 @@ export function useTodaysTasks() {
   )
 
   // Other screens load the same tasks for themselves: goal lists ("n of m tasks
-  // done"), a goal's page, the calendar and the timeline. Refresh them after a
-  // completion change so they all agree, also when Undo is pressed on one of them.
+  // done"), a goal's page, the calendar, the timeline and "tasks completed this
+  // week" (Home, Insights). Refresh them after a completion change so they all
+  // agree, also when Undo is pressed on one of them.
   const refreshOtherScreens = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: goalsQueryKey(userId) })
     void queryClient.invalidateQueries({ queryKey: ["goal"] })
     void queryClient.invalidateQueries({ queryKey: ["calendar-tasks"] })
     void queryClient.invalidateQueries({ queryKey: ["timeline", "tasks"] })
+    void queryClient.invalidateQueries({ queryKey: [WEEK_INSIGHTS_KEY] })
   }, [queryClient, userId])
 
   const toggleGoal = useCallback(

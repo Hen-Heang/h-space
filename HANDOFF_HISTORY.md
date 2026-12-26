@@ -49,7 +49,7 @@
 - **Playwright against `next start`:** open at most six pages at once. With twelve, script files stop arriving and every page stays blank, which looks like an app bug.
 - **WebKit (Safari's engine) on `http://127.0.0.1`** loads no scripts, because the CSP has `upgrade-insecure-requests`. Put a small proxy in front that removes only that rule.
 
-## 2026-12-10 - Screen merge plan: Learning and Growth
+## 2026-12-26 - Snapshot before Hengo V2 (the 2026-12-10 handoff)
 
 # HANDOFF
 

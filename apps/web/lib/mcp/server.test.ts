@@ -12,7 +12,7 @@ import {
   toolNamesFor,
   type McpSurface,
 } from "./server"
-import { READ_TOOL_NAMES, WRITE_TOOL_NAMES } from "./tools"
+import { READ_TOOL_NAMES, WITHDRAWN_TOOL_NAMES, WRITE_TOOL_NAMES } from "./tools"
 import { fakeContext, fakeDb } from "./tools/test-support"
 import type { McpContext } from "./context"
 
@@ -290,6 +290,78 @@ describe("instructions match the registered tools", () => {
     try {
       const names = await listToolNames(handler)
       expect([...names].sort()).toEqual([...toolNamesFor(surface)].sort())
+    } finally {
+      await handler.close()
+    }
+  })
+})
+
+// M02 / M08: the tool a client saw before Notes was retired. Its cached tool
+// list can still name it, so the call has to fail with something truer than
+// "not found" — and tools/list must never offer it.
+describe("withdrawn tools", () => {
+  it("are the six project-note tools while Notes is off", () => {
+    expect([...WITHDRAWN_TOOL_NAMES].sort()).toEqual(
+      [
+        "create_knowledge_project",
+        "create_project_note",
+        "get_project_note",
+        "list_knowledge_projects",
+        "list_project_notes",
+        "update_project_note",
+      ].sort(),
+    )
+  })
+
+  it("never appear in tools/list or the instructions", async () => {
+    const handler = makeHandler(fakeContext(fakeDb({}), { writeEnabled: true }))
+    try {
+      const names = await listToolNames(handler)
+      for (const name of WITHDRAWN_TOOL_NAMES) expect(names).not.toContain(name)
+      expect(buildServerInstructions("read-write")).not.toContain("list_knowledge_projects")
+    } finally {
+      await handler.close()
+    }
+  })
+
+  it("answer a stale client's call with 'disabled', not 'not found', and never run", async () => {
+    const handler = makeHandler(fakeContext(fakeDb({}), { writeEnabled: true }))
+    try {
+      await rpc(handler, INIT)
+      const body = await rpc(
+        handler,
+        {
+          jsonrpc: "2.0",
+          id: 2,
+          method: "tools/call",
+          params: { name: "list_knowledge_projects", arguments: {} },
+        },
+        PROTOCOL_HEADER,
+      )
+      const error = body.error as { message: string } | undefined
+      expect(error?.message).toContain("list_knowledge_projects disabled")
+      expect(error?.message).not.toContain("not found")
+      expect(body.result).toBeUndefined()
+    } finally {
+      await handler.close()
+    }
+  })
+
+  it("still report a name the server has never known as not found", async () => {
+    const handler = makeHandler(fakeContext(fakeDb({}), { writeEnabled: true }))
+    try {
+      await rpc(handler, INIT)
+      const body = await rpc(
+        handler,
+        {
+          jsonrpc: "2.0",
+          id: 2,
+          method: "tools/call",
+          params: { name: "delete_everything", arguments: {} },
+        },
+        PROTOCOL_HEADER,
+      )
+      expect((body.error as { message: string }).message).toContain("not found")
     } finally {
       await handler.close()
     }
