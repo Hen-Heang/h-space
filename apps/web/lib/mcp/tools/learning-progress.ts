@@ -9,6 +9,8 @@ import type { McpServer } from "@modelcontextprotocol/server"
 import type { McpContext } from "../context"
 import { APP_TIMEZONE, todayInAppTimezone } from "@/lib/task-status"
 import { TZDate } from "@date-fns/tz"
+import { planPracticeSession } from "@/lib/insights"
+import { computeLearningStreak } from "@/lib/learning/streak"
 import { instrumentedTool } from "./instrument"
 
 // Bounded fetch of recent activity dates, same cap as the blueprint — cheap
@@ -19,22 +21,6 @@ function seoulYmd(iso: string): string {
   return todayInAppTimezone(new Date(iso), APP_TIMEZONE)
 }
 
-/** Current streak of consecutive Seoul-local days with any activity. A
- * streak survives a missing "today" (the user simply hasn't practiced yet
- * today) — mirrors lib/api/progress.ts's computeStreak. */
-function computeStreak(activityDates: Set<string>): { streakDays: number; activityToday: boolean } {
-  const today = todayInAppTimezone()
-  const activityToday = activityDates.has(today)
-  let streak = 0
-  const cursor = new TZDate(new Date(), APP_TIMEZONE)
-  if (!activityToday) cursor.setDate(cursor.getDate() - 1)
-  while (activityDates.has(todayInAppTimezone(cursor, APP_TIMEZONE))) {
-    streak += 1
-    cursor.setDate(cursor.getDate() - 1)
-  }
-  return { streakDays: streak, activityToday }
-}
-
 export function registerLearningProgressTool(server: McpServer, ctx: McpContext): void {
   server.registerTool(
     "get_learning_progress",
@@ -42,7 +28,9 @@ export function registerLearningProgressTool(server: McpServer, ctx: McpContext)
       title: "Get learning progress",
       description:
         "Snapshot of the signed-in user's Korean-learning activity: current daily-practice streak, total " +
-        "words saved, and how many vocabulary cards and corrections are due for review right now.",
+        "words saved, and how many vocabulary cards and corrections are due for review right now. " +
+        "todaySession is the size of one manageable sitting (the due counts, capped); the due counts are " +
+        "the whole backlog. Suggest todaySession, not the backlog, when asked what to review today.",
       inputSchema: z.object({}),
       outputSchema: z.object({
         streakDays: z.number(),
@@ -50,6 +38,8 @@ export function registerLearningProgressTool(server: McpServer, ctx: McpContext)
         wordsSaved: z.number(),
         dueVocabCount: z.number(),
         dueCorrectionsCount: z.number(),
+        // Added in surface 0.3.0 — optional for older clients.
+        todaySession: z.object({ vocab: z.number(), corrections: z.number() }).optional(),
       }),
       annotations: {
         readOnlyHint: true,
@@ -84,20 +74,32 @@ export function registerLearningProgressTool(server: McpServer, ctx: McpContext)
       const activityDates = new Set(
         (activityRes.data ?? []).map((row) => seoulYmd(row.created_at as string)),
       )
-      const { streakDays, activityToday } = computeStreak(activityDates)
+      // The same streak rule the app shows (one missed day a week is
+      // forgiven), read on the Seoul calendar.
+      const { streakDays, activityToday } = computeLearningStreak(
+        activityDates,
+        new TZDate(new Date(), APP_TIMEZONE),
+      )
 
+      const dueVocabCount = dueVocabRes.count ?? 0
+      const dueCorrectionsCount = dueCorrectionsRes.count ?? 0
+      const session = planPracticeSession(dueVocabCount, dueCorrectionsCount)
       const result = {
         streakDays,
         activityToday,
         wordsSaved: vocabCountRes.count ?? 0,
-        dueVocabCount: dueVocabRes.count ?? 0,
-        dueCorrectionsCount: dueCorrectionsRes.count ?? 0,
+        dueVocabCount,
+        dueCorrectionsCount,
+        todaySession: { vocab: session.vocab, corrections: session.corrections },
       }
       return {
         content: [
           {
             type: "text" as const,
-            text: `${result.streakDays}-day streak, ${result.wordsSaved} words saved, ${result.dueVocabCount + result.dueCorrectionsCount} reviews due.`,
+            text:
+              `${result.streakDays}-day streak, ${result.wordsSaved} words saved. Today's practice: ` +
+              `${session.vocab} words and ${session.corrections} corrections ` +
+              `(${dueVocabCount} words and ${dueCorrectionsCount} corrections due in total).`,
           },
         ],
         structuredContent: result,

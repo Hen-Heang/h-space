@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
+import { seedSessionCookie, SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 // Responsive + theme + target-size audit across every Exam Prep route, plus
 // the sticky action bar that a shell overflow bug used to break. Supabase REST
@@ -22,6 +22,8 @@ const questions = Array.from({ length: 8 }, (_, index) => ({
 }))
 
 async function installMocks(page: Page, theme: "light" | "dark") {
+  // The server-side guard reads the session cookie before any page script runs.
+  await seedSessionCookie(page, { userId: USER_ID, name: null })
   await page.addInitScript(
     ({ userId, sessionKey, session, theme }) => {
       window.localStorage.setItem(sessionKey, session)
@@ -108,7 +110,8 @@ for (const theme of ["light", "dark"] as const) {
     ).toBe(true)
 
     const navigation = page.getByRole("navigation", { name: "Primary", exact: true })
-    await expect(navigation.getByRole("listitem")).toHaveCount(5)
+    // Home · Goals · Learn · Insights (Hengo V2: no More tab).
+    await expect(navigation.getByRole("listitem")).toHaveCount(4)
     await expect(navigation.locator("ul > :not(li)")).toHaveCount(0)
 
     // Both surfaces must be opaque with no blur: the bottom bar is a solid

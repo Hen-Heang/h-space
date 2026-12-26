@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test"
-import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
+import { seedSessionCookie, SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 import { dateKeyInTimeZone } from "@/lib/date-key"
 import { SEED_PACKS } from "@/lib/korean-phrasebook/seed"
@@ -162,6 +162,8 @@ type Captured = { table: string; method: string; body: unknown }
 
 async function installMocks(page: Page, opts: { analyzer?: "ok" | "error" } = {}) {
   const writes: Captured[] = []
+  // The server-side guard reads the session cookie before any page script runs.
+  await seedSessionCookie(page, { userId: USER_ID, name: null })
   await page.addInitScript(
     ({ userId, sessionKey, session }) => {
       window.localStorage.setItem(sessionKey, session)

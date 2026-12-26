@@ -1,10 +1,11 @@
 "use client"
 
-import Link from "next/link"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, Search, Settings } from "lucide-react"
+import { ArrowLeft, Search } from "lucide-react"
 
 import { NotificationBell } from "@/components/notifications/NotificationBell"
+import { UserAvatar } from "@/components/ui/UserAvatar"
 import {
   allNavItems,
   getActiveNavItem,
@@ -13,6 +14,7 @@ import {
   type NavSearchParams,
 } from "@/lib/navigation"
 
+import { MoreSheet } from "./MoreSheet"
 import { useMobileHeaderTitleValue } from "./mobile-header-title"
 
 const ACTION_BUTTON =
@@ -25,18 +27,10 @@ export function isDetailRoute(pathname: string): boolean {
 
 /**
  * Contextual mobile header. Root pages get a title plus a full row of
- * actions; detail pages get `Back | Title | Search Settings` — the same two
- * affordances, rendered directly rather than folded into a "⋯" menu. The menu
- * held exactly Search and Settings, and on a settings sub-page one of the two
- * was a no-op ("Settings", from inside Settings); one tap to reach either is
- * strictly better than two everywhere else. Profile and level stay off this
- * bar, but Settings keeps an icon on both variants — V2's bottom bar has no
- * "More" sheet to hold it anymore (see `MobileBottomNav`), so this header is
- * the only chrome that offers it.
- * V2 Phase 7: the "Quick capture" action (Inbox) was dropped from both the
- * root action row and the detail-page menu — Inbox is on the hide list, and a
- * persistent header button was the last unconditional promotion of it left in
- * the shell. Quick capture itself was removed on 2026-12-11.
+ * actions; detail pages get `Back | Title | Search Menu`. The account button
+ * (the user's avatar) opens the menu — `MoreSheet`: Finance, Memory, My Apps,
+ * Settings and the theme switch — which replaced the bottom bar's "More" tab
+ * in Hengo V2 (2026-12-26), so the bar holds only the four destinations.
  */
 export function MobileHeader({
   pathname,
@@ -48,6 +42,7 @@ export function MobileHeader({
   onOpenSearch: () => void
 }) {
   const router = useRouter()
+  const [menuOpen, setMenuOpen] = useState(false)
   const publishedTitle = useMobileHeaderTitleValue()
   const detail = isDetailRoute(pathname)
 
@@ -77,17 +72,29 @@ export function MobileHeader({
       <button type="button" onClick={onOpenSearch} aria-label="Search" className={ACTION_BUTTON}>
         <Search size={20} />
       </button>
-      <Link href="/settings" aria-label="Settings" className={ACTION_BUTTON}>
-        <Settings size={20} />
-      </Link>
-
       {/* Notifications stay off detail pages: four 44px targets don't fit
           beside a back button and a title on a 390px screen, and the bell is
-          one tap away on any root page. The theme switch lives in the More
-          sheet, not here — content over chrome on a phone. */}
+          one tap away on any root page. */}
       {!detail && (
         <NotificationBell className="size-11 rounded-lg border-transparent bg-transparent shadow-none hover:bg-accent" />
       )}
+
+      <button
+        type="button"
+        onClick={() => setMenuOpen(true)}
+        aria-label="Open menu"
+        aria-haspopup="dialog"
+        aria-expanded={menuOpen}
+        className={ACTION_BUTTON}
+      >
+        <UserAvatar className="size-7 rounded-full" />
+      </button>
+      <MoreSheet
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        pathname={pathname}
+        searchParams={searchParams}
+      />
     </header>
   )
 }

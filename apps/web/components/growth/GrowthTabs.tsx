@@ -3,9 +3,9 @@
 import { WorkspaceTabs } from "@/components/layout/WorkspaceTabs"
 
 /**
- * The Growth workspace's local tabs (Overview · Habits · Journal · Progress),
- * from `workspaceTabs.grow` in `lib/navigation.ts`. Recovery is reached from
- * the Growth overview's cards rather than a tab of its own.
+ * The Insights workspace's local tabs (This week · Progress · Reflect ·
+ * Habits · Recovery), from `workspaceTabs.grow` in `lib/navigation.ts`. The
+ * workspace was called Growth until Hengo V2; its id and URLs are unchanged.
  */
 export function GrowthTabs({ actions }: { actions?: React.ReactNode }) {
   return <WorkspaceTabs sectionId="grow" actions={actions} className="mb-4" />

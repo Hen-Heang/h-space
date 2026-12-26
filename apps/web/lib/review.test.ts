@@ -106,10 +106,14 @@ describe("goalsNeedingAttention", () => {
     taskCounts: { total: 2, completed: 2, incomplete: 0 },
     target_date: "2026-12-31",
   })
+  // No key results, so task completion is the evidence: 1 of 3 done (33%)
+  // with 46% of the time gone is behind pace — "attention".
   const noKeyResults = goal({
     id: "attention",
     health_status: "not_started",
     taskCounts: { total: 3, completed: 1, incomplete: 2 },
+    target_date: "2026-09-29",
+    metadata: { start_date: "2026-06-01" } as Goal["metadata"],
   })
   const notStarted = goal({
     id: "not-started",
@@ -268,8 +272,14 @@ describe("buildMorningBrief", () => {
       activeHabits: [],
       todaysCheckins: [],
       reminders: [reminder({ id: "r1", nextRunAt: "2026-07-26T07:00:00" })],
-      // Live health: incomplete tasks and no key results → "attention".
-      goals: [goal({ id: "g1", taskCounts: { total: 2, completed: 0, incomplete: 2 } })],
+      // Live health: tasks still open after the deadline → "at_risk".
+      goals: [
+        goal({
+          id: "g1",
+          target_date: "2026-07-01",
+          taskCounts: { total: 2, completed: 0, incomplete: 2 },
+        }),
+      ],
     })
     expect(brief.remindersToday).toHaveLength(1)
     expect(brief.goalsAtRisk).toHaveLength(1)
@@ -412,7 +422,13 @@ describe("buildWeeklyReviewSummary / formatWeeklyReviewContext", () => {
   it("includes at-risk goals from the full goal list", () => {
     const result = buildWeeklyReviewSummary(
       [],
-      [goal({ id: "g1", taskCounts: { total: 2, completed: 0, incomplete: 2 } })],
+      [
+        goal({
+          id: "g1",
+          target_date: "2026-07-01",
+          taskCounts: { total: 2, completed: 0, incomplete: 2 },
+        }),
+      ],
       [],
       "range",
       new Date("2026-07-26T12:00:00"),

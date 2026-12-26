@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
+import { seedSessionCookie, SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 import { financeFixture } from "./finance-fixtures"
 
@@ -29,6 +29,8 @@ const ROUTES = [
 const WIDTHS = [320, 375, 768, 1024, 1440]
 
 async function installSession(page: Page, { dark = false }: { dark?: boolean } = {}) {
+  // The server-side guard reads the session cookie before any page script runs.
+  await seedSessionCookie(page, { userId: USER_ID, name: "Test" })
   await page.addInitScript(
     ({ userId, sessionKey, session, dark }) => {
       window.localStorage.setItem(sessionKey, session)

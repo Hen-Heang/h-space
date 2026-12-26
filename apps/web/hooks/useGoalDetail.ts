@@ -102,6 +102,8 @@ export function useGoalDetail(id: string) {
       activityCompletedTasks: tasks.filter((t) => t.completed).length,
       targetDate: goal.target_date,
       startDate: goal.metadata?.start_date ?? null,
+      // Same fallback as the list, Home and MCP (lib/goal-health.ts).
+      createdAt: goal.created_at ?? null,
       noDuration: Boolean(goal.no_duration || goal.metadata?.no_duration),
       now,
       daysSinceLastActivity,

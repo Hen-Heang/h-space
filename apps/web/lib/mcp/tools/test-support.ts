@@ -42,6 +42,7 @@ export function fakeQuery(result: { data: unknown; error: unknown; count?: numbe
     "limit",
     "gte",
     "lte",
+    "lt",
     "is",
     "in",
     "insert",
@@ -49,6 +50,12 @@ export function fakeQuery(result: { data: unknown; error: unknown; count?: numbe
   ]) {
     builder[method] = () => builder
   }
+  // A page of the rows, so a paged reader sees the list end.
+  builder.range = (from: number, to: number) =>
+    fakeQuery({
+      ...result,
+      data: Array.isArray(result.data) ? result.data.slice(from, to + 1) : result.data,
+    })
   builder.maybeSingle = () => Promise.resolve(result)
   builder.single = () => Promise.resolve(result)
   builder.then = (onResolve: (v: typeof result) => unknown) =>

@@ -6,26 +6,43 @@ import { CheckCircle2, Circle } from "lucide-react"
 
 import { Skeleton } from "@/components/ui/skeleton"
 import { RowList } from "@/components/ui/row-list"
+import { useQuery } from "@tanstack/react-query"
+
+import { goalsQueryKey } from "@/hooks/useGoals"
 import { useTodaysTasks } from "@/hooks/useTodaysTasks"
+import { goalsApi } from "@/lib/api"
+import { getUserId } from "@/lib/auth-store"
+import {
+  TODAY_ACTION_LIMIT,
+  goalTaskHref,
+  selectFocusGoal,
+  selectSuggestedActions,
+} from "@/lib/home-dashboard"
+import { todayInAppTimezone } from "@/lib/task-status"
 
 import { DashboardNote } from "./dashboard-card"
 import { HOME_LINK, HOME_ROW } from "./home-primitives"
 
-// Today's tasks are Home's main content, so they get more room than the
-// compact sections below them; the rest are one link away.
-const VISIBLE_LIMIT = 5
+// Home shows at most three things to do today (Hengo V2); the full list is
+// one link away in Tasks.
+const VISIBLE_LIMIT = TODAY_ACTION_LIMIT
 
-/** Where a task row leads: its goal (focused on the task), or the calendar. */
+/** Where a task row leads: its goal's tasks with the task opened, or the calendar. */
 function taskHref(task: { id: string; goal_id?: string | null }) {
-  return task.goal_id ? `/goals/${task.goal_id}?task=${task.id}` : "/goals/calendar"
+  return task.goal_id ? goalTaskHref(task.goal_id, task.id) : "/goals/calendar"
 }
 
 /**
- * Compact "Today's tasks" widget for the Today page — shares useTodaysTasks'
+ * Home's "Today": at most three tasks to do now — shares useTodaysTasks'
  * query cache with the full Tasks tab (/goals/tasks) and Goals Overview's
  * GoalTasksSnapshot, so mounting this here never triggers an extra fetch.
- * Overdue tasks surface first; anything past the 3-item cap is reachable via
- * "View all" rather than rendered here.
+ * Overdue tasks surface first; blocked tasks are left out (they can't be done
+ * now) and anything past the cap is reachable via "View all".
+ *
+ * When fewer than three tasks are due, the free rows are offered as
+ * **suggestions**: the next open task of an active goal — tasks that already
+ * exist with a later date or none. They sit under their own label, link to
+ * the task, and are never created, dated or checked off from here.
  *
  * Each row is two sibling controls — the completion toggle and a link to the
  * task — never a button nested inside a clickable row.
@@ -34,10 +51,31 @@ export function TodayTasksCard() {
   const { groups, totalCount, hiddenByFilterCount, loading, error, handleToggleTaskCompletion } =
     useTodaysTasks()
 
-  const pending = [...groups.overdue, ...groups.scheduled, ...groups.anytime]
+  const open = [...groups.overdue, ...groups.scheduled, ...groups.anytime]
+  const pending = open.filter((task) => task.status !== "blocked")
+  const blockedCount = open.length - pending.length
   const visible = pending.slice(0, VISIBLE_LIMIT)
   const remaining = Math.max(0, pending.length - VISIBLE_LIMIT)
-  const allDone = totalCount > 0 && pending.length === 0
+  // Blocked tasks are left off Home, but they are not done.
+  const allDone = totalCount > 0 && open.length === 0
+  const onlyBlocked = pending.length === 0 && blockedCount > 0
+
+  // Same cache as the focus card and the Goals page; no extra request.
+  const userId = getUserId()
+  const { data: goals } = useQuery({
+    queryKey: goalsQueryKey(userId),
+    queryFn: () => goalsApi.list(),
+    enabled: userId != null,
+  })
+  const todayYmd = todayInAppTimezone()
+  const suggestions =
+    loading || error || !goals
+      ? []
+      : selectSuggestedActions(goals, todayYmd, {
+          limit: VISIBLE_LIMIT - visible.length,
+          excludeTaskIds: new Set(open.map((task) => task.id)),
+          focusGoalId: selectFocusGoal(goals, todayYmd)?.goal.id,
+        })
 
   return (
     <div>
@@ -73,6 +111,13 @@ export function TodayTasksCard() {
           <CheckCircle2 size={16} className="shrink-0" aria-hidden="true" />
           All tasks done for today.
         </motion.p>
+      ) : onlyBlocked ? (
+        <DashboardNote>
+          {blockedCount} {blockedCount === 1 ? "task for today is" : "tasks for today are"} blocked.{" "}
+          <Link href="/goals/tasks" className="font-medium text-primary hover:underline">
+            Open Tasks
+          </Link>
+        </DashboardNote>
       ) : (
         <>
           <RowList aria-label="Today’s pending tasks">
@@ -129,6 +174,33 @@ export function TodayTasksCard() {
             </Link>
           )}
         </>
+      )}
+
+      {suggestions.length > 0 && (
+        <div className="mt-3">
+          <p className="text-xs font-medium text-muted-foreground">
+            Suggested next · not scheduled for today
+          </p>
+          <RowList aria-label="Suggested next tasks" className="mt-1">
+            {suggestions.map(({ task, goalId, goalTitle }) => (
+              <li key={task.id}>
+                <Link
+                  href={goalTaskHref(goalId, task.id)}
+                  className={`${HOME_ROW} rounded-md px-1 hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring`}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 break-words text-base text-foreground">
+                      {task.title || task.description}
+                    </span>
+                    <span className="mt-0.5 block truncate text-sm text-muted-foreground">
+                      {goalTitle}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </RowList>
+        </div>
       )}
     </div>
   )

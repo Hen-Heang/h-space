@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { buildDailyMission, type MissionContext } from "./mission-engine"
+import {
+  MISSION_CORRECTION_CAP,
+  MISSION_VOCAB_CAP,
+  buildDailyMission,
+  type MissionContext,
+} from "./mission-engine"
 
 function baseContext(overrides: Partial<MissionContext> = {}): MissionContext {
   return {
@@ -286,9 +291,12 @@ describe("work focus (learningGoal: workplace)", () => {
     const vocab = plan.items.find((i) => i.type === "vocab_review")!
     expect(vocab.estimatedMinutes).toBeLessThanOrEqual(ctx.availableMinutes - 5)
     expect(vocab.targetCount).toBe(vocab.referenceIds.length)
-    expect(vocab.targetCount).toBeLessThan(20)
-    // The plan's title still reports the real backlog; nothing is reset.
-    expect(vocab.title).toContain("1856")
+    expect(vocab.targetCount).toBeLessThanOrEqual(MISSION_VOCAB_CAP)
+    // The task is the sitting, not the backlog: the title names what to do
+    // today, and the backlog (untouched) is context in the reason.
+    expect(vocab.title).toBe(`Review ${vocab.targetCount} vocabulary cards`)
+    expect(vocab.title).not.toContain("1856")
+    expect(vocab.reason).toContain("1,856")
     const budgeted = plan.items.filter((i) => i.type !== "daily_phrase")
     expect(budgeted.reduce((s, i) => s + i.estimatedMinutes, 0)).toBeLessThanOrEqual(
       ctx.availableMinutes,
@@ -362,7 +370,9 @@ describe("work focus (learningGoal: workplace)", () => {
     const withUndefined = buildDailyMission(ctx)
     const withEmpty = buildDailyMission({ ...ctx, workMessageCandidates: [] })
     expect(withEmpty).toEqual(withUndefined)
-    expect(withUndefined.items.find((i) => i.type === "vocab_review")!.targetCount).toBe(20)
+    expect(withUndefined.items.find((i) => i.type === "vocab_review")!.targetCount).toBe(
+      MISSION_VOCAB_CAP,
+    )
   })
 
   it("still includes a small review batch when the budget is tiny", () => {
@@ -395,10 +405,35 @@ describe("buildDailyMission with AI off", () => {
     expect(off.items.some((i) => AI_TYPES.includes(i.type))).toBe(false)
   })
 
-  it("keeps the same daily total by growing reviews", () => {
+  it("grows reviews toward the same daily total, never past one sitting", () => {
     const on = buildDailyMission(workContext(true))
     const off = buildDailyMission(workContext(false))
-    expect(off.estimatedMinutes).toBe(on.estimatedMinutes)
+    // Without AI items the reviews take up the slack — but a sitting stays a
+    // sitting (Hengo V2): 30 due words are still 10 today, 30 due mistakes 3.
+    expect(off.estimatedMinutes).toBeLessThanOrEqual(on.estimatedMinutes)
+    const count = (type: string) => off.items.find((i) => i.type === type)?.targetCount ?? 0
+    expect(count("vocab_review")).toBe(MISSION_VOCAB_CAP)
+    expect(count("correction_review")).toBe(MISSION_CORRECTION_CAP)
+  })
+
+  it("caps a large backlog and keeps every due card due", () => {
+    const ctx = baseContext({
+      aiEnabled: false,
+      dueVocabularyCount: 1810,
+      dueVocabulary: ids(40, "v").map((id) => ({ id, term: id, meaning: id })),
+      dueCorrectionsCount: 42,
+      dueCorrections: ids(42, "c").map((id) => ({ id, originalText: id, correctedText: id })),
+    })
+    const plan = buildDailyMission(ctx)
+    const vocab = plan.items.find((i) => i.type === "vocab_review")!
+    const corrections = plan.items.find((i) => i.type === "correction_review")!
+    expect(vocab.targetCount).toBeLessThanOrEqual(MISSION_VOCAB_CAP)
+    expect(vocab.referenceIds).toHaveLength(vocab.targetCount)
+    expect(corrections.targetCount).toBeLessThanOrEqual(MISSION_CORRECTION_CAP)
+    expect(vocab.title).not.toMatch(/1,?810/)
+    // The plan only reads its context; the backlog is not changed by planning.
+    expect(ctx.dueVocabularyCount).toBe(1810)
+    expect(ctx.dueCorrectionsCount).toBe(42)
   })
 
   it("never plans free practice (a scenario) when nothing is due", () => {

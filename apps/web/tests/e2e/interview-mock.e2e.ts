@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
+import { seedSessionCookie, SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 // Mock interview session (sticky actions, blocked mic → typing, English on
 // demand), its scorecard caveat, and the ChatGPT Voice hand-off. The chat
@@ -20,6 +20,8 @@ function sse(events: [string, unknown][]) {
 }
 
 async function installMocks(page: Page) {
+  // The server-side guard reads the session cookie before any page script runs.
+  await seedSessionCookie(page, { userId: USER_ID, name: null })
   await page.addInitScript(
     ({ userId, sessionKey, session }) => {
       window.localStorage.setItem(sessionKey, session)

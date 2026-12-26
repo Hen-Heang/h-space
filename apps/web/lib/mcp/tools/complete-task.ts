@@ -71,7 +71,12 @@ export function registerCompleteTaskTool(server: McpServer, ctx: McpContext): vo
 
       const { data, error } = await ctx.db
         .from("tasks")
-        .update({ ...taskStatusPatch("completed"), updated_by: ctx.userId })
+        // `updated_at` dates the completion — see tasksApi.update in lib/api/goals.ts.
+        .update({
+          ...taskStatusPatch("completed"),
+          updated_by: ctx.userId,
+          updated_at: new Date().toISOString(),
+        })
         .eq("id", taskId)
         .select(TASK_COLUMNS)
         .single()
