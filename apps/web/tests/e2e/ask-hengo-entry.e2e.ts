@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
+import { seedSessionCookie, SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 import { financeFixture } from "./finance-fixtures"
 
@@ -13,6 +13,23 @@ import { financeFixture } from "./finance-fixtures"
 test.use({ screenshot: "off", trace: "off" })
 // The dev server compiles /chat on first visit, which can take most of a minute.
 test.describe.configure({ timeout: 180_000 })
+
+const AI_OFF = "The assistant is off on this server (AI_FEATURES_ENABLED is not true)."
+
+/**
+ * The assistant's screens exist only while AI is on: otherwise /chat shows the
+ * "AI features are turned off" notice and the menu leaves the assistant out
+ * (since 2026-12-07). proxy.ts answers every /api/ai/* request with 503
+ * `ai_disabled` in that state, which is what this asks — a direct request, so
+ * the page's own mocks don't answer it. With AI on it reaches no provider: an
+ * unknown path is a plain 404.
+ */
+async function aiIsOff(page: Page): Promise<boolean> {
+  const response = await page.request.get("/api/ai/e2e-probe")
+  if (response.status() !== 503) return false
+  const body = (await response.json().catch(() => null)) as { code?: string } | null
+  return body?.code === "ai_disabled"
+}
 
 const USER_ID = "11111111-1111-4111-8111-111111111111"
 
@@ -29,6 +46,8 @@ const conversationRow = {
 }
 
 async function installSession(page: Page) {
+  // The server-side guard reads the session cookie before any page script runs.
+  await seedSessionCookie(page, { userId: USER_ID, name: "Test" })
   await page.addInitScript(
     ({ userId, sessionKey, session }) => {
       window.localStorage.setItem(sessionKey, session)
@@ -116,7 +135,8 @@ test("the top bar has no Ask Hengo link or floating launcher, at phone and deskt
   }
 })
 
-test("phones reach General chat through More", async ({ page }) => {
+test("phones reach the assistant through the menu", async ({ page }) => {
+  test.skip(await aiIsOff(page), AI_OFF)
   await installSession(page)
   await page.setViewportSize({ width: 375, height: 860 })
   await page.goto("/home")
@@ -124,8 +144,8 @@ test("phones reach General chat through More", async ({ page }) => {
     timeout: 60_000,
   })
   await expect(page.locator("main").getByRole("link", { name: /ask hengo/i })).toHaveCount(0)
-  await page.getByRole("button", { name: "More" }).click()
-  await page.getByRole("dialog").getByRole("link", { name: "General chat" }).click()
+  await page.getByRole("button", { name: "Open menu" }).click()
+  await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Ask Hengo" }).click()
   await expect(page).toHaveURL(/\/chat$/, { timeout: 60_000 })
   await expect(modeButton(page, "General chat")).toHaveAttribute("aria-pressed", "true", {
     timeout: 60_000,
@@ -136,6 +156,7 @@ for (const width of [320, 375, 1280]) {
   test(`opens General chat, then switches to Search my workspace (${width}px)`, async ({
     page,
   }) => {
+    test.skip(await aiIsOff(page), AI_OFF)
     await installSession(page)
     await page.setViewportSize({ width, height: 860 })
     await page.goto("/chat")
@@ -169,6 +190,7 @@ for (const width of [320, 375, 1280]) {
 test("direct links still open their mode, and the Korean tools stay reachable", async ({
   page,
 }) => {
+  test.skip(await aiIsOff(page), AI_OFF)
   await installSession(page)
   await page.setViewportSize({ width: 375, height: 860 })
 
@@ -195,6 +217,7 @@ test("direct links still open their mode, and the Korean tools stay reachable", 
 })
 
 test("the mode switch works from the keyboard with visible focus", async ({ page }) => {
+  test.skip(await aiIsOff(page), AI_OFF)
   await installSession(page)
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto("/chat")

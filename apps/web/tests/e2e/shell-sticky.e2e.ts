@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test"
-import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
+import { seedSessionCookie, SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 // The app shell's <main> used overflow-x-hidden, which made it a scroll
 // container that never scrolls — so no position: sticky inside it worked.
@@ -35,6 +35,8 @@ const noteRow = {
 }
 
 async function installMocks(page: Page) {
+  // The server-side guard reads the session cookie before any page script runs.
+  await seedSessionCookie(page, { userId: USER_ID, name: null })
   await page.addInitScript(
     ({ userId, sessionKey, session }) => {
       window.localStorage.setItem(sessionKey, session)

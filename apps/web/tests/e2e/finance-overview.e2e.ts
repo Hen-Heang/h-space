@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
+import { seedSessionCookie, SUPABASE_SESSION_KEY, syntheticSessionJson } from "./synthetic-session"
 
 import type { FinanceOverviewSummary, Transaction } from "../../types/finance"
 import { financeFixture } from "./finance-fixtures"
@@ -83,6 +83,8 @@ async function installSession(
   page: Page,
   { dark = false, extreme = false }: { dark?: boolean; extreme?: boolean } = {},
 ) {
+  // The server-side guard reads the session cookie before any page script runs.
+  await seedSessionCookie(page, { userId: USER_ID, name: "Test" })
   await page.addInitScript(
     ({ userId, sessionKey, session, dark }) => {
       window.localStorage.setItem(sessionKey, session)
@@ -282,9 +284,9 @@ test.describe("Finance add button", () => {
     await page.goto("/finance")
     const add = page.getByRole("button", { name: "Add transaction" })
     await expect(add).toBeVisible({ timeout: 60_000 })
-    // Ask Hengo is in the top bar; there is no floating launcher any more.
+    // No floating launcher and no top-bar link: the assistant is in the menu.
     await expect(page.getByRole("button", { name: "Open AI Assistant" })).toHaveCount(0)
-    await expect(page.getByRole("banner").getByRole("link", { name: "Ask Hengo" })).toBeVisible()
+    await expect(page.getByRole("banner").getByRole("link", { name: "Ask Hengo" })).toHaveCount(0)
     const a = (await add.boundingBox())!
     const nav = (await page.getByRole("navigation", { name: "Primary" }).boundingBox())!
     // Clears the bottom nav, and isn't left floating far above it.

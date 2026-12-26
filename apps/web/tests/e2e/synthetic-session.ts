@@ -66,6 +66,37 @@ export function syntheticSessionJson(
   })
 }
 
+/** The cookie value @supabase/ssr stores: "base64-" + base64url(JSON). */
+function sessionCookieValue(session: string): string {
+  return `base64-${Buffer.from(session, "utf8").toString("base64url")}`
+}
+
+/**
+ * Puts the synthetic session cookie in the browser context, for both local
+ * host names. The server-side guard (proxy.ts) reads the cookie on the very
+ * first request, before any page script could set it, and then checks the
+ * token with the configured Supabase Auth server — in an e2e run, the local
+ * stand-in (tests/e2e/stub-supabase-auth.mjs). Call it before `page.goto`.
+ */
+export async function seedSessionCookie(
+  page: Page,
+  { userId = SYNTHETIC_USER_ID, name = null }: { userId?: string; name?: string | null } = {},
+): Promise<void> {
+  const value = sessionCookieValue(syntheticSessionJson(userId, name))
+  const chunks = value.match(/.{1,3180}/g) ?? [value]
+  await page.context().addCookies(
+    ["127.0.0.1", "localhost"].flatMap((domain) =>
+      chunks.map((chunk, i) => ({
+        name: chunks.length === 1 ? SUPABASE_SESSION_KEY : `${SUPABASE_SESSION_KEY}.${i}`,
+        value: chunk,
+        domain,
+        path: "/",
+        sameSite: "Lax" as const,
+      })),
+    ),
+  )
+}
+
 /**
  * Seeds the synthetic session (and marks onboarding done) before any page
  * script runs. Call it before `page.goto`.
@@ -74,6 +105,7 @@ export async function seedSyntheticSession(
   page: Page,
   { userId = SYNTHETIC_USER_ID, name = null }: { userId?: string; name?: string | null } = {},
 ): Promise<void> {
+  await seedSessionCookie(page, { userId, name })
   await page.addInitScript(
     ({ key, session, userId }) => {
       // The session lives in a cookie (@supabase/ssr): "base64-" + base64url(JSON).

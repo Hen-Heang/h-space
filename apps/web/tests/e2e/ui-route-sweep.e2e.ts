@@ -181,6 +181,28 @@ const notes = [
   projectNote(7, "Loose idea without a section", null, { note_type: "idea" }),
 ]
 
+// Home › This week and Insights (Hengo V2): a little learning activity and
+// a few reviews in the last seven days, so the numbers are not all zero.
+const activityLog = [
+  { feature: "vocab", duration_ms: 12 * 60_000, created_at: iso(-1, 20) },
+  { feature: "practice", duration_ms: 18 * 60_000, created_at: iso(-2, 21) },
+  { feature: "vocab", duration_ms: 0, created_at: iso(-4, 8) },
+  { feature: "reading", duration_ms: 25 * 60_000, created_at: iso(-5, 19) },
+]
+
+const skillEvents = [
+  ...Array.from({ length: 14 }, (_, i) => ({
+    id: `66666666-6666-4666-8666-6666666666${String(i).padStart(2, "0")}`,
+    source_feature: "vocab_srs",
+    created_at: iso(-1 - (i % 5), 20),
+  })),
+  ...Array.from({ length: 3 }, (_, i) => ({
+    id: `77777777-7777-4777-8777-77777777770${i}`,
+    source_feature: "corrections_srs",
+    created_at: iso(-2, 21),
+  })),
+]
+
 const fixtures: Record<string, unknown[]> = {
   goals,
   tasks,
@@ -188,7 +210,20 @@ const fixtures: Record<string, unknown[]> = {
   goal_stars: [],
   kori_note_projects: noteProjects,
   kori_notes: notes,
+  kori_activity_log: activityLog,
+  kori_skill_events: skillEvents,
 }
+
+// Count-only (HEAD) reads that have no row fixtures: what is due for review.
+// A backlog far past one sitting, to check it is never shown as the task.
+const headCounts: Record<string, number> = {
+  kori_vocab_cards: 1810,
+  kori_corrections: 42,
+}
+
+// The filters the new week queries rely on. Other `eq.` filters are left
+// alone so every other route keeps the rows it always got.
+const FILTERED_COLUMNS = ["completed", "source_feature"]
 
 async function installMocks(page: Page, signedIn = true) {
   if (signedIn) await seedSyntheticSession(page, { name: "Test" })
@@ -221,9 +256,24 @@ async function installMocks(page: Page, signedIn = true) {
     let rows = fixtures[table] ?? []
     const id = url.searchParams.get("id")
     if (id?.startsWith("eq.")) rows = rows.filter((r) => (r as { id: string }).id === id.slice(3))
+    for (const column of FILTERED_COLUMNS) {
+      const filter = url.searchParams.get(column)
+      if (filter?.startsWith("eq.")) {
+        rows = rows.filter(
+          (r) => String((r as Record<string, unknown>)[column]) === filter.slice(3),
+        )
+      }
+    }
+    // `count: "exact"` reads the total from Content-Range.
+    const total = request.method() === "HEAD" ? (headCounts[table] ?? rows.length) : rows.length
     await route.fulfill({
       status: 200,
       contentType: "application/json",
+      headers: {
+        "content-range": `${total > 0 ? `0-${total - 1}` : "*"}/${total}`,
+        // The REST origin differs from the page's, so the header must be exposed.
+        "access-control-expose-headers": "content-range",
+      },
       body: JSON.stringify(single ? (rows[0] ?? null) : rows),
     })
   })
@@ -290,6 +340,8 @@ const ROUTES = [
   "/interview/repeat",
   "/interview/script",
   "/home",
+  "/insights",
+  "/insights?week=1",
   "/apps",
   "/vault",
   "/goals",
@@ -371,6 +423,18 @@ const ROUTES = [
 
 const WIDTHS = [320, 375, 390, 430, 768, 1024, 1440]
 
+// Heights for the widths that stand for a real device (Hengo V2's checklist:
+// 375×812, 390×844, 430×932, 768×1024, 1280×800, 1440×900, 1920×1080).
+const HEIGHTS: Record<number, number> = {
+  375: 812,
+  390: 844,
+  430: 932,
+  768: 1024,
+  1280: 800,
+  1440: 900,
+  1920: 1080,
+}
+
 function slug(route: string) {
   return route.replace(/^\//, "").replace(/[/[\]?=&]/g, "_") || "root"
 }
@@ -392,7 +456,10 @@ test.describe("UI route sweep", () => {
       // every layout react to resize, and a reload per width made a full
       // sweep take an hour on `next dev`.
       for (const [index, width] of widths.entries()) {
-        await page.setViewportSize({ width, height: width === 430 ? 932 : width < 768 ? 860 : 900 })
+        await page.setViewportSize({
+          width,
+          height: HEIGHTS[width] ?? (width < 768 ? 860 : 900),
+        })
         if (index === 0) {
           await page.goto(route)
           // Redirect stubs (/ask-hengo → /chat) must settle first, or the
