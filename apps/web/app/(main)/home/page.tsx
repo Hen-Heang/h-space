@@ -5,9 +5,11 @@ import Link from "next/link"
 import { FocusGoalCard } from "@/components/home/FocusGoalCard"
 import { HOME_LINK } from "@/components/home/home-primitives"
 import { LearningCard } from "@/components/home/LearningCard"
+import { TodayHabitCheckins } from "@/components/home/TodayHabitCheckins"
 import { TodayTasksCard } from "@/components/home/TodayTasksCard"
 import { WeekSummary } from "@/components/home/WeekSummary"
 import { PageSection } from "@/components/ui/page-section"
+import { useAppDay } from "@/hooks/useAppDay"
 import { useProfileImage } from "@/hooks/useProfileImage"
 
 function getGreeting() {
@@ -28,13 +30,15 @@ function getTodayLabel() {
 // ─── Page ──────────────────────────────────────────────────────────────────────
 //
 // Home answers "what should I focus on today?" in four sections and no more
-// (Hengo V2, 2026-12-26): the current focus goal with its next step, up to
-// three things to do today, today's practice, and the week in four numbers.
-// Finance, the goal list and everything else are one tap away in the
-// navigation, not repeated here. Widgets read existing query caches; there is
-// no dashboard-specific endpoint or table.
+// (Hengo V2, 2026-12-26): the current focus goal with its next step, today —
+// up to three tasks, then the habits to check in — today's practice, and the
+// week in four numbers. Finance, the goal list and everything else are one tap
+// away in the navigation, not repeated here. Widgets read existing query
+// caches; there is no dashboard-specific endpoint or table.
 
 export default function HomePage() {
+  // The date and greeting below are worked out while rendering.
+  useAppDay()
   // Shares the avatar's cached profile fetch; no name yet → plain greeting.
   const { firstName } = useProfileImage()
 
@@ -61,6 +65,10 @@ export default function HomePage() {
         }
       >
         <TodayTasksCard />
+        {/* Part of Today, not a fifth section: checking in is a thing to do today. */}
+        <div className="mt-4">
+          <TodayHabitCheckins />
+        </div>
       </PageSection>
 
       <LearningCard />

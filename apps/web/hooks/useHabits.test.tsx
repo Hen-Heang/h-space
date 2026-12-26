@@ -146,7 +146,71 @@ describe("useHabitCheckins toggleCheckin", () => {
   })
 })
 
+describe("useHabitCheckins when the check-ins can't be loaded", () => {
+  it("says so and saves nothing: the day may be done already", async () => {
+    api.getCheckins.mockRejectedValue(new Error("offline"))
+    const { wrapper } = setup()
+    const { result } = renderHook(() => useHabitCheckins("h1", "2026-07-01"), { wrapper })
+    await waitFor(() => expect(result.current.loadFailed).toBe(true))
+
+    await act(async () => {
+      await expect(result.current.toggleCheckin("2026-07-14")).resolves.toBe(false)
+    })
+    expect(api.setCheckin).not.toHaveBeenCalled()
+    expect(api.removeCheckin).not.toHaveBeenCalled()
+    expect(result.current.loadFailed).toBe(true)
+  })
+
+  it("works again after another try", async () => {
+    api.getCheckins.mockRejectedValueOnce(new Error("offline"))
+    const { wrapper } = setup()
+    const { result } = renderHook(() => useHabitCheckins("h1", "2026-07-01"), { wrapper })
+    await waitFor(() => expect(result.current.loadFailed).toBe(true))
+
+    api.getCheckins.mockResolvedValue([checkin("2026-07-14")])
+    await act(async () => void (await result.current.refetch()))
+    await waitFor(() => expect(result.current.loadFailed).toBe(false))
+    expect(done(result.current.checkins, "2026-07-14")).toBe(true)
+
+    await act(async () => {
+      await expect(result.current.toggleCheckin("2026-07-14")).resolves.toBe(true)
+    })
+    expect(api.removeCheckin).toHaveBeenCalledWith("h1", "2026-07-14")
+  })
+
+  it("keeps loaded check-ins usable when only a refresh fails", async () => {
+    api.getCheckins.mockResolvedValueOnce([checkin("2026-07-14")])
+    const { wrapper } = setup()
+    const { result } = renderHook(() => useHabitCheckins("h1", "2026-07-01"), { wrapper })
+    await waitFor(() => expect(done(result.current.checkins, "2026-07-14")).toBe(true))
+
+    api.getCheckins.mockRejectedValue(new Error("offline"))
+    await act(async () => void (await result.current.refetch()))
+    expect(result.current.loadFailed).toBe(false)
+    expect(done(result.current.checkins, "2026-07-14")).toBe(true)
+  })
+})
+
 describe("useHabitsDoneToday", () => {
+  it("says when a habit's check-ins couldn't be loaded, so nobody trusts the count", async () => {
+    api.getCheckins.mockImplementation(async (habitId: string) => {
+      if (habitId === "h2") throw new Error("offline")
+      return []
+    })
+    const habits = ["h1", "h2"].map((id) => ({
+      id,
+      label: id,
+      category: "custom" as const,
+      active: true,
+      startedAt: "2026-07-01",
+      createdAt: "2026-07-01T00:00:00Z",
+    }))
+    const { wrapper } = setup()
+    const { result } = renderHook(() => useHabitsDoneToday(habits), { wrapper })
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.loadFailed).toBe(true)
+  })
+
   it("counts the habits checked in today", async () => {
     const now = new Date()
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
@@ -165,6 +229,6 @@ describe("useHabitsDoneToday", () => {
     const { result } = renderHook(() => useHabitsDoneToday(habits), { wrapper })
 
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(result.current).toEqual({ done: 1, total: 3, loading: false })
+    expect(result.current).toEqual({ done: 1, total: 3, loading: false, loadFailed: false })
   })
 })

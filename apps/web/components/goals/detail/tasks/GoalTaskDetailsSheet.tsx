@@ -14,6 +14,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { DeleteTaskDialog } from "@/components/goals/DeleteTaskDialog"
 import { useIsMobile } from "@/hooks/useMobile"
 import type { GoalTaskActions } from "@/hooks/useGoalTaskActions"
 import type { Task } from "@/lib/tasks"
@@ -68,6 +69,7 @@ function TaskDetailsBody({
   const [titleDraft, setTitleDraft] = useState(task.title ?? "")
   const [descriptionDraft, setDescriptionDraft] = useState(task.description ?? "")
   const [blockedReason, setBlockedReason] = useState(task.blocked_reason ?? "")
+  const [askingToDelete, setAskingToDelete] = useState(false)
   const [effortDraft, setEffortDraft] = useState(() => {
     const effort = taskEffortMinutes(task)
     return effort > 0 ? String(effort) : ""
@@ -316,15 +318,21 @@ function TaskDetailsBody({
 
           <Button
             variant="outline"
-            onClick={() => {
-              void actions.remove(task)
-              onClose()
-            }}
+            onClick={() => setAskingToDelete(true)}
             className="h-11 w-full gap-2 rounded-xl text-xs font-semibold text-destructive hover:bg-destructive/10"
           >
             <Trash2 className="h-4 w-4" /> Delete task
           </Button>
         </div>
+
+        <DeleteTaskDialog
+          task={askingToDelete ? task : null}
+          onClose={() => setAskingToDelete(false)}
+          onDelete={(t) => {
+            void actions.remove(t)
+            onClose()
+          }}
+        />
       </SheetContent>
     </Sheet>
   )

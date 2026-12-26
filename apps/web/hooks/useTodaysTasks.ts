@@ -6,14 +6,23 @@ import { toast } from "sonner"
 
 import { goalsApi, tasksApi, getApiErrorMessage, type CreateTaskPayload } from "@/lib/api"
 import { getUserId } from "@/lib/auth-store"
+import { useAppDay } from "@/hooks/useAppDay"
 import { WEEK_INSIGHTS_KEY } from "@/hooks/useInsights"
 import { goalsQueryKey } from "@/hooks/useGoals"
-import { taskCompletionPatch, todayInAppTimezone } from "@/lib/task-status"
+import {
+  resolveTaskStatus,
+  taskCompletionPatch,
+  taskStatusPatch,
+  todayInAppTimezone,
+} from "@/lib/task-status"
 import type { Task } from "@/lib/tasks"
 
 // Ported from Orbit src/hooks/useTodaysTasks.ts. Supabase queries are replaced
 // with KoriAI's REST api (tasksApi.range / goalsApi). Sharing + self-notification
 // side effects are dropped (deferred seams — see docs/INTEGRATION.md).
+
+/** How long "Task completed" stays, so there is time to reach Undo. */
+const UNDO_MS = 8000
 
 const selectionKey = (userId: number | string) => `dg_todays_tasks_selected_goals_v1:${userId}`
 
@@ -42,8 +51,8 @@ const sortTasks = (tasks: Task[]): Task[] =>
   })
 
 // Keep today's tasks plus any still-incomplete task carried over from earlier days.
-const isDueTodayOrCarriedOver = (t: Task, today: Date): boolean => {
-  const endOk = !!t.end_date && new Date(t.end_date) >= today
+const isDueTodayOrCarriedOver = (t: Task, todayStart: number): boolean => {
+  const endOk = !!t.end_date && new Date(t.end_date).getTime() >= todayStart
   return endOk || !t.completed
 }
 
@@ -85,6 +94,7 @@ export function useTodaysTasks() {
     data: rawTasks = [],
     isPending,
     isError,
+    isLoadingError,
   } = useQuery({
     queryKey: tasksKey,
     queryFn: () => tasksApi.range({ to: endOfTodayIso() }),
@@ -122,11 +132,16 @@ export function useTodaysTasks() {
     setSelectionReady(true)
   }, [userId, goals])
 
+  // A new day renders this again, and the lists below depend on its date: a
+  // task left from yesterday moves from Today to Overdue.
+  useAppDay()
+  const todayStart = startOfToday().getTime()
+
   // Today's tasks before the goal filter: due today or carried over.
-  const dueTasks = useMemo(() => {
-    const today = startOfToday()
-    return rawTasks.filter((t) => isDueTodayOrCarriedOver(t, today))
-  }, [rawTasks])
+  const dueTasks = useMemo(
+    () => rawTasks.filter((t) => isDueTodayOrCarriedOver(t, todayStart)),
+    [rawTasks, todayStart],
+  )
 
   // Derived visible list: due/carried-over + selected goal (standalone always shown), sorted.
   const tasks = useMemo(
@@ -145,12 +160,16 @@ export function useTodaysTasks() {
     [queryClient, tasksKey],
   )
 
-  // Goal lists show "n of m tasks done" from the goals query; refresh it after
-  // a completion change so Home, Goals and goal detail agree.
-  const invalidateGoals = useCallback(() => {
-    // "Tasks completed this week" (Home, Insights) counts the same rows.
+  // Other screens load the same tasks for themselves: goal lists ("n of m tasks
+  // done"), a goal's page, the calendar, the timeline and "tasks completed this
+  // week" (Home, Insights). Refresh them after a completion change so they all
+  // agree, also when Undo is pressed on one of them.
+  const refreshOtherScreens = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: goalsQueryKey(userId) })
+    void queryClient.invalidateQueries({ queryKey: ["goal"] })
+    void queryClient.invalidateQueries({ queryKey: ["calendar-tasks"] })
+    void queryClient.invalidateQueries({ queryKey: ["timeline", "tasks"] })
     void queryClient.invalidateQueries({ queryKey: [WEEK_INSIGHTS_KEY] })
-    return queryClient.invalidateQueries({ queryKey: goalsQueryKey(userId) })
   }, [queryClient, userId])
 
   const toggleGoal = useCallback(
@@ -207,23 +226,68 @@ export function useTodaysTasks() {
 
   // Completion writes `status` with `completed` through taskCompletionPatch —
   // the same patch goal detail uses — so the two never drift apart.
+  // Resolves true once saved.
   const handleToggleTaskCompletion = useCallback(
-    async (taskId: string, currentStatus: boolean) => {
+    async (taskId: string, currentStatus: boolean): Promise<boolean> => {
       const before = queryClient.getQueryData<Task[]>(tasksKey)?.find((t) => t.id === taskId)
-      if (!before) return
+      if (!before) return false
       const patch = taskCompletionPatch(!currentStatus, before, todayInAppTimezone())
       patchTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, ...patch } : t)))
       try {
         await tasksApi.update(taskId, patch)
-        void invalidateGoals()
+        refreshOtherScreens()
+        return true
       } catch (e) {
         patchTasks((prev) => prev.map((t) => (t.id === taskId ? before : t)))
         toast.error("Could not update task", {
           description: getApiErrorMessage(e, "Please try again."),
         })
+        return false
       }
     },
-    [queryClient, tasksKey, patchTasks, invalidateGoals],
+    [queryClient, tasksKey, patchTasks, refreshOtherScreens],
+  )
+
+  /**
+   * Completes a task and offers Undo. For lists that show open tasks only: the
+   * task leaves the list at once, so a wrong tap couldn't be taken back there.
+   * Undo brings back the status the task had, such as "blocked" with its reason.
+   */
+  const completeWithUndo = useCallback(
+    async (taskId: string) => {
+      const before = queryClient.getQueryData<Task[]>(tasksKey)?.find((t) => t.id === taskId)
+      if (!before || before.completed) return
+      if (!(await handleToggleTaskCompletion(taskId, false))) return
+
+      const showAs = (changes: Partial<Task>) =>
+        queryClient.setQueryData<Task[]>(tasksKey, (list) =>
+          list?.map((t) => (t.id === taskId ? { ...t, ...changes } : t)),
+        )
+      const undo = async () => {
+        const patch = taskStatusPatch(
+          resolveTaskStatus(before, todayInAppTimezone()),
+          before.blocked_reason,
+        )
+        showAs(patch)
+        try {
+          await tasksApi.update(taskId, patch)
+          refreshOtherScreens()
+        } catch (e) {
+          showAs({ status: "completed", completed: true })
+          toast.error("Could not undo", {
+            description: getApiErrorMessage(e, "Please try again."),
+            duration: UNDO_MS,
+            action: { label: "Try again", onClick: () => void undo() },
+          })
+        }
+      }
+      toast.success("Task completed", {
+        description: before.title || before.description,
+        duration: UNDO_MS,
+        action: { label: "Undo", onClick: () => void undo() },
+      })
+    },
+    [queryClient, tasksKey, handleToggleTaskCompletion, refreshOtherScreens],
   )
 
   const handleMarkAllCompleted = useCallback(async () => {
@@ -235,7 +299,7 @@ export function useTodaysTasks() {
     try {
       await Promise.all(ids.map((id) => tasksApi.update(id, patch)))
       patchTasks((prev) => prev.map((t) => (ids.includes(t.id) ? { ...t, ...patch } : t)))
-      void invalidateGoals()
+      refreshOtherScreens()
       setUndoneIds(ids)
       const n = ids.length
       toast.success("Tasks marked complete", {
@@ -250,7 +314,7 @@ export function useTodaysTasks() {
     } finally {
       setIsMarkingAll(false)
     }
-  }, [tasks, patchTasks, invalidateGoals])
+  }, [tasks, patchTasks, refreshOtherScreens])
 
   const handleUndoMarkAllCompleted = useCallback(async () => {
     if (undoneIds.length === 0) return
@@ -268,12 +332,12 @@ export function useTodaysTasks() {
     patchTasks((prev) => prev.map((t) => (patches.has(t.id) ? { ...t, ...patches.get(t.id) } : t)))
     try {
       await Promise.all([...patches].map(([id, patch]) => tasksApi.update(id, patch)))
-      void invalidateGoals()
+      refreshOtherScreens()
       toast.success("Undone", { description: "Tasks reverted to their previous state." })
     } catch (e) {
       toast.error("Could not undo", { description: getApiErrorMessage(e, "Please try again.") })
     }
-  }, [undoneIds, queryClient, tasksKey, patchTasks, invalidateGoals])
+  }, [undoneIds, queryClient, tasksKey, patchTasks, refreshOtherScreens])
 
   const editTask = useCallback(
     async (taskId: string, title: string) => {
@@ -323,12 +387,10 @@ export function useTodaysTasks() {
 
   const groups = useMemo(() => {
     const now = new Date()
-    const todayStart = new Date(now)
-    todayStart.setHours(0, 0, 0, 0)
     const nowStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:00`
 
     const isCarriedOver = (t: Task) =>
-      !t.completed && !!t.end_date && new Date(t.end_date) < todayStart
+      !t.completed && !!t.end_date && new Date(t.end_date).getTime() < todayStart
 
     const isOverdue = (t: Task) =>
       isCarriedOver(t) ||
@@ -345,12 +407,14 @@ export function useTodaysTasks() {
       else scheduled.push(t)
     }
     return { overdue, scheduled, anytime, completed, isOverdue }
-  }, [tasks])
+  }, [tasks, todayStart])
 
   return {
     tasks,
     loading: isPending,
     error: isError ? "Failed to load tasks." : "",
+    /** Never loaded, so an empty list means "unknown". */
+    loadFailed: isLoadingError,
     availableGoals,
     selectedGoalIds,
     isFiltered,
@@ -371,6 +435,7 @@ export function useTodaysTasks() {
     toggleAll,
     createTask,
     handleToggleTaskCompletion,
+    completeWithUndo,
     handleMarkAllCompleted,
     handleUndoMarkAllCompleted,
     editTask,

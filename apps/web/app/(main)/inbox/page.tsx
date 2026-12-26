@@ -5,6 +5,7 @@ import { Inbox } from "lucide-react"
 import { motion } from "motion/react"
 
 import { GoalsHubNav } from "@/components/goals/hub/GoalsHubNav"
+import { InboxComposer } from "@/components/inbox/InboxComposer"
 import { InboxFilters } from "@/components/inbox/InboxFilters"
 import { InboxItemCard } from "@/components/inbox/InboxItemCard"
 import { Button } from "@/components/ui/button"
@@ -15,19 +16,19 @@ import { useInbox } from "@/hooks/useInbox"
 import { useSessionTimer } from "@/hooks/useSessionTimer"
 import {
   collectInboxTags,
+  filterInboxItems,
   resolveInboxTag,
   visibleInboxItems,
   type InboxFilters as InboxFiltersValue,
+  type InboxItem,
 } from "@/lib/inbox"
 import { containerVariants, itemVariants } from "@/lib/motion"
 
+const UNPROCESSED: InboxFiltersValue = { status: "inbox", type: "all", query: "" }
+
 export default function InboxPage() {
   useSessionTimer("inbox")
-  const [filters, setFilters] = useState<InboxFiltersValue>({
-    status: "inbox",
-    type: "all",
-    query: "",
-  })
+  const [filters, setFilters] = useState<InboxFiltersValue>(UNPROCESSED)
 
   const { items, loading, error, refetch } = useInbox({
     status: filters.status,
@@ -44,6 +45,10 @@ export default function InboxPage() {
   )
 
   const inboxCount = items.filter((item) => item.status === "inbox").length
+
+  // A new item must not land where the current filters hide it.
+  const showNewItem = (item: InboxItem) =>
+    setFilters((current) => (filterInboxItems([item], current).length > 0 ? current : UNPROCESSED))
 
   return (
     <motion.div
@@ -64,16 +69,17 @@ export default function InboxPage() {
       </motion.div>
 
       <motion.div variants={itemVariants}>
-        <InboxFilters
-          value={{ ...filters, tag: activeTag }}
-          onChange={setFilters}
-          availableTags={availableTags}
-        />
-      </motion.div>
-
-      {/* One surface, divider rows — not a stack of bordered cards. */}
-      <motion.div variants={itemVariants}>
         <InboxPilotGate>
+          <div className="mb-6 space-y-4">
+            <InboxComposer onAdded={showNewItem} />
+            <InboxFilters
+              value={{ ...filters, tag: activeTag }}
+              onChange={setFilters}
+              availableTags={availableTags}
+            />
+          </div>
+
+          {/* One surface, divider rows — not a stack of bordered cards. */}
           {loading ? (
             <div className="app-surface divide-y divide-border px-4">
               {[1, 2, 3].map((i) => (
@@ -99,6 +105,11 @@ export default function InboxPage() {
               surface
               icon={Inbox}
               title={items.length === 0 ? "Your Inbox is empty" : "Nothing matches these filters"}
+              description={
+                items.length === 0 && filters.status === "inbox" && filters.type === "all"
+                  ? "Write something above and sort it out later."
+                  : undefined
+              }
             />
           ) : (
             <ul className="app-surface divide-y divide-border px-4">

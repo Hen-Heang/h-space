@@ -37,7 +37,9 @@ function taskHref(task: { id: string; goal_id?: string | null }) {
  * query cache with the full Tasks tab (/goals/tasks) and Goals Overview's
  * GoalTasksSnapshot, so mounting this here never triggers an extra fetch.
  * Overdue tasks surface first; blocked tasks are left out (they can't be done
- * now) and anything past the cap is reachable via "View all".
+ * now) and anything past the cap is reachable via "+N more tasks today".
+ *
+ * Only open tasks are listed, so completing one offers Undo.
  *
  * When fewer than three tasks are due, the free rows are offered as
  * **suggestions**: the next open task of an active goal — tasks that already
@@ -48,7 +50,7 @@ function taskHref(task: { id: string; goal_id?: string | null }) {
  * task — never a button nested inside a clickable row.
  */
 export function TodayTasksCard() {
-  const { groups, totalCount, hiddenByFilterCount, loading, error, handleToggleTaskCompletion } =
+  const { groups, totalCount, hiddenByFilterCount, loading, error, completeWithUndo } =
     useTodaysTasks()
 
   const open = [...groups.overdue, ...groups.scheduled, ...groups.anytime]
@@ -138,17 +140,11 @@ export function TodayTasksCard() {
                     <motion.button
                       type="button"
                       whileTap={{ scale: 0.85 }}
-                      aria-label={
-                        task.completed ? `Mark "${title}" incomplete` : `Mark "${title}" complete`
-                      }
-                      onClick={() => void handleToggleTaskCompletion(task.id, task.completed)}
+                      aria-label={`Mark "${title}" complete`}
+                      onClick={() => void completeWithUndo(task.id)}
                       className="-my-1 flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      {task.completed ? (
-                        <CheckCircle2 className="size-5 text-success" aria-hidden="true" />
-                      ) : (
-                        <Circle className="size-5" aria-hidden="true" />
-                      )}
+                      <Circle className="size-5" aria-hidden="true" />
                     </motion.button>
                     <Link
                       href={taskHref(task)}

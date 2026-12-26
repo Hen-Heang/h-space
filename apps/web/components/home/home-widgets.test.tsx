@@ -1,24 +1,47 @@
 /** @vitest-environment jsdom */
 
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { Habit } from "@/lib/types"
 
-// Synthetic habits only. `streaks` maps habit id → current streak.
-const habitState = vi.hoisted(() => ({
+// Synthetic habits only. `streaks` maps habit id → current streak; `done`,
+// `saving` and `unknown` list the habits checked in today, those still being
+// saved, and those whose check-ins couldn't be loaded.
+const TODAY = "2026-11-09"
+const NO_HABITS = {
   habits: [] as Habit[],
   streaks: {} as Record<string, number>,
-}))
+  done: [] as string[],
+  saving: [] as string[],
+  unknown: [] as string[],
+  loading: false,
+  error: "",
+  loadFailed: false,
+}
+const habitState = vi.hoisted(() => ({}) as typeof NO_HABITS)
+const toggleCheckin = vi.hoisted(() => vi.fn())
+const refetchCheckins = vi.hoisted(() => vi.fn())
+Object.assign(habitState, NO_HABITS)
 
 vi.mock("@/hooks/useHabits", () => ({
-  toCheckinDate: () => "2026-11-09",
-  useHabits: () => ({ activeHabits: habitState.habits, loading: false, error: null }),
+  toCheckinDate: () => TODAY,
+  useHabits: () => ({
+    activeHabits: habitState.habits,
+    loading: habitState.loading,
+    error: habitState.error,
+    loadFailed: habitState.loadFailed,
+  }),
   useHabitCheckins: (habitId: string) => ({
-    checkins: [],
+    checkins: habitState.done.includes(habitId)
+      ? [{ id: "c1", habitId, date: TODAY, completed: true }]
+      : [],
     currentStreak: habitState.streaks[habitId] ?? 0,
     loading: false,
-    toggleCheckin: vi.fn(),
+    loadFailed: habitState.unknown.includes(habitId),
+    refetch: () => refetchCheckins(habitId),
+    pendingDates: new Set(habitState.saving.includes(habitId) ? [TODAY] : []),
+    toggleCheckin: (date: string) => toggleCheckin(habitId, date),
   }),
 }))
 
@@ -27,8 +50,9 @@ import { TodayHabitCheckins } from "./TodayHabitCheckins"
 
 afterEach(() => {
   cleanup()
-  habitState.habits = []
-  habitState.streaks = {}
+  toggleCheckin.mockReset()
+  refetchCheckins.mockReset()
+  Object.assign(habitState, NO_HABITS)
 })
 
 const habit = (id: string, label: string): Habit => ({
@@ -92,5 +116,79 @@ describe("TodayHabitCheckins", () => {
     expect(screen.getByLabelText("12-day streak").textContent).toBe("12 days")
     expect(screen.getByLabelText("1-day streak").textContent).toBe("1 day")
     expect(container.querySelector(".lucide-flame")).toBeNull()
+  })
+
+  it("checks a habit in for today with one tap, and undoes it with the next", () => {
+    habitState.habits = [habit("h1", "Read"), habit("h2", "Walk")]
+    habitState.done = ["h2"]
+    render(<TodayHabitCheckins />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Check in Read for today" }))
+    fireEvent.click(screen.getByRole("button", { name: "Undo today's check-in for Walk" }))
+    expect(toggleCheckin.mock.calls).toEqual([
+      ["h1", TODAY],
+      ["h2", TODAY],
+    ])
+  })
+
+  it("tells screen readers while a check-in is being saved", () => {
+    habitState.habits = [habit("h1", "Read"), habit("h2", "Walk")]
+    habitState.saving = ["h1"]
+    render(<TodayHabitCheckins />)
+    const busy = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-busy")
+    expect(busy("Check in Read for today")).toBe("true")
+    expect(busy("Check in Walk for today")).toBeNull()
+  })
+
+  it("shows five habits and links to the rest", () => {
+    habitState.habits = ["1", "2", "3", "4", "5", "6"].map((n) => habit(n, `Habit ${n}`))
+    const { unmount } = render(<TodayHabitCheckins />)
+    expect(screen.getAllByRole("listitem")).toHaveLength(5)
+    expect(screen.getByRole("link", { name: "+1 more habit" }).getAttribute("href")).toBe(
+      "/growth/habits",
+    )
+    unmount()
+
+    habitState.habits = habitState.habits.slice(0, 5)
+    render(<TodayHabitCheckins />)
+    expect(screen.queryByRole("link", { name: /more habit/ })).toBeNull()
+  })
+
+  it("doesn't show a habit as not done when its check-ins couldn't be loaded", () => {
+    habitState.habits = [habit("h1", "Read"), habit("h2", "Walk")]
+    habitState.unknown = ["h1"]
+    render(<TodayHabitCheckins />)
+
+    expect(screen.queryByRole("button", { name: "Check in Read for today" })).toBeNull()
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load")
+    fireEvent.click(screen.getByRole("button", { name: "Try again to load Read" }))
+    expect(refetchCheckins.mock.calls).toEqual([["h1"]])
+    expect(toggleCheckin).not.toHaveBeenCalled()
+    // The other habit still works.
+    expect(screen.getByRole("button", { name: "Check in Walk for today" })).toBeTruthy()
+  })
+
+  it("says when habits couldn't be loaded, instead of 'no habits'", () => {
+    habitState.error = "Failed to load habits."
+    habitState.loadFailed = true
+    render(<TodayHabitCheckins />)
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load your habits.")
+    expect(screen.queryByText(/No active habits/)).toBeNull()
+  })
+
+  it("keeps the habits when only a refresh failed", () => {
+    habitState.habits = [habit("h1", "Read")]
+    habitState.error = "Failed to load habits."
+    render(<TodayHabitCheckins />)
+    expect(screen.getByRole("button", { name: "Check in Read for today" })).toBeTruthy()
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it("offers a way to add the first habit", () => {
+    render(<TodayHabitCheckins />)
+    expect(screen.getByText(/No active habits yet/)).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Add one" }).getAttribute("href")).toBe(
+      "/growth/habits",
+    )
   })
 })

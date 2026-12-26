@@ -51,6 +51,9 @@ export function useInboxMutations() {
 
   const capture = useMutation({
     mutationFn: (input: InboxItemInput) => inboxApi.create(input),
+    // Fail at once without a connection. By default the save would wait for
+    // one, and closing the app meanwhile would lose the text without a word.
+    networkMode: "always",
     onSuccess: () => invalidateList(),
   })
 

@@ -15,6 +15,7 @@ import {
   withCheckin,
 } from "@/lib/habits"
 import { milestonePhase, nextMilestone } from "@/lib/milestones"
+import { useAppDay } from "@/hooks/useAppDay"
 import { useLogActivity } from "@/hooks/useLogActivity"
 import type { Habit, HabitCategory, HabitCheckIn } from "@/lib/types"
 
@@ -30,7 +31,7 @@ export function useHabits() {
   const queryClient = useQueryClient()
   const key = habitsQueryKey(userId)
 
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isError, isLoadingError } = useQuery({
     queryKey: key,
     queryFn: habitsApi.getHabits,
     enabled: userId != null,
@@ -73,6 +74,8 @@ export function useHabits() {
     activeHabits,
     loading: isPending,
     error: isError ? "Failed to load habits." : "",
+    /** Never loaded, so an empty list means "unknown". */
+    loadFailed: isLoadingError,
     addHabit,
     updateHabit,
     deleteHabit,
@@ -85,6 +88,8 @@ export function toCheckinDate(date: Date = new Date()): string {
 }
 
 export function useHabitCheckins(habitId: string | null, startedAt?: string) {
+  // Streaks, "done today" and the week strip are worked out while rendering.
+  useAppDay()
   const queryClient = useQueryClient()
   const key = habitCheckinsQueryKey(habitId)
   const { logActivity } = useLogActivity("habits")
@@ -93,7 +98,7 @@ export function useHabitCheckins(habitId: string | null, startedAt?: string) {
   const inFlight = useRef(new Set<string>())
   const [pendingDates, setPendingDates] = useState<ReadonlySet<string>>(() => new Set())
 
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isError, isLoadingError, refetch } = useQuery({
     queryKey: key,
     queryFn: () => habitsApi.getCheckins(habitId as string),
     enabled: habitId != null,
@@ -112,10 +117,14 @@ export function useHabitCheckins(habitId: string | null, startedAt?: string) {
    * Flips `date` between done and not done. The cache changes first, so the
    * tap shows at once; a failed save flips just that date back and says so.
    * Resolves `true` once saved, `false` if it failed or was already saving.
+   *
+   * Does nothing while the check-ins aren't known. The day may be done already,
+   * and checking it in again would clear the note saved with it.
    */
   const toggleCheckin = async (date: string): Promise<boolean> => {
     if (!habitId) throw new Error("No habit selected")
     if (inFlight.current.has(date)) return false
+    if (queryClient.getQueryData(key) === undefined) return false
     setPending(date, true)
 
     await queryClient.cancelQueries({ queryKey: key })
@@ -147,6 +156,9 @@ export function useHabitCheckins(habitId: string | null, startedAt?: string) {
     checkins,
     loading: isPending,
     error: isError ? "Failed to load check-ins." : "",
+    /** Never loaded, so "not done" and a streak of 0 mean "unknown". */
+    loadFailed: isLoadingError,
+    refetch,
     currentStreak: currentStreak(checkins),
     longestStreak: longestStreak(checkins),
     consistencyPercent: startedAt ? consistencyPercent(checkins, startedAt.slice(0, 10)) : 0,
@@ -160,8 +172,10 @@ export function useHabitCheckins(habitId: string | null, startedAt?: string) {
 /**
  * How many of `habits` are done today. Reads the same per-habit check-in
  * queries the cards use, so it adds no requests and follows their taps.
+ * With `loadFailed` at least one habit is unknown, and `done` may be too low.
  */
 export function useHabitsDoneToday(habits: Habit[]) {
+  useAppDay()
   const today = toCheckinDate()
   return useQueries({
     queries: habits.map((habit) => ({
@@ -172,6 +186,7 @@ export function useHabitsDoneToday(habits: Habit[]) {
       done: results.filter((r) => isDoneOn(r.data ?? [], today)).length,
       total: habits.length,
       loading: results.some((r) => r.isPending),
+      loadFailed: results.some((r) => r.isLoadingError),
     }),
   })
 }

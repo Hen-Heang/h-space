@@ -7,6 +7,7 @@ import { ArrowLeft, Target } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
+import { LoadError } from "@/components/ui/load-error"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DeleteConfirmDialog } from "@/components/goals/DeleteConfirmDialog"
 import { EditGoalSlidePanel } from "@/components/goals/EditGoalSlidePanel"
@@ -131,7 +132,9 @@ export default function GoalDetailLayout({ children }: { children: ReactNode }) 
     )
   }
 
-  if (!goal) {
+  // Only when the server said so. A failed load used to land here too, and told
+  // people that their goal may have been deleted.
+  if (detail.goalNotFound) {
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
         <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-muted/20 text-muted-foreground/40">
@@ -150,6 +153,10 @@ export default function GoalDetailLayout({ children }: { children: ReactNode }) 
         </Button>
       </div>
     )
+  }
+
+  if (!goal) {
+    return <LoadError title="Couldn't load this goal" onRetry={() => void detail.refetchGoal()} />
   }
 
   const isCompleted = goal.status === "completed"

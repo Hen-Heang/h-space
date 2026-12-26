@@ -8,7 +8,7 @@ import type { Task } from "@/lib/tasks"
 
 import { TodayTasksCard } from "./TodayTasksCard"
 
-const toggle = vi.fn()
+const complete = vi.fn()
 // The goals cache the suggestions read (same query as the Goals page).
 let goals: Goal[] | undefined
 
@@ -34,7 +34,7 @@ vi.mock("@/hooks/useTodaysTasks", () => ({
       error: state.error,
       totalCount: state.tasks.length,
       hiddenByFilterCount: state.hiddenByFilterCount,
-      handleToggleTaskCompletion: toggle,
+      completeWithUndo: complete,
       groups: {
         overdue: pending.filter((t) => state.overdueIds.includes(t.id)),
         scheduled: [],
@@ -61,7 +61,7 @@ function task(id: string, title: string, extra: Partial<Task> = {}): Task {
 }
 
 beforeEach(() => {
-  toggle.mockReset()
+  complete.mockReset()
   state = { loading: false, error: "", tasks: [], overdueIds: [], hiddenByFilterCount: 0 }
   goals = []
 })
@@ -80,7 +80,7 @@ const goalWith = (id: string, title: string, tasks: Task[]): Goal =>
 afterEach(cleanup)
 
 describe("TodayTasksCard", () => {
-  it("renders each task as a toggle button beside a link — never nested", () => {
+  it("renders each task as a complete button beside a link — never nested", () => {
     state.tasks = [task("t1", "Draft the weekly plan")]
     render(<TodayTasksCard />)
 
@@ -89,7 +89,8 @@ describe("TodayTasksCard", () => {
     expect(within(link).queryByRole("button")).toBeNull()
 
     fireEvent.click(screen.getByRole("button", { name: 'Mark "Draft the weekly plan" complete' }))
-    expect(toggle).toHaveBeenCalledWith("t1", false)
+    // Not the plain toggle: the row leaves this list, so it needs an Undo.
+    expect(complete).toHaveBeenCalledWith("t1")
   })
 
   it("links a standalone task to the calendar and flags overdue ones", () => {

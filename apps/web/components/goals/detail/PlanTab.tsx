@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { useGoalTaskActions } from "@/hooks/useGoalTaskActions"
+import { DeleteTaskDialog } from "@/components/goals/DeleteTaskDialog"
 import { KeyResultsCard } from "@/components/goals/KeyResultsCard"
 import { getApiErrorMessage, planPhasesApi } from "@/lib/api"
 import type { Goal } from "@/lib/goals"
@@ -89,6 +90,7 @@ export function PlanTab({
   const [editingPhase, setEditingPhase] = useState<GoalPlanPhase | null>(null)
   const [movingId, setMovingId] = useState<string | null>(null)
   const [openTaskId, setOpenTaskId] = useState<string | null>(null)
+  const [taskToDelete, setTaskToDelete] = useState<Task | null>(null)
 
   const actions = useGoalTaskActions({ todayYmd, onChanged: onTasksChanged })
 
@@ -141,7 +143,7 @@ export function PlanTab({
     onSetStatus: (t: Task, status: Task["status"]) => status && void actions.setStatus(t, status),
     onSchedule: (t: Task) => setOpenTaskId(t.id),
     onMoveToBacklog: (t: Task) => void actions.moveToBacklog(t),
-    onDelete: (t: Task) => void actions.remove(t),
+    onDelete: setTaskToDelete,
   })
 
   return (
@@ -369,6 +371,12 @@ export function PlanTab({
         goalStartDate={goal.metadata?.start_date?.slice(0, 10) ?? null}
         goalTargetDate={goal.target_date}
         onClose={() => setOpenTaskId(null)}
+      />
+
+      <DeleteTaskDialog
+        task={taskToDelete}
+        onClose={() => setTaskToDelete(null)}
+        onDelete={(t) => void actions.remove(t)}
       />
     </div>
   )

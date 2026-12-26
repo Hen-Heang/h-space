@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react"
 import { CheckCircle2, Circle, Flame } from "lucide-react"
 
 import { ReminderButton } from "@/components/reminders/ReminderButton"
+import { Button } from "@/components/ui/button"
 import { isDoneOn } from "@/lib/habits"
 import { itemVariants } from "@/lib/motion"
 import { toCheckinDate, useHabitCheckins } from "@/hooks/useHabits"
@@ -15,8 +16,16 @@ import { WeekStrip } from "./WeekStrip"
 import { siteUrl } from "@/lib/site-url"
 
 export function HabitCard({ habit }: { habit: Habit }) {
-  const { checkins, currentStreak, milestone, loading, pendingDates, toggleCheckin } =
-    useHabitCheckins(habit.id, habit.startedAt)
+  const {
+    checkins,
+    currentStreak,
+    milestone,
+    loading,
+    loadFailed,
+    refetch,
+    pendingDates,
+    toggleCheckin,
+  } = useHabitCheckins(habit.id, habit.startedAt)
   const Icon = CATEGORY_ICONS[habit.category]
   const today = toCheckinDate()
   const doneToday = isDoneOn(checkins, today)
@@ -50,6 +59,11 @@ export function HabitCard({ habit }: { habit: Habit }) {
                 </span>
               )}
             </div>
+            {loadFailed && (
+              <p role="alert" className="mt-0.5 text-sm text-destructive">
+                Couldn&apos;t load the check-ins.
+              </p>
+            )}
           </div>
 
           {!loading && milestone && (
@@ -58,43 +72,56 @@ export function HabitCard({ habit }: { habit: Habit }) {
             </div>
           )}
 
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.86 }}
-            onClick={() => void toggleCheckin(today)}
-            disabled={loading}
-            aria-busy={pendingDates.has(today) || undefined}
-            aria-label={
-              doneToday
-                ? `Undo today's check-in for ${habit.label}`
-                : `Check in ${habit.label} for today`
-            }
-            title={doneToday ? "Done today" : "Check in today"}
-            className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-accent disabled:opacity-50"
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              {doneToday ? (
-                <motion.span
-                  key="done"
-                  initial={{ opacity: 0, scale: 0.5, rotate: -35 }}
-                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                  exit={{ opacity: 0, scale: 0.5 }}
-                  transition={{ type: "spring", stiffness: 500, damping: 25 }}
-                >
-                  <CheckCircle2 className="size-5 text-emerald-500" />
-                </motion.span>
-              ) : (
-                <motion.span
-                  key="todo"
-                  initial={{ opacity: 0, scale: 0.6 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.6 }}
-                >
-                  <Circle className="size-5 text-muted-foreground/60" />
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </motion.button>
+          {/* Unknown isn't "not done": no circle to tap until the check-ins are here. */}
+          {loadFailed ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="relative shrink-0"
+              aria-label={`Try again to load ${habit.label}`}
+              onClick={() => void refetch()}
+            >
+              Try again
+            </Button>
+          ) : (
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.86 }}
+              onClick={() => void toggleCheckin(today)}
+              disabled={loading}
+              aria-busy={pendingDates.has(today) || undefined}
+              aria-label={
+                doneToday
+                  ? `Undo today's check-in for ${habit.label}`
+                  : `Check in ${habit.label} for today`
+              }
+              title={doneToday ? "Done today" : "Check in today"}
+              className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-accent disabled:opacity-50"
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                {doneToday ? (
+                  <motion.span
+                    key="done"
+                    initial={{ opacity: 0, scale: 0.5, rotate: -35 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    exit={{ opacity: 0, scale: 0.5 }}
+                    transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                  >
+                    <CheckCircle2 className="size-5 text-emerald-500" />
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="todo"
+                    initial={{ opacity: 0, scale: 0.6 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.6 }}
+                  >
+                    <Circle className="size-5 text-muted-foreground/60" />
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </motion.button>
+          )}
 
           <div className="relative hidden shrink-0 sm:block">
             <ReminderButton
@@ -106,7 +133,7 @@ export function HabitCard({ habit }: { habit: Habit }) {
           </div>
         </div>
 
-        {!loading && (
+        {!loading && !loadFailed && (
           <WeekStrip
             habitLabel={habit.label}
             checkins={checkins}

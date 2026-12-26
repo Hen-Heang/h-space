@@ -32,6 +32,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { DeleteTaskDialog } from "@/components/goals/DeleteTaskDialog"
 import { useTodaysTasks } from "@/hooks/useTodaysTasks"
 import { bumpEndAfterStart } from "@/lib/calendar"
 import { DEFAULT_TASK_COLOR, TASK_COLORS, type Task } from "@/lib/tasks"
@@ -51,6 +52,7 @@ export function TodaysTasks({ className }: TodaysTasksProps) {
   const [showCompleted, setShowCompleted] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editingValue, setEditingValue] = useState("")
+  const [taskToDelete, setTaskToDelete] = useState<Task | null>(null)
 
   // Composer: a single inline "Google Tasks"-style entry that expands on
   // focus to reveal goal/time/description/color instead of a separate modal
@@ -612,7 +614,7 @@ export function TodaysTasks({ className }: TodaysTasksProps) {
               <DropdownMenuItem
                 variant="destructive"
                 className="rounded-lg font-medium"
-                onSelect={() => void deleteTask(task.id)}
+                onSelect={() => setTaskToDelete(task)}
               >
                 <Trash2 className="mr-3 h-4 w-4" aria-hidden="true" /> Delete
               </DropdownMenuItem>
@@ -725,6 +727,12 @@ export function TodaysTasks({ className }: TodaysTasksProps) {
           </ul>
         )}
       </div>
+
+      <DeleteTaskDialog
+        task={taskToDelete}
+        onClose={() => setTaskToDelete(null)}
+        onDelete={(task) => void deleteTask(task.id)}
+      />
     </section>
   )
 }

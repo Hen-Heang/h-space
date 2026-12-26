@@ -2,11 +2,10 @@ import type { Page } from "@playwright/test"
 
 // A signed-in browser for the e2e specs, without a real account.
 //
-// Since 2026-11-21 the app signs in with Supabase Auth: supabase-js keeps the
-// session in localStorage under `SUPABASE_STORAGE_KEY` (lib/supabase.ts) and
-// lib/auth-store.ts reads it from there. The specs used to seed the old
-// h-space-api session ("hspace-auth"), which nothing reads any more, so every
-// signed-in route redirected to /login. This seeds the current shape instead.
+// The app signs in with Supabase Auth and keeps the session in a cookie. The
+// browser reads it (lib/auth-store.ts), and so does the server: proxy.ts asks
+// Supabase Auth about it before it sends a page, which stub-supabase-auth.mjs
+// answers.
 //
 // Everything here is synthetic: a fixed fake user, an unsigned token that no
 // server would accept, and no factors (so no two-step prompt). Specs still
@@ -98,8 +97,9 @@ export async function seedSessionCookie(
 }
 
 /**
- * Seeds the synthetic session (and marks onboarding done) before any page
- * script runs. Call it before `page.goto`.
+ * Signs the browser in, and marks onboarding done. Call it before `page.goto`:
+ * the server looks for the session in the very first request, so a script in
+ * the page would set it too late.
  */
 export async function seedSyntheticSession(
   page: Page,
@@ -107,20 +107,8 @@ export async function seedSyntheticSession(
 ): Promise<void> {
   await seedSessionCookie(page, { userId, name })
   await page.addInitScript(
-    ({ key, session, userId }) => {
-      // The session lives in a cookie (@supabase/ssr): "base64-" + base64url(JSON).
-      const bytes = new TextEncoder().encode(session)
-      let bin = ""
-      bytes.forEach((b) => (bin += String.fromCharCode(b)))
-      const value =
-        "base64-" + btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")
-      // Chunked like supabase does when large (3180 chars per chunk).
-      const chunks = value.match(/.{1,3180}/g) ?? [value]
-      if (chunks.length === 1) document.cookie = `${key}=${value}; Path=/; SameSite=Lax`
-      else chunks.forEach((c, i) => (document.cookie = `${key}.${i}=${c}; Path=/; SameSite=Lax`))
-      window.localStorage.setItem(`hengo:onboarding:${userId}`, "done")
-    },
-    { key: SUPABASE_SESSION_KEY, session: syntheticSessionJson(userId, name), userId },
+    (id) => window.localStorage.setItem(`hengo:onboarding:${id}`, "done"),
+    userId,
   )
 }
 

@@ -24,6 +24,7 @@ import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { LoadError } from "@/components/ui/load-error"
 import { InteractiveRow, RowList } from "@/components/ui/row-list"
 import { Switch } from "@/components/ui/switch"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -126,13 +127,12 @@ export default function SettingsPage() {
   const { saveField, stateOf } = useFieldAutosave()
   const [displayName, setDisplayName] = useState("")
   const [email, setEmail] = useState("")
-  const [koreanLevel, setKoreanLevel] = useState("BEGINNER")
-  // No longer editable here (the "Background & Work" card was removed), but
-  // still loaded: updateProfile writes the whole row, so a display-name save
-  // must send these back unchanged instead of clearing them.
-  const [nativeLanguage, setNativeLanguage] = useState("")
-  const [occupation, setOccupation] = useState("")
   const [loading, setLoading] = useState(true)
+  // While this is true the page has no profile, only the defaults below. So
+  // everything that shows or saves a profile value stays hidden: a blank name
+  // field, or a switch in the wrong position, could overwrite real settings.
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [error, setError] = useState("")
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
@@ -146,14 +146,13 @@ export default function SettingsPage() {
   useEffect(() => {
     const userId = getUserId()
     if (!userId) return
+    let active = true
     userApi
       .getById(userId)
       .then((data) => {
+        if (!active) return
         setDisplayName(data.displayName ?? "")
         setEmail(data.email ?? "")
-        setKoreanLevel(data.koreanLevel ?? "BEGINNER")
-        setNativeLanguage(data.nativeLanguage ?? "")
-        setOccupation(data.occupation ?? "")
         setStudyRemindersEnabled(data.studyRemindersEnabled ?? true)
         setStudyReminderHour(data.studyReminderHour ?? 20)
         setHolidayAlertsEnabled(data.holidayAlertsEnabled ?? false)
@@ -164,8 +163,22 @@ export default function SettingsPage() {
             .catch(() => {})
         }
       })
-      .finally(() => setLoading(false))
-  }, [])
+      .catch(() => {
+        if (active) setLoadFailed(true)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [loadAttempt])
+
+  function retryLoad() {
+    setLoading(true)
+    setLoadFailed(false)
+    setLoadAttempt((attempt) => attempt + 1)
+  }
 
   async function saveStudyReminders(enabled: boolean, hour: number) {
     const userId = getUserId()
@@ -229,31 +242,14 @@ export default function SettingsPage() {
     }
   }
 
-  // Every profile field autosaves and confirms next to itself — same contract
-  // as /korean-coach/preferences, and as the notification switches on this
-  // page, which have always saved on change. updateProfile writes the whole
-  // row, so each call sends the current value of the others too; `overrides`
-  // supplies the just-changed value, since the state update that triggered it
-  // has not been applied to this render's closure yet.
-  function saveProfileField(
-    field: string,
-    overrides: Partial<{ displayName: string; nativeLanguage: string; occupation: string }>,
-    debounceMs = 0,
-  ) {
+  // The name autosaves and confirms next to itself — same contract as
+  // /korean-coach/preferences, and as the notification switches on this page,
+  // which have always saved on change.
+  function handleDisplayNameChange(value: string) {
+    setDisplayName(value)
     const userId = getUserId()
     if (!userId) return
-    const next = { displayName, nativeLanguage, occupation, ...overrides }
-    saveField(
-      field,
-      () =>
-        userApi.updateProfile(userId, {
-          displayName: next.displayName,
-          koreanLevel,
-          nativeLanguage: next.nativeLanguage || undefined,
-          occupation: next.occupation || undefined,
-        }),
-      debounceMs,
-    )
+    saveField("displayName", () => userApi.updateDisplayName(userId, value), TEXT_DEBOUNCE_MS)
   }
 
   async function handleSignOut() {
@@ -344,105 +340,110 @@ export default function SettingsPage() {
       </motion.div>
 
       {/* Profile identity + editable name/email */}
-      <motion.div variants={itemVariants}>
-        <SectionCard>
-          <h2 className="sr-only">Profile</h2>
-          <SectionRow>
-            <div className="flex items-center gap-4">
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploadingAvatar}
-                  title="Change profile photo"
-                  aria-label="Change profile photo"
-                  className="group relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-lg font-semibold text-foreground"
-                >
-                  {avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={avatarUrl} alt="Profile" className="h-full w-full object-cover" />
-                  ) : (
-                    <span>{initials}</span>
-                  )}
-                  <span className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
-                    {uploadingAvatar ? (
-                      <Loader2 size={18} className="animate-spin text-white" />
+      {loadFailed ? (
+        <motion.div variants={itemVariants}>
+          <LoadError
+            title="Couldn't load your profile"
+            description="Your saved details haven't changed. Your name, photo, daily reminders and holiday alerts come back when it loads."
+            onRetry={retryLoad}
+          />
+        </motion.div>
+      ) : (
+        <motion.div variants={itemVariants}>
+          <SectionCard>
+            <h2 className="sr-only">Profile</h2>
+            <SectionRow>
+              <div className="flex items-center gap-4">
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploadingAvatar}
+                    title="Change profile photo"
+                    aria-label="Change profile photo"
+                    className="group relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-lg font-semibold text-foreground"
+                  >
+                    {avatarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={avatarUrl} alt="Profile" className="h-full w-full object-cover" />
                     ) : (
-                      <Camera size={18} className="text-white" />
+                      <span>{initials}</span>
                     )}
-                  </span>
-                </button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="hidden"
-                  onChange={handleAvatarChange}
-                />
-                <div className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-card bg-emerald-400">
-                  <CheckCircle2 size={10} className="text-white" />
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+                      {uploadingAvatar ? (
+                        <Loader2 size={18} className="animate-spin text-white" />
+                      ) : (
+                        <Camera size={18} className="text-white" />
+                      )}
+                    </span>
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={handleAvatarChange}
+                  />
+                  <div className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-card bg-emerald-400">
+                    <CheckCircle2 size={10} className="text-white" />
+                  </div>
                 </div>
-              </div>
-              <div className="min-w-0 flex-1">
-                {resolvedName ? (
-                  <p className="truncate text-base font-semibold text-foreground">{resolvedName}</p>
-                ) : (
-                  <p className="truncate text-base font-medium text-muted-foreground/70">
-                    Add your name
-                  </p>
-                )}
-                <p className="truncate text-xs font-medium text-muted-foreground">{email}</p>
-                {/* Avatar upload is the one action here that isn't a field
+                <div className="min-w-0 flex-1">
+                  {resolvedName ? (
+                    <p className="truncate text-base font-semibold text-foreground">
+                      {resolvedName}
+                    </p>
+                  ) : (
+                    <p className="truncate text-base font-medium text-muted-foreground/70">
+                      Add your name
+                    </p>
+                  )}
+                  <p className="truncate text-xs font-medium text-muted-foreground">{email}</p>
+                  {/* Avatar upload is the one action here that isn't a field
                     autosave, so it reports next to the avatar rather than
                     through FieldSaveStatus. */}
-                {error && <p className="mt-1 text-xs font-medium text-destructive">{error}</p>}
-              </div>
-            </div>
-          </SectionRow>
-          <SectionRow last>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <FieldLabel
-                  htmlFor="settings-display-name"
-                  status={<FieldSaveStatus state={stateOf("displayName")} />}
-                >
-                  Display name
-                </FieldLabel>
-                <Input
-                  id="settings-display-name"
-                  value={displayName}
-                  onChange={(e) => {
-                    setDisplayName(e.target.value)
-                    saveProfileField(
-                      "displayName",
-                      { displayName: e.target.value },
-                      TEXT_DEBOUNCE_MS,
-                    )
-                  }}
-                  placeholder={emailLocalPart || "Your name"}
-                  className="h-11 rounded-lg border-border bg-accent/5 px-4 font-semibold transition-colors focus:bg-background"
-                />
-              </div>
-              <div>
-                <FieldLabel id="settings-email-label">Email address</FieldLabel>
-                <div
-                  role="group"
-                  aria-labelledby="settings-email-label"
-                  className="flex h-11 items-center gap-2.5 rounded-lg border border-border bg-accent/5 px-4 opacity-60"
-                >
-                  <Mail size={14} className="shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
-                    {email}
-                  </span>
-                  <span className="hidden shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground sm:flex">
-                    <ShieldCheck size={10} /> Verified
-                  </span>
+                  {error && <p className="mt-1 text-xs font-medium text-destructive">{error}</p>}
                 </div>
               </div>
-            </div>
-          </SectionRow>
-        </SectionCard>
-      </motion.div>
+            </SectionRow>
+            <SectionRow last>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <FieldLabel
+                    htmlFor="settings-display-name"
+                    status={<FieldSaveStatus state={stateOf("displayName")} />}
+                  >
+                    Display name
+                  </FieldLabel>
+                  <Input
+                    id="settings-display-name"
+                    value={displayName}
+                    onChange={(e) => handleDisplayNameChange(e.target.value)}
+                    placeholder={emailLocalPart || "Your name"}
+                    className="h-11 rounded-lg border-border bg-accent/5 px-4 font-semibold transition-colors focus:bg-background"
+                  />
+                </div>
+                <div>
+                  <FieldLabel id="settings-email-label">Email address</FieldLabel>
+                  <div
+                    role="group"
+                    aria-labelledby="settings-email-label"
+                    className="flex h-11 items-center gap-2.5 rounded-lg border border-border bg-accent/5 px-4 opacity-60"
+                  >
+                    <Mail size={14} className="shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+                      {email}
+                    </span>
+                    <span className="hidden shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground sm:flex">
+                      <ShieldCheck size={10} /> Verified
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </SectionRow>
+          </SectionCard>
+        </motion.div>
+      )}
 
       {/* Pages reached from Settings: one group of real links (back button,
           middle-click and "open in new tab" work), instead of a separate
@@ -559,73 +560,80 @@ export default function SettingsPage() {
             </div>
           </SectionRow>
 
-          {/* Study reminders */}
-          <SectionRow>
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <RowIcon icon={AlarmClock} />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-foreground">Daily reminders</p>
-                  <p className="text-xs text-muted-foreground">Review nudge + streak saver</p>
+          {!loadFailed && (
+            <>
+              {/* Study reminders */}
+              <SectionRow>
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <RowIcon icon={AlarmClock} />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-foreground">Daily reminders</p>
+                      <p className="text-xs text-muted-foreground">Review nudge + streak saver</p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={studyRemindersEnabled}
+                    disabled={savingReminders}
+                    onCheckedChange={(v) => saveStudyReminders(v, studyReminderHour)}
+                    aria-label="Toggle daily study reminders"
+                  />
                 </div>
-              </div>
-              <Switch
-                checked={studyRemindersEnabled}
-                disabled={savingReminders}
-                onCheckedChange={(v) => saveStudyReminders(v, studyReminderHour)}
-                aria-label="Toggle daily study reminders"
-              />
-            </div>
-            {studyRemindersEnabled && (
-              <div className="mt-3 flex items-center justify-between gap-4 sm:pl-12">
-                <label htmlFor="study-hour" className="text-sm font-medium text-muted-foreground">
-                  Remind me at
-                </label>
-                <select
-                  id="study-hour"
-                  value={studyReminderHour}
-                  disabled={savingReminders}
-                  onChange={(e) =>
-                    saveStudyReminders(studyRemindersEnabled, Number(e.target.value))
-                  }
-                  className="h-11 rounded-lg border border-border bg-background px-3 text-base font-medium text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {Array.from({ length: 24 }, (_, h) => (
-                    <option key={h} value={h}>
-                      {h === 0
-                        ? "12:00 AM"
-                        : h < 12
-                          ? `${h}:00 AM`
-                          : h === 12
-                            ? "12:00 PM"
-                            : `${h - 12}:00 PM`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </SectionRow>
+                {studyRemindersEnabled && (
+                  <div className="mt-3 flex items-center justify-between gap-4 sm:pl-12">
+                    <label
+                      htmlFor="study-hour"
+                      className="text-sm font-medium text-muted-foreground"
+                    >
+                      Remind me at
+                    </label>
+                    <select
+                      id="study-hour"
+                      value={studyReminderHour}
+                      disabled={savingReminders}
+                      onChange={(e) =>
+                        saveStudyReminders(studyRemindersEnabled, Number(e.target.value))
+                      }
+                      className="h-11 rounded-lg border border-border bg-background px-3 text-base font-medium text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {Array.from({ length: 24 }, (_, h) => (
+                        <option key={h} value={h}>
+                          {h === 0
+                            ? "12:00 AM"
+                            : h < 12
+                              ? `${h}:00 AM`
+                              : h === 12
+                                ? "12:00 PM"
+                                : `${h - 12}:00 PM`}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </SectionRow>
 
-          {/* Holiday alerts */}
-          <SectionRow>
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <RowIcon icon={CalendarDays} />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-foreground">Holiday alerts</p>
-                  <p className="text-xs text-muted-foreground">
-                    6 PM the evening before any Korea or Cambodia holiday
-                  </p>
+              {/* Holiday alerts */}
+              <SectionRow>
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <RowIcon icon={CalendarDays} />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-foreground">Holiday alerts</p>
+                      <p className="text-xs text-muted-foreground">
+                        6 PM the evening before any Korea or Cambodia holiday
+                      </p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={holidayAlertsEnabled}
+                    disabled={savingHolidayAlerts}
+                    onCheckedChange={(v) => saveHolidayAlerts(v)}
+                    aria-label="Toggle holiday alerts"
+                  />
                 </div>
-              </div>
-              <Switch
-                checked={holidayAlertsEnabled}
-                disabled={savingHolidayAlerts}
-                onCheckedChange={(v) => saveHolidayAlerts(v)}
-                aria-label="Toggle holiday alerts"
-              />
-            </div>
-          </SectionRow>
+              </SectionRow>
+            </>
+          )}
 
           <SectionRow last>
             <Link

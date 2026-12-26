@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
+import { DeleteTaskDialog } from "@/components/goals/DeleteTaskDialog"
 import { useIsMobile } from "@/hooks/useMobile"
 import type { GoalTaskActions } from "@/hooks/useGoalTaskActions"
 import type { Task } from "@/lib/tasks"
@@ -71,6 +72,7 @@ export function AllTasksView({
 }: AllTasksViewProps) {
   const isMobile = useIsMobile()
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [taskToDelete, setTaskToDelete] = useState<Task | null>(null)
 
   const counts = useMemo(() => chipCounts(tasks, context.todayYmd), [tasks, context.todayYmd])
   const visible = useMemo(
@@ -94,7 +96,7 @@ export function AllTasksView({
     onSetStatus: (t: Task, status: Task["status"]) => status && void actions.setStatus(t, status),
     onSchedule: onOpenTask,
     onMoveToBacklog: (t: Task) => void actions.moveToBacklog(t),
-    onDelete: (t: Task) => void actions.remove(t),
+    onDelete: setTaskToDelete,
   })
 
   return (
@@ -377,6 +379,12 @@ export function AllTasksView({
           </Button>
         </div>
       )}
+
+      <DeleteTaskDialog
+        task={taskToDelete}
+        onClose={() => setTaskToDelete(null)}
+        onDelete={(t) => void actions.remove(t)}
+      />
     </div>
   )
 }

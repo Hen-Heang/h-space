@@ -37,7 +37,16 @@ environment.
 | **Component**   | jsdom + Testing Library        | That the UI renders the _business state_ it was given                                         | `components/goals/detail/tasks/GoalTaskRow.test.tsx` |
 | **Integration** | node + in-memory Supabase fake | Mutation payload shape, the status/completed dual-write, error propagation                    | `lib/api/goals-tasks.test.ts`                        |
 
-E2E (Playwright) is a dependency but **no specs exist yet**. See the audit doc.
+**E2E (Playwright)** specs live in `tests/e2e/` and aren't part of CI. Some are opt-in: the header says
+how to switch them on. `proxy.ts` asks Supabase Auth who is signed in before it sends a page, and a
+mock in the browser can't answer that. So a spec that opens a signed-in page needs both of these:
+
+1. `seedSyntheticSession(page)` before the first `page.goto`. It sets a made-up session as a cookie.
+2. `tests/e2e/stub-supabase-auth.mjs`, which accepts only that session. Playwright starts it with the app,
+   on `127.0.0.1` and with the Finance, Vault and AI settings blanked.
+   With `PLAYWRIGHT_BASE_URL`, start both yourself, as the top of that file describes.
+
+The specs answer every other Supabase request themselves. Never point them at the live project.
 
 ## Rules
 
